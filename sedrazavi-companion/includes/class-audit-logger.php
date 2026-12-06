@@ -78,7 +78,7 @@ class SedRazavi_Audit_Logger {
         }
 
         $clean = array();
-        $sensitive = '/(pass(word)?|secret|token|authorization|cookie|nonce|otp|api[_-]?key|private[_-]?key|credential|session)/i';
+        $sensitive = '/(pass(word)?|secret|token|authorization|cookie|nonce|otp|api[_-]?key|private[_-]?key|credential|session|email|phone|mobile|address|ip[_-]?address)/i';
         $allowed = 0;
         foreach ($details as $key => $value) {
             if ($allowed >= 50) {
