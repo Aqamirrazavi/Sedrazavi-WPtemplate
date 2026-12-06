@@ -7,7 +7,8 @@
 #   2. Offline PHP mock harnesses (Phase 1, Phase 6, Phase 2)
 #   3. Site A WordPress core bootstrap + Elementor + SedRazavi Ecosystem install
 #   4. Custom Project Kit ZIP export (widgets + templates + Gutenberg blocks + CPTs)
-#   5. SHA-256 per-file & archive verification + clean Site B installation & hydration
+#   5. SHA-256 per-file & archive verification + simulated clean-target install/hydration
+#      (same disposable WordPress instance/database; not an independent Site B server)
 #   6. Confidential CPT & REST API HTTP status checks (401/403/404)
 #   7. Clean atomic rollback verification
 # ==============================================================================
@@ -94,7 +95,7 @@ KIT_ZIP_PATH=$(wp eval '
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
 sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 
-echo "[STEP 5/7] Simulating Clean Site B Switch (Hello Elementor / Standalone Theme + Custom Kit Import & Activation)..."
+echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
 # Copy & activate a standalone theme from standalone-themes pool to prove zero parent dependency
@@ -158,5 +159,5 @@ wp plugin deactivate e2e-legal-sovereign-kit --allow-root
 rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"
-echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
+echo "  >>> ALL CONFIGURED WP + WP-CLI E2E ASSERTIONS PASSED <<<"
 echo "========================================================================"
