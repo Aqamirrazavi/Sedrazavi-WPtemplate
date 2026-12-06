@@ -93,7 +93,7 @@ class SedRazavi_Notification_Router {
             'methods'             => 'GET',
             'callback'            => [$this, 'rest_get_notifications'],
             'permission_callback' => function() {
-                return current_user_can('manage_options');
+                return is_user_logged_in() && current_user_can('read');
             },
         ]);
 
@@ -101,7 +101,7 @@ class SedRazavi_Notification_Router {
             'methods'             => 'POST',
             'callback'            => [$this, 'rest_mark_read'],
             'permission_callback' => function() {
-                return current_user_can('manage_options');
+                return is_user_logged_in() && current_user_can('read');
             },
         ]);
     }
@@ -137,13 +137,24 @@ class SedRazavi_Notification_Router {
         return $notification_id;
     }
 
-    public static function get_unread_count() {
+    public static function get_unread_count($user_id = null) {
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE_NAME;
         if ($wpdb->get_var("SHOW TABLES LIKE '{$table}'") !== $table) {
             return 0;
         }
-        return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE is_read = 0");
+
+        if ($user_id === null) {
+            $user_id = get_current_user_id();
+        }
+        if (current_user_can('manage_options')) {
+            return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE is_read = 0");
+        }
+
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE is_read = 0 AND user_id = %d",
+            absint($user_id)
+        ));
     }
 
     public function render_admin_bar_bell($wp_admin_bar) {
@@ -193,7 +204,15 @@ class SedRazavi_Notification_Router {
         $table = $wpdb->prefix . self::TABLE_NAME;
         $limit = min(50, absint($request->get_param('limit') ?: 20));
 
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit), ARRAY_A);
+        if (current_user_can('manage_options')) {
+            $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit), ARRAY_A);
+        } else {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM {$table} WHERE user_id = %d ORDER BY id DESC LIMIT %d",
+                get_current_user_id(),
+                $limit
+            ), ARRAY_A);
+        }
 
         return rest_ensure_response([
             'success'       => true,
@@ -208,11 +227,21 @@ class SedRazavi_Notification_Router {
         $params = $request->get_json_params();
         $id = isset($params['id']) ? absint($params['id']) : 0;
 
+        $is_admin = current_user_can('manage_options');
+        $user_id = get_current_user_id();
+
         if ($id > 0) {
-            $wpdb->update($table, ['is_read' => 1], ['id' => $id]);
+            if ($is_admin) {
+                $wpdb->update($table, ['is_read' => 1], ['id' => $id]);
+            } else {
+                $wpdb->update($table, ['is_read' => 1], ['id' => $id, 'user_id' => $user_id]);
+            }
         } else {
-            // Mark all as read
-            $wpdb->query("UPDATE {$table} SET is_read = 1 WHERE is_read = 0");
+            if ($is_admin) {
+                $wpdb->query("UPDATE {$table} SET is_read = 1 WHERE is_read = 0");
+            } else {
+                $wpdb->update($table, ['is_read' => 1], ['user_id' => $user_id, 'is_read' => 0]);
+            }
         }
 
         return rest_ensure_response([
