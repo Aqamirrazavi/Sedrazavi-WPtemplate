@@ -62,26 +62,57 @@ class SedRazavi_Audit_Logger {
     }
 
     /**
+     * Recursively remove credential-bearing fields and bound audit payload size.
+     * Audit logs must never become a secondary store for secrets or request bodies.
+     */
+    private static function sanitize_audit_details($details, $depth = 0) {
+        if ($depth > 4) {
+            return '[depth-limited]';
+        }
+        if (!is_array($details)) {
+            if (is_scalar($details) || $details === null) {
+                $value = is_string($details) ? sanitize_text_field($details) : $details;
+                return is_string($value) ? substr($value, 0, 500) : $value;
+            }
+            return '[unsupported]';
+        }
+
+        $clean = array();
+        $sensitive = '/(pass(word)?|secret|token|authorization|cookie|nonce|otp|api[_-]?key|private[_-]?key|credential|session)/i';
+        $allowed = 0;
+        foreach ($details as $key => $value) {
+            if ($allowed >= 50) {
+                $clean['_truncated'] = true;
+                break;
+            }
+            $safe_key = sanitize_key((string) $key);
+            if ($safe_key === '' || preg_match($sensitive, (string) $key)) {
+                continue;
+            }
+            $clean[$safe_key] = self::sanitize_audit_details($value, $depth + 1);
+            $allowed++;
+        }
+        return $clean;
+    }
+
+    /**
      * Record an audit log entry
      */
     public static function log($action, $object_type = 'system', $object_id = '', $details = []) {
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE_NAME;
 
-        $ip = '127.0.0.1';
-        if (!empty($_SERVER['REMOTE_ADDR'])) {
-            $ip = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']));
-        }
-
         $user_id = get_current_user_id() ?: 0;
+        $safe_details = self::sanitize_audit_details($details);
 
         $wpdb->insert($table, [
             'user_id'     => $user_id,
             'action'      => sanitize_key($action),
             'object_type' => sanitize_key($object_type),
-            'object_id'   => sanitize_text_field((string)$object_id),
-            'details'     => !empty($details) ? wp_json_encode($details) : null,
-            'ip_address'  => $ip,
+            'object_id'   => sanitize_text_field((string) $object_id),
+            'details'     => !empty($safe_details) ? wp_json_encode($safe_details) : null,
+            // Do not persist raw client IP addresses in the general audit trail.
+            'ip_address'  => '',
             'created_at'  => current_time('mysql'),
         ]);
 
