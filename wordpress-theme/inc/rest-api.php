@@ -1465,9 +1465,10 @@ class SedRazavi_REST_API {
         if (!$user || empty($user->ID)) {
             delete_transient($transient_key);
             delete_transient($attempts_key);
+            // Keep the response indistinguishable from an invalid/expired code.
             return new WP_REST_Response(array(
                 'success' => false,
-                'message' => 'ورود انجام نشد؛ حساب کاربری فعالی با این مشخصات یافت نشد.',
+                'message' => 'کد تایید وارد شده نادرست است یا منقضی شده است.',
             ), 401);
         }
 
@@ -1479,7 +1480,11 @@ class SedRazavi_REST_API {
         // They must authenticate via username/password and secondary authentication.
         if ($user) {
             $roles = (array) $user->roles;
-            if (in_array('administrator', $roles, true) || in_array('editor', $roles, true)) {
+            $has_privileged_capability = user_can($user, 'manage_options')
+                || user_can($user, 'edit_users')
+                || user_can($user, 'install_plugins')
+                || user_can($user, 'activate_plugins');
+            if ($has_privileged_capability || in_array('administrator', $roles, true) || in_array('editor', $roles, true)) {
                 return new WP_REST_Response(array(
                     'success' => false,
                     'message' => 'حساب‌های کاربری با سطح دسترسی مدیریتی مجاز به ورود صرف با کد ایمیل نیستند. لطفاً با نام کاربری، رمز عبور و عامل دوم وارد شوید.',
