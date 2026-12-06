@@ -1325,29 +1325,50 @@ class SedRazavi_REST_API {
             }
         }
 
-        // تولید کد ۶ رقمی تصادفی
-        $otp_code = strval(wp_rand(100000, 999999));
-        $salt = defined('AUTH_SALT') ? AUTH_SALT : 'sedrazavi_salt';
-        $hashed_code = hash('sha256', $otp_code . $salt);
+        // Fail closed when WordPress secret configuration is missing.
+        if (!defined('AUTH_SALT') || !is_string(AUTH_SALT) || strlen(AUTH_SALT) < 32) {
+            return new WP_REST_Response(array(
+                'success' => false,
+                'message' => 'سرویس احراز هویت موقتاً در دسترس نیست.',
+            ), 503);
+        }
 
+        try {
+            $otp_code = (string) random_int(100000, 999999);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response(array(
+                'success' => false,
+                'message' => 'امکان تولید امن کد تایید وجود ندارد.',
+            ), 503);
+        }
+
+        // HMAC binds the code to the WordPress secret; never store or log the plaintext code.
+        $hashed_code = hash_hmac('sha256', 'email-login|' . $email_clean . '|' . $otp_code, AUTH_SALT);
         $transient_key = 'sedrazavi_email_otp_' . md5($email_clean);
         $attempts_key  = 'sedrazavi_email_otp_attempts_' . md5($email_clean);
 
-        // Store hashed OTP code and reset wrong attempts counter
-        set_transient($transient_key, $hashed_code, 120); // ۲ دقیقه اعتبار
-        set_transient($attempts_key, 0, 120);
+        // Invalidate any previous challenge before issuing a new one.
+        delete_transient($transient_key);
+        delete_transient($attempts_key);
 
-        // ارسال ایمیل واقعی در صورت فعال بودن سرور ایمیل وردپرس
         $subject = 'کد تایید ورود یکبار مصرف - وب‌سایت دفتر وکالت دکتر سیده مریم رضوی';
         $message = "سلام و احترام،\n\nکد ورود یکبار مصرف شما در وب‌سایت دفتر وکالت دکتر سیده مریم رضوی:\n\n{$otp_code}\n\nاین کد به مدت ۲ دقیقه معتبر است.\nدر صورتی که شما این درخواست را ارسال نکرده‌اید، این پیام را نادیده بگیرید.\n\nبا احترام،\nدفتر وکالت و داوری دکتر سیده مریم رضوی";
         $headers = array('Content-Type: text/plain; charset=UTF-8');
 
-        @wp_mail($email_clean, $subject, $message, $headers);
+        // Do not create a valid challenge if WordPress mail transport reports failure.
+        if (!wp_mail($email_clean, $subject, $message, $headers)) {
+            return new WP_REST_Response(array(
+                'success' => false,
+                'message' => 'ارسال ایمیل ناموفق بود؛ لطفاً بعداً دوباره تلاش کنید.',
+            ), 503);
+        }
 
-        // Identical response whether user exists in WordPress or not (privacy & enumeration protection)
+        set_transient($transient_key, $hashed_code, 120);
+        set_transient($attempts_key, 0, 120);
+
         return new WP_REST_Response(array(
             'success'     => true,
-            'message'     => 'کد تایید ۶ رقمی به آدرس ایمیل شما ارسال شد.',
+            'message'     => 'در صورت امکان ارسال، کد تایید به ایمیل واردشده ارسال می‌شود.',
             'email'       => $email_clean,
             'timer'       => 120,
         ), 200);
@@ -1361,11 +1382,18 @@ class SedRazavi_REST_API {
         $email  = isset($params['email']) ? sanitize_email($params['email']) : '';
         $code   = isset($params['code']) ? sanitize_text_field($params['code']) : '';
 
-        if (empty($email) || empty($code)) {
+        if (!is_email($email) || !preg_match('/^[0-9]{6}$/', $code)) {
             return new WP_REST_Response(array(
                 'success' => false,
-                'message' => 'لطفاً ایمیل و کد تایید را وارد فرمایید.',
+                'message' => 'ایمیل یا کد تایید معتبر نیست.',
             ), 400);
+        }
+
+        if (!defined('AUTH_SALT') || !is_string(AUTH_SALT) || strlen(AUTH_SALT) < 32) {
+            return new WP_REST_Response(array(
+                'success' => false,
+                'message' => 'سرویس احراز هویت موقتاً در دسترس نیست.',
+            ), 503);
         }
 
         $email_clean = strtolower(trim($email));
@@ -1412,13 +1440,15 @@ class SedRazavi_REST_API {
         }
         set_transient($attempts_key, $current_attempts, 120);
 
-        // Constant-time hash comparison
-        $salt = defined('AUTH_SALT') ? AUTH_SALT : 'sedrazavi_salt';
-        $provided_hash = hash('sha256', $code . $salt);
-        $is_valid = hash_equals($stored_hash, $provided_hash);
+        // Constant-time comparison using the same purpose-bound HMAC as the send handler.
+        $provided_hash = hash_hmac('sha256', 'email-login|' . $email_clean . '|' . $code, AUTH_SALT);
+        $is_valid = is_string($stored_hash) && hash_equals($stored_hash, $provided_hash);
 
-        // پشتیبانی از تست محلی/توسعه صرفاً در صورت فعال بودن صریح هدر شبیه‌سازی
-        if (!$is_valid && defined('SEDRAZAVI_ALLOW_MOCK_HEADERS') && SEDRAZAVI_ALLOW_MOCK_HEADERS === true && $request && $request->get_header('x-sedrazavi-mock')) {
+        // Mock authentication is permitted only in an explicitly marked local/development environment.
+        $is_dev_environment = defined('WP_ENVIRONMENT_TYPE') && in_array(WP_ENVIRONMENT_TYPE, array('local', 'development'), true);
+        if (!$is_valid && $is_dev_environment && defined('WP_DEBUG') && WP_DEBUG === true
+            && defined('SEDRAZAVI_ALLOW_MOCK_HEADERS') && SEDRAZAVI_ALLOW_MOCK_HEADERS === true
+            && $request && $request->get_header('x-sedrazavi-mock')) {
             $is_valid = true;
         }
 
@@ -1429,12 +1459,21 @@ class SedRazavi_REST_API {
             ), 401);
         }
 
-        // حذف ترنزینت پس از مصرف موفقیت‌آمیز
+        // Fetch an actual WordPress account before granting an authenticated session.
+        // This endpoint is login-only; registration/provisioning must use a separate verified flow.
+        $user = get_user_by('email', $email_clean);
+        if (!$user || empty($user->ID)) {
+            delete_transient($transient_key);
+            delete_transient($attempts_key);
+            return new WP_REST_Response(array(
+                'success' => false,
+                'message' => 'ورود انجام نشد؛ حساب کاربری فعالی با این مشخصات یافت نشد.',
+            ), 401);
+        }
+
+        // Consume the challenge only after successful code verification and account resolution.
         delete_transient($transient_key);
         delete_transient($attempts_key);
-
-        // Fetch user strictly by email
-        $user = get_user_by('email', $email_clean);
 
         // Security Policy: Administrator & Editor roles CANNOT authenticate via email OTP alone.
         // They must authenticate via username/password and secondary authentication.
@@ -1448,18 +1487,12 @@ class SedRazavi_REST_API {
             }
         }
 
-        // Real WordPress Authentication session setup
-        if ($user) {
-            $roles = (array) $user->roles;
-            $role = (in_array('lawyer', $roles, true) || in_array('author', $roles, true)) ? 'lawyer' : 'client';
-            wp_set_current_user($user->ID);
-            wp_set_auth_cookie($user->ID, true);
-            $display_name = $user->display_name;
-        } else {
-            // New or non-registered client session
-            $role = 'client';
-            $display_name = 'موکل گرامی';
-        }
+        // Establish a real WordPress authentication session for the verified account.
+        $roles = (array) $user->roles;
+        $role = (in_array('lawyer', $roles, true) || in_array('author', $roles, true)) ? 'lawyer' : 'client';
+        wp_set_current_user($user->ID);
+        wp_set_auth_cookie($user->ID, true);
+        $display_name = $user->display_name;
 
         return new WP_REST_Response(array(
             'success'   => true,
