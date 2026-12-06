@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * Static regression checks for the SedRazavi platform security remediation.
+ * These checks validate source invariants only; they do not replace live WP/E2E tests.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const root = process.cwd();
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const checks = [];
+const check = (label, fn) => {
+  try { fn(); checks.push({ label, ok: true }); }
+  catch (error) { checks.push({ label, ok: false, error: error.message }); }
+};
+
+const otp = read('wordpress-theme/inc/rest-api.php');
+const comments = read('sedrazavi-companion/includes/class-modern-comments.php');
+const notifications = read('sedrazavi-companion/includes/class-notification-router.php');
+const audit = read('sedrazavi-companion/includes/class-audit-logger.php');
+
+check('OTP generation uses cryptographically secure random_int', () =>
+  assert.match(otp, /random_int\(100000,\s*999999\)/));
+check('OTP HMAC is purpose-bound and uses AUTH_SALT', () =>
+  assert.match(otp, /hash_hmac\('sha256',\s*'email-login\|'/));
+check('OTP has no hard-coded salt fallback', () =>
+  assert.doesNotMatch(otp, /sedrazavi_salt/));
+check('OTP mail transport result is checked', () =>
+  assert.match(otp, /if\s*\(!wp_mail\(/));
+check('OTP login rejects accounts that do not exist', () =>
+  assert.match(otp, /if\s*\(!\$user\s*\|\|\s*empty\(\$user->ID\)\)/));
+check('OTP mock header is gated by development environment and WP_DEBUG', () => {
+  assert.match(otp, /WP_ENVIRONMENT_TYPE/);
+  assert.match(otp, /WP_DEBUG/);
+});
+check('Public comment creation delegates approval to WordPress discussion settings', () =>
+  assert.match(comments, /wp_new_comment\(/));
+check('Public comments are rate-limited', () =>
+  assert.match(comments, /allow_public_action\('submit'/));
+check('Public comment target must be published and comments open', () => {
+  assert.match(comments, /get_post_status\(\$post_id\)\s*!==\s*'publish'/);
+  assert.match(comments, /comments_open\(\$post_id\)/);
+});
+check('Helpful votes require nonce and duplicate-vote protection', () => {
+  assert.match(comments, /check_ajax_referer\('sedrazavi_nonce',\s*'nonce'\)/);
+  assert.match(comments, /sr_helpful_vote_/);
+});
+check('Notification REST routes require authenticated user', () =>
+  assert.match(notifications, /is_user_logged_in\(\)\s*&&\s*current_user_can\('read'\)/));
+check('Non-admin notification reads are scoped to current user', () =>
+  assert.match(notifications, /WHERE user_id = %d ORDER BY id DESC LIMIT %d/));
+check('Non-admin notification mark-read is owner-scoped', () =>
+  assert.match(notifications, /\['id' => \$id, 'user_id' => \$user_id\]/));
+check('Webhook requires HTTPS and configured secret', () => {
+  assert.match(notifications, /\$scheme !== 'https'/);
+  assert.match(notifications, /strlen\(\(string\) \$secret_key\) < 32/);
+  assert.doesNotMatch(notifications, /sr_default_secret/);
+});
+check('Webhook uses WordPress safe HTTP API', () =>
+  assert.match(notifications, /wp_safe_remote_post\(/));
+check('Audit details are recursively redacted', () =>
+  assert.match(audit, /sanitize_audit_details/));
+check('Audit no longer persists raw REMOTE_ADDR', () =>
+  assert.doesNotMatch(audit, /\$_SERVER\['REMOTE_ADDR'\]/));
+
+for (const item of checks) {
+  process.stdout.write(`${item.ok ? 'PASS' : 'FAIL'}: ${item.label}${item.error ? ' — ' + item.error : ''}\n`);
+}
+const failed = checks.filter(x => !x.ok).length;
+process.stdout.write(`\nPlatform security static checks: ${checks.length - failed}/${checks.length} passed\n`);
+if (failed) process.exit(1);
