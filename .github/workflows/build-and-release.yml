@@ -83,7 +83,8 @@ jobs:
   wp-live-e2e:
     name: Live WordPress + WP-CLI E2E Verification
     needs: build-and-package
-    if: github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true
+    # Run real WordPress runtime verification for every PR; manual runs can opt in on other refs.
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
