@@ -54,6 +54,25 @@ class SedRazavi_Modern_Comments {
     }
 
     /**
+     * Apply a conservative public-comment throttle. Use the theme limiter when loaded,
+     * otherwise fall back to a short-lived privacy-preserving transient key.
+     */
+    private function allow_public_action($action, $max = 5, $window = 300) {
+        if (class_exists('SedRazavi_Rate_Limiter')) {
+            return SedRazavi_Rate_Limiter::check_rate_limit('comment_' . $action, $max, $window);
+        }
+
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $key = 'sr_comment_rl_' . substr(hash('sha256', $action . '|' . $ip . '|' . wp_salt('auth')), 0, 32);
+        $count = (int) get_transient($key);
+        if ($count >= $max) {
+            return false;
+        }
+        set_transient($key, $count + 1, $window);
+        return true;
+    }
+
+    /**
      * Register REST API routes
      */
     public function register_rest_routes() {
@@ -115,24 +134,31 @@ class SedRazavi_Modern_Comments {
         $author  = sanitize_text_field($request->get_param('author') ?? 'کاربر ناشناس');
         $email   = sanitize_email($request->get_param('email') ?? '');
         $content = sanitize_textarea_field($request->get_param('content') ?? '');
-        $rating  = floatval($request->get_param('rating') ?? 5);
+        $rating  = (float) ($request->get_param('rating') ?? 5);
 
-        if (empty($content) || $post_id <= 0) {
-            return new WP_Error('invalid_data', __('متن دیدگاه نمی‌تواند خالی باشد.', 'sedrazavi-companion'), ['status' => 400]);
+        if (empty($content) || strlen($content) > 10000 || $post_id <= 0
+            || !get_post($post_id) || !comments_open($post_id)
+            || !in_array(get_post_status($post_id), array('publish'), true)
+            || $rating < 1 || $rating > 5
+            || ($email !== '' && !is_email($email))) {
+            return new WP_Error('invalid_data', __('اطلاعات دیدگاه معتبر نیست یا امکان ثبت نظر برای این نوشته وجود ندارد.', 'sedrazavi-companion'), ['status' => 400]);
         }
 
-        $user_id = get_current_user_id();
-        $comment_id = wp_insert_comment([
+        if (!$this->allow_public_action('submit', 5, 300)) {
+            return new WP_Error('comment_rate_limited', __('تعداد ارسال دیدگاه بیش از حد مجاز است. لطفاً کمی بعد تلاش کنید.', 'sedrazavi-companion'), ['status' => 429]);
+        }
+
+        $comment_id = wp_new_comment([
             'comment_post_ID'      => $post_id,
-            'comment_author'       => $author,
+            'comment_author'       => $author ?: 'کاربر ناشناس',
             'comment_author_email' => $email,
             'comment_content'      => $content,
-            'user_id'              => $user_id,
-            'comment_approved'     => 1, // Auto-approve or queue based on site settings
-        ]);
+            'user_id'              => get_current_user_id(),
+            'comment_type'         => 'comment',
+        ], true);
 
-        if (!$comment_id) {
-            return new WP_Error('save_failed', __('خطا در ثبت دیدگاه.', 'sedrazavi-companion'), ['status' => 500]);
+        if (is_wp_error($comment_id) || !$comment_id) {
+            return new WP_Error('save_failed', __('دیدگاه ثبت نشد؛ لطفاً اطلاعات را بررسی کنید.', 'sedrazavi-companion'), ['status' => 400]);
         }
 
         update_comment_meta($comment_id, 'sr_rating_quality', $rating);
@@ -140,8 +166,9 @@ class SedRazavi_Modern_Comments {
 
         return rest_ensure_response([
             'success'   => true,
-            'message'   => __('دیدگاه شما با موفقیت ثبت شد.', 'sedrazavi-companion'),
+            'message'   => __('دیدگاه شما ثبت شد و پس از بررسی/مطابق تنظیمات دیدگاه‌ها نمایش داده می‌شود.', 'sedrazavi-companion'),
             'commentId' => $comment_id,
+            'status'    => wp_get_comment_status($comment_id),
         ]);
     }
 
@@ -156,29 +183,47 @@ class SedRazavi_Modern_Comments {
         $content = sanitize_textarea_field($_POST['content'] ?? '');
         $author  = sanitize_text_field($_POST['author'] ?? 'کاربر مهمان');
 
-        if (empty($content)) {
-            wp_send_json_error(['message' => 'متن نظر الزامی است.']);
+        if (empty($content) || strlen($content) > 10000 || !$post_id || !get_post($post_id)
+            || !comments_open($post_id) || get_post_status($post_id) !== 'publish') {
+            wp_send_json_error(['message' => 'اطلاعات نظر معتبر نیست یا ثبت نظر برای این نوشته بسته است.'], 400);
+        }
+        if (!$this->allow_public_action('submit', 5, 300)) {
+            wp_send_json_error(['message' => 'تعداد ارسال دیدگاه بیش از حد مجاز است.'], 429);
         }
 
-        $id = wp_insert_comment([
-            'comment_post_ID'  => $post_id,
-            'comment_author'   => $author,
-            'comment_content'  => $content,
-            'comment_approved' => 1,
-        ]);
+        $id = wp_new_comment([
+            'comment_post_ID' => $post_id,
+            'comment_author' => $author ?: 'کاربر مهمان',
+            'comment_content' => $content,
+            'user_id' => get_current_user_id(),
+            'comment_type' => 'comment',
+        ], true);
 
-        wp_send_json_success(['comment_id' => $id, 'message' => 'نظر ثبت شد.']);
+        if (is_wp_error($id) || !$id) {
+            wp_send_json_error(['message' => 'ثبت نظر انجام نشد.'], 400);
+        }
+        wp_send_json_success(['comment_id' => $id, 'message' => 'نظر ثبت شد و مطابق تنظیمات دیدگاه‌ها بررسی می‌شود.', 'status' => wp_get_comment_status($id)]);
     }
 
     public function ajax_vote_helpful() {
+        check_ajax_referer('sedrazavi_nonce', 'nonce');
+
         $cid = absint($_POST['comment_id'] ?? 0);
-        if ($cid > 0) {
-            $count = absint(get_comment_meta($cid, 'sr_helpful_count', true));
-            $count++;
-            update_comment_meta($cid, 'sr_helpful_count', $count);
-            wp_send_json_success(['count' => $count]);
+        $comment = $cid ? get_comment($cid) : null;
+        if (!$comment || (string) $comment->comment_approved !== '1') {
+            wp_send_json_error(['message' => 'دیدگاه معتبر نیست.'], 404);
         }
-        wp_send_json_error();
+
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $vote_key = 'sr_helpful_vote_' . substr(hash('sha256', $cid . '|' . $ip . '|' . wp_salt('auth')), 0, 32);
+        if (get_transient($vote_key)) {
+            wp_send_json_error(['message' => 'رأی شما قبلاً ثبت شده است.'], 429);
+        }
+
+        set_transient($vote_key, 1, DAY_IN_SECONDS);
+        $count = absint(get_comment_meta($cid, 'sr_helpful_count', true)) + 1;
+        update_comment_meta($cid, 'sr_helpful_count', $count);
+        wp_send_json_success(['count' => $count]);
     }
 
     public function render_reviews_hub_shortcode($atts) {
