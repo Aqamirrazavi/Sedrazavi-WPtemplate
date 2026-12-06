@@ -68,6 +68,9 @@ fi
 wp theme activate sedrazavi-theme --allow-root
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
+echo "  Running live email OTP authentication checks..."
+wp eval-file /scripts/test-email-otp-live.php --allow-root
+
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
 KIT_ZIP_PATH=$(wp eval '
   $mgr = \UniversalElementorSuite\Package_Manager::instance();
