@@ -8,6 +8,8 @@ if (!defined('ABSPATH') || !class_exists('SedRazavi_REST_API')) {
     exit(1);
 }
 
+require_once ABSPATH . 'wp-admin/includes/user.php';
+
 function sr_otp_assert($condition, $message) {
     if (!$condition) {
         fwrite(STDERR, "FAIL: " . $message . "\n");
