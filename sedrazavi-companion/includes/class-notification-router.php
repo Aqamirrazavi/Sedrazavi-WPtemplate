@@ -31,22 +31,22 @@ class SedRazavi_Notification_Router {
         add_action('admin_menu', [$this, 'register_admin_subpage']);
         add_action('init', [$this, 'ensure_table_exists']);
 
-        // Listen for booking and lead events
+        // Keep notification payloads free of direct contact details and visitor IPs.
         add_action('sedrazavi_after_booking_created', function($appointment_id, $name, $phone) {
             self::dispatch(
                 'رزرو نوبت',
-                "درخواست نوبت مشاوره جدید توسط {$name}",
-                "شماره تماس: {$phone} • شناسه نوبت: {$appointment_id}",
-                ['appointment_id' => $appointment_id, 'phone' => $phone]
+                'درخواست نوبت مشاوره جدید',
+                "شناسه نوبت: " . absint($appointment_id),
+                ['appointment_id' => absint($appointment_id)]
             );
         }, 10, 3);
 
         add_action('sedrazavi_broken_link_reported', function($post_id, $link_url, $entry) {
             self::dispatch(
                 'خرابی لینک',
-                "گزارش خرابی لینک دانلود در نوشته {$post_id}",
-                "آدرس لینک: {$link_url} • آی‌پی: {$entry['ip']}",
-                ['post_id' => $post_id, 'link' => $link_url]
+                'گزارش خرابی لینک دانلود',
+                "شناسه نوشته: " . absint($post_id),
+                ['post_id' => absint($post_id)]
             );
         }, 10, 3);
     }
@@ -179,24 +179,37 @@ class SedRazavi_Notification_Router {
         $webhook_url = get_option('sedrazavi_webhook_url', '');
         $secret_key  = get_option('sedrazavi_webhook_secret', '');
 
-        if (empty($webhook_url) || !wp_http_validate_url($webhook_url)) {
+        if (empty($webhook_url) || !wp_http_validate_url($webhook_url)
+            || empty($secret_key) || strlen((string) $secret_key) < 32) {
+            return false;
+        }
+
+        $scheme = strtolower((string) wp_parse_url($webhook_url, PHP_URL_SCHEME));
+        if ($scheme !== 'https') {
             return false;
         }
 
         $body = wp_json_encode($payload);
-        $signature = hash_hmac('sha256', $body, $secret_key ?: 'sr_default_secret');
+        if (!is_string($body) || $body === '') {
+            return false;
+        }
+        $signature = hash_hmac('sha256', $body, $secret_key);
 
-        wp_remote_post($webhook_url, [
+        // Safe HTTP API rejects unsafe/private destinations and validates redirects.
+        $response = wp_safe_remote_post($webhook_url, [
             'headers' => [
-                'Content-Type'             => 'application/json',
-                'X-SedRazavi-Signature'   => 'sha256=' . $signature,
-                'X-SedRazavi-Event'       => $event_type,
+                'Content-Type'           => 'application/json',
+                'X-SedRazavi-Signature' => 'sha256=' . $signature,
+                'X-SedRazavi-Event'     => sanitize_key($event_type),
             ],
-            'body'    => $body,
-            'timeout' => 5,
+            'body'                => $body,
+            'timeout'             => 5,
+            'redirection'         => 2,
+            'limit_response_size' => 2048,
         ]);
 
-        return true;
+        return !is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) >= 200
+            && (int) wp_remote_retrieve_response_code($response) < 300;
     }
 
     public function rest_get_notifications($request) {
