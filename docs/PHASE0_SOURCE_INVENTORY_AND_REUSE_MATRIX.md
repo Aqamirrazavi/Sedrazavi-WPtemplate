@@ -250,3 +250,15 @@ The following source changes have been committed after the initial inventory. Th
 5. Notification recipient semantics are not yet a complete user-notification model. Existing dispatch records the current actor as `user_id`; explicit recipient IDs, event audiences, and system/admin notification types remain to be designed.
 6. Existing audit rows are not retroactively scrubbed by the code change. Retention and migration/cleanup policy must be decided before enabling broader audit collection.
 7. Static regression checks do not prove PHP syntax/runtime correctness or WordPress behavior. The latest GitHub Actions run must complete, and live WP/Elementor E2E tests remain mandatory.
+
+
+## 8. Latest CI evidence
+
+- Workflow run: `47709136940`
+- Tested head: `8b108d3a25c62f2d8a66ce2afa7f43a7aedcc912`
+- Result: **success**
+- Passed: TypeScript check, React/web build, theme/plugin integrity, standalone theme conversion/cockpit sync, ZIP packaging, complete test suite including `test-platform-security-hardening.cjs`.
+- The PR-only checksum comparison is intentionally deferred because the committed v31 checksum manifest describes the published release, while this job rebuilds candidate packages. Published checksum verification remains a protected-branch/release gate.
+- Live WordPress + WP-CLI E2E was not executed; it requires a separate workflow dispatch with `run_live_e2e=true`.
+
+**Interpretation:** static/build/test suite passed for this branch head. This does not prove live WordPress authentication cookies, mail delivery, database migrations, REST permissions, or Elementor editor behavior in a running installation.
