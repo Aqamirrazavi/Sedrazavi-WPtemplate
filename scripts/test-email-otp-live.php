@@ -46,7 +46,7 @@ function sr_otp_send_and_capture($email, $mail_should_succeed = true) {
     return array($response, $data, $code);
 }
 
-$subscriber_email = 'otp-subscriber-' . wp_generate_password(8, false, false) . '@example.test';
+$subscriber_email = 'otp-subscriber-' . wp_generate_password(8, false, false) . '@example.com';
 $subscriber_id = wp_insert_user(array(
     'user_login' => 'otp_sub_' . wp_generate_password(8, false, false),
     'user_email' => $subscriber_email,
@@ -69,13 +69,13 @@ sr_otp_assert($replay instanceof WP_REST_Response && $replay->get_status() === 4
 
 wp_logout();
 
-$unknown_email = 'otp-unknown-' . wp_generate_password(8, false, false) . '@example.test';
+$unknown_email = 'otp-unknown-' . wp_generate_password(8, false, false) . '@example.com';
 list($unknown_send, $unknown_data, $unknown_code) = sr_otp_send_and_capture($unknown_email, true);
 sr_otp_assert($unknown_send instanceof WP_REST_Response && $unknown_send->get_status() === 200 && $unknown_code !== '', 'unknown-account challenge can be issued without disclosing account existence');
 $unknown_verify = SedRazavi_REST_API::handle_email_otp_verify(sr_otp_request('POST', array('email' => $unknown_email, 'code' => $unknown_code)));
 sr_otp_assert($unknown_verify instanceof WP_REST_Response && $unknown_verify->get_status() === 401 && !is_user_logged_in(), 'unknown account is never provisioned or authenticated by login OTP');
 
-$admin_email = 'otp-admin-' . wp_generate_password(8, false, false) . '@example.test';
+$admin_email = 'otp-admin-' . wp_generate_password(8, false, false) . '@example.com';
 $admin_id = wp_insert_user(array(
     'user_login' => 'otp_admin_' . wp_generate_password(8, false, false),
     'user_email' => $admin_email,
@@ -88,7 +88,7 @@ sr_otp_assert($admin_send instanceof WP_REST_Response && $admin_send->get_status
 $admin_verify = SedRazavi_REST_API::handle_email_otp_verify(sr_otp_request('POST', array('email' => $admin_email, 'code' => $admin_code)));
 sr_otp_assert($admin_verify instanceof WP_REST_Response && $admin_verify->get_status() === 403 && !is_user_logged_in(), 'administrator cannot authenticate with email OTP alone');
 
-$mail_fail_email = 'otp-mailfail-' . wp_generate_password(8, false, false) . '@example.test';
+$mail_fail_email = 'otp-mailfail-' . wp_generate_password(8, false, false) . '@example.com';
 list($mail_fail_response, $mail_fail_data, $mail_fail_code) = sr_otp_send_and_capture($mail_fail_email, false);
 sr_otp_assert($mail_fail_response instanceof WP_REST_Response && $mail_fail_response->get_status() === 503 && $mail_fail_code === '', 'failed mail transport does not issue a usable OTP');
 
