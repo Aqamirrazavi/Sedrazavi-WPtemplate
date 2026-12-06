@@ -3,9 +3,9 @@
  * Static regression checks for the SedRazavi platform security remediation.
  * These checks validate source invariants only; they do not replace live WP/E2E tests.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import assert from 'node:assert/strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
 
 const root = process.cwd();
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
