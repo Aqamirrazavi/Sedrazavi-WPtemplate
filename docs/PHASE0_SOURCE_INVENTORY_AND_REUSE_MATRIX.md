@@ -262,3 +262,17 @@ The following source changes have been committed after the initial inventory. Th
 - Live WordPress + WP-CLI E2E was not executed; it requires a separate workflow dispatch with `run_live_e2e=true`.
 
 **Interpretation:** static/build/test suite passed for this branch head. This does not prove live WordPress authentication cookies, mail delivery, database migrations, REST permissions, or Elementor editor behavior in a running installation.
+
+
+## 9. Runtime verification promoted into pull-request CI
+
+The live WordPress + MariaDB + WP-CLI E2E job now runs automatically on every pull request, rather than relying only on a manually dispatched workflow. Manual opt-in remains available for other refs through `workflow_dispatch.run_live_e2e`.
+
+A new `scripts/test-email-otp-live.php` integration test is invoked inside the disposable WordPress E2E stack. It exercises the actual theme REST handler and WordPress user/session APIs, with the mail transport intercepted only inside the isolated test process. Assertions cover:
+- Existing subscriber: successful mail dispatch, six-digit challenge, successful authentication and correct current user.
+- Replay: the same challenge cannot authenticate twice.
+- Unknown account: a delivered challenge must not provision or authenticate a missing account.
+- Administrator: email OTP alone must not authenticate a privileged account.
+- Mail transport failure: no successful challenge is issued when `wp_mail` reports failure.
+
+The integration script is not a production mail test; it verifies application behavior while replacing only the external mail transport in the disposable test environment. CI must pass this job before runtime behavior is considered verified.
