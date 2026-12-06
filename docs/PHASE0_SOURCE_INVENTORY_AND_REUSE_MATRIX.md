@@ -227,3 +227,26 @@ Existing download box and cloud catalog do not establish a secure, general brows
 No new production PHP module should be added until tasks 1–8 establish canonical bootstrap and service ownership. The first code implementation should address identity/session correctness and authorization boundaries, then harden comments/notifications/audit, then add user-facing import and download jobs.
 
 This inventory is intentionally conservative. A class or file being present does not prove that it is instantiated, complete, secure, or runtime-verified.
+
+
+## 7. Remediation work now committed on this feature branch
+
+The following source changes have been committed after the initial inventory. They are **code changes awaiting CI and runtime verification**, not a claim of production verification.
+
+| Area | File | Change |
+|---|---|---|
+| Email OTP | `wordpress-theme/inc/rest-api.php` | `random_int`, purpose-bound HMAC, fail-closed secret requirement, checked `wp_mail` result, no authenticated success for unknown accounts, privileged capability guard, development-only mock header. |
+| Comments | `sedrazavi-companion/includes/class-modern-comments.php` | WordPress moderation-aware comment insertion, public/published post checks, rating/content validation, request throttling, nonce and duplicate-vote controls, public comment listing restricted to published posts. |
+| Notifications | `sedrazavi-companion/includes/class-notification-router.php` | Authenticated routes, owner-scoped list/read operations for non-admins, HTTPS-only webhook with configured secret and safe HTTP API, reduced personal data in booking/link notifications. |
+| Audit | `sedrazavi-companion/includes/class-audit-logger.php` | Recursive removal of credential-like keys from event details and no new raw client IP persistence. |
+| Regression tests | `scripts/test-platform-security-hardening.cjs`, `package.json` | Static source invariants added as `test:platform-security` and appended to `test:all`. |
+
+### Remaining caveats after these changes
+
+1. The OTP route remains a legal-site login endpoint. A separate, explicit registration/provisioning flow and a general SedRazavi member identity surface are still required; this change intentionally does not create new WordPress users from an OTP login.
+2. The OTP implementation still uses transients keyed by normalized email. Atomic challenge storage and race-safe one-time consumption should be introduced before high-volume use.
+3. The existing rate limiter is transient-based and may not be atomic under concurrent requests. Production abuse resistance needs a persistent/atomic limiter or edge protection.
+4. Helpful-vote deduplication uses a privacy-preserving hash of IP plus comment ID. A stronger signed visitor identity or authenticated per-user unique vote table is preferable.
+5. Notification recipient semantics are not yet a complete user-notification model. Existing dispatch records the current actor as `user_id`; explicit recipient IDs, event audiences, and system/admin notification types remain to be designed.
+6. Existing audit rows are not retroactively scrubbed by the code change. Retention and migration/cleanup policy must be decided before enabling broader audit collection.
+7. Static regression checks do not prove PHP syntax/runtime correctness or WordPress behavior. The latest GitHub Actions run must complete, and live WP/Elementor E2E tests remain mandatory.
