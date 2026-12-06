@@ -91,10 +91,18 @@ class SedRazavi_Modern_Comments {
 
     public function rest_get_comments($request) {
         $post_id = absint($request->get_param('post_id'));
+        $post = $post_id ? get_post($post_id) : null;
+        if (!$post || $post->post_status !== 'publish' || !comments_open($post_id)) {
+            return new WP_Error('comments_unavailable', __('دیدگاه‌های این نوشته در دسترس نیست.', 'sedrazavi-companion'), ['status' => 404]);
+        }
+
         $comments = get_comments([
             'post_id' => $post_id,
             'status'  => 'approve',
+            'type'    => 'comment',
+            'orderby' => 'comment_date_gmt',
             'order'   => 'DESC',
+            'number'  => 100,
         ]);
 
         $formatted = [];
