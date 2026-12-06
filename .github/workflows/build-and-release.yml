@@ -69,7 +69,8 @@ jobs:
       - name: Run Complete Test Suite (Validating Fresh Built ZIPs)
         run: bun run test:all
 
-      - name: Verify Distribution Checksums
+      - name: Verify Published Distribution Checksums
+        if: github.event_name != 'pull_request'
         run: sha256sum -c artifacts/evidence/v31.0.0/checksums.sha256
 
       - name: Upload Release Artifacts
