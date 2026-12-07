@@ -111,22 +111,22 @@ check('Client portal refuses to issue sessions to unrelated authenticated users'
   assert.match(auth, /if\s*\(!\$authorized_user\)/);
 });
 check('Evidence uploads require configured storage outside the public WordPress root', () => {
-  assert.match(clientPortal, /defined\\('SEDRAZAVI_PRIVATE_UPLOAD_DIR'\\)/);
-  assert.match(clientPortal, /realpath\\(ABSPATH\\)/);
-  assert.match(clientPortal, /private_evidence_dir\\(\\)/);
+  assert.match(clientPortal, /defined\('SEDRAZAVI_PRIVATE_UPLOAD_DIR'\)/);
+  assert.match(clientPortal, /realpath\(ABSPATH\)/);
+  assert.match(clientPortal, /private_evidence_dir\(\)/);
 });
 check('Evidence uploads validate actual MIME, extension and 10 MiB size before private storage', () => {
-  assert.match(clientPortal, /finfo_file\\(/);
-  assert.match(clientPortal, /wp_check_filetype_and_ext\\(/);
-  assert.match(clientPortal, /10 \\* 1024 \\* 1024/);
-  assert.match(clientPortal, /move_uploaded_file\\(/);
-  assert.doesNotMatch(clientPortal, /wp_handle_upload\\(/);
+  assert.match(clientPortal, /finfo_file\(/);
+  assert.match(clientPortal, /wp_check_filetype_and_ext\(/);
+  assert.match(clientPortal, /10 \* 1024 \* 1024/);
+  assert.match(clientPortal, /move_uploaded_file\(/);
+  assert.doesNotMatch(clientPortal, /wp_handle_upload\(/);
 });
 check('Evidence downloads recheck case authorization and use opaque storage keys', () => {
   assert.match(clientPortal, /ajax_download_evidence/);
-  assert.match(clientPortal, /self::verify_portal_access\\(\\$case_id, \\$token\\)/);
-  assert.match(clientPortal, /dirname\\(\\$real_path\\) !== \\$directory/);
-  assert.match(clientPortal, /'storage_key' => \\$storage_key/);
+  assert.match(clientPortal, /self::verify_portal_access\(\$case_id, \$token\)/);
+  assert.match(clientPortal, /dirname\(\$real_path\) !== \$directory/);
+  assert.match(clientPortal, /'storage_key' => \$storage_key/);
 });
 check('Existing custom roles synchronize granted and revoked capabilities', () => {
   assert.match(roleManager, /add_role\(\$role_slug/);
