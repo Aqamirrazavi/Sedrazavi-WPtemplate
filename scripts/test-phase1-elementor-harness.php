@@ -89,6 +89,7 @@ namespace {
     function get_current_screen() { return (object)['parent_file' => 'plugins.php', 'id' => 'plugins']; }
     function wp_nonce_url($actionurl, $action = -1, $name = '_wpnonce') { return $actionurl . '&_wpnonce=test1234'; }
     function self_admin_url($path = '', $scheme = 'admin') { return 'http://example.com/wp-admin/' . $path; }
+    function admin_url($path = '') { return 'http://example.com/wp-admin/' . $path; }
     function esc_html__($s, $d = '') { return $s; }
     function esc_html($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_url($s) { return (string)$s; }
