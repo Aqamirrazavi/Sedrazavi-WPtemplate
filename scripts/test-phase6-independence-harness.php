@@ -93,7 +93,7 @@ namespace Elementor {
 }
 
 namespace {
-    define('ABSPATH', __DIR__ . '/../');
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);\n    $uas_path = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/';\n    define('ABSPATH', rtrim($project_root, '/') . '/');
     define('ELEMENTOR_VERSION', '3.24.0');
 
     // Strict PHP Error Reporting
@@ -214,7 +214,7 @@ namespace {
     // STEP 2: LOAD & BOOTSTRAP UNIVERSAL ELEMENTOR ADDON SUITE
     // -------------------------------------------------------------------------
     echo "[STEP 2] Bootstrapping Universal Elementor Addon Suite...\n";
-    require_once __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    require_once $uas_path . 'elementor-addon-suite.php';
     \Universal_Elementor_Addon_Suite::instance()->init();
 
     $elements_manager = new \Elementor\Elements_Manager();
