@@ -123,6 +123,7 @@ namespace {
     }
 
     function wp_get_theme() { return new Mock_Theme(); }
+    if (!function_exists('trailingslashit')) { function trailingslashit($value) { return rtrim((string) $value, '/\\') . '/'; } }
     function get_template_directory() { return '/var/www/html/wp-content/themes/hello-elementor'; }
     function get_stylesheet_directory() { return '/var/www/html/wp-content/themes/hello-elementor'; }
 
