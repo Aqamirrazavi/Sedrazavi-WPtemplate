@@ -122,21 +122,32 @@ class SedRazavi_Client_Portal {
             wp_send_json_error(['message' => 'پرونده‌ای با این مشخصات در سامانه محرمانه وکالت یافت نشد.'], 401);
         }
 
-        // Secondary verification: portal passcode hash OR national ID when configured on dossier
-        $stored_pass_hash = (string) get_post_meta($case_id, '_sedrazavi_portal_pass_hash', true);
-        $stored_national_id = self::normalize_digits(get_post_meta($case_id, '_sedrazavi_client_national_id', true));
+        // A logged-in user must already be authorized for this specific case.
+        // Knowing a case number and client phone must never grant an authenticated
+        // but unrelated account a portal token (IDOR protection).
+        $authorized_user = is_user_logged_in() && (bool) self::verify_portal_access($case_id);
 
-        if (!empty($stored_pass_hash)) {
-            if (empty($password) || !wp_check_password($password, $stored_pass_hash)) {
-                wp_send_json_error(['message' => 'رمز عبور یا کد امنیتی پورتال نامعتبر است.'], 401);
+        if (is_user_logged_in() && !$authorized_user) {
+            wp_send_json_error(['message' => 'حساب کاربری شما به این پرونده دسترسی ندارد.'], 403);
+        }
+
+        // Anonymous visitors must prove a second factor configured on the dossier.
+        if (!$authorized_user) {
+            $stored_pass_hash = (string) get_post_meta($case_id, '_sedrazavi_portal_pass_hash', true);
+            $stored_national_id = self::normalize_digits(get_post_meta($case_id, '_sedrazavi_client_national_id', true));
+
+            if (!empty($stored_pass_hash)) {
+                if (empty($password) || !wp_check_password($password, $stored_pass_hash)) {
+                    wp_send_json_error(['message' => 'رمز عبور یا کد امنیتی پورتال نامعتبر است.'], 401);
+                }
+            } elseif (!empty($stored_national_id)) {
+                $input_sec = self::normalize_digits($password);
+                if (empty($input_sec) || !hash_equals($stored_national_id, $input_sec)) {
+                    wp_send_json_error(['message' => 'تطابق کد ملی / رمز محرمانه تایید نشد.'], 401);
+                }
+            } else {
+                wp_send_json_error(['message' => 'برای این پرونده رمز ورود پورتال یا کد ملی تنظیم نشده است. لطفاً با دفتر تماس بگیرید.'], 403);
             }
-        } elseif (!empty($stored_national_id)) {
-            $input_sec = self::normalize_digits($password);
-            if (empty($input_sec) || !hash_equals($stored_national_id, $input_sec)) {
-                wp_send_json_error(['message' => 'تطابق کد ملی / رمز محرمانه تایید نشد.'], 401);
-            }
-        } elseif (!is_user_logged_in()) {
-            wp_send_json_error(['message' => 'برای این پرونده رمز ورود پورتال یا کد ملی تنظیم نشده است. لطفاً با حساب کاربری وارد شوید.'], 403);
         }
 
         delete_transient($rate_key);
