@@ -43,7 +43,7 @@ namespace Elementor {
 }
 
 namespace {
-    define('ABSPATH', __DIR__ . '/../');
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);\n    $uas_path = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/';\n    define('ABSPATH', rtrim($project_root, '/') . '/');
 
     echo "========================================================================\n";
     echo "   UNIVERSAL ELEMENTOR ADDON SUITE - PHASE 1 VALIDATION HARNESS         \n";
@@ -99,7 +99,7 @@ namespace {
     $GLOBALS['did_actions'] = [];
     $GLOBALS['admin_notices_output'] = '';
 
-    require_once __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    require_once $uas_path . 'elementor-addon-suite.php';
 
     // Trigger plugins_loaded when Elementor is NOT loaded
     do_action('plugins_loaded');
