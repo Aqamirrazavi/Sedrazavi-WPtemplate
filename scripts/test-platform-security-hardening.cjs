@@ -22,6 +22,7 @@ const audit = read('sedrazavi-companion/includes/class-audit-logger.php');
 const profileApi = read('wordpress-theme/inc/api-handlers.php');
 const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
+const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
 
 check('OTP generation uses cryptographically secure random_int', () =>
   assert.match(otp, /random_int\(100000,\s*999999\)/));
@@ -62,6 +63,18 @@ check('Webhook requires HTTPS and configured secret', () => {
 });
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
+check('Library never reports metadata-only packages as installed or checksum-verified', () => {
+  assert.match(libraryEngine, /'status'\s*=>\s*'metadata_preview_only'/);
+  assert.match(libraryEngine, /'ready_to_install'\s*=>\s*false/);
+  assert.match(libraryEngine, /'artifact_checksum_tested'\s*=>\s*false/);
+  const installer = libraryEngine.slice(
+    libraryEngine.indexOf('public function rest_install_package'),
+    libraryEngine.indexOf('public function rest_rollback_package')
+  );
+  assert.match(installer, /new WP_Error\(/);
+  assert.match(installer, /'status'\s*=>\s*501/);
+  assert.doesNotMatch(installer, /'status'\s*=>\s*'active'/);
+});
 check('Client portal refuses to issue sessions to unrelated authenticated users', () => {
   const auth = clientPortal.slice(
     clientPortal.indexOf('public static function ajax_authenticate'),
