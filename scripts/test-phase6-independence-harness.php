@@ -29,11 +29,21 @@ namespace Elementor {
         const MEDIA = 'media';
         const ICONS = 'icons';
         const REPEATER = 'repeater';
+        const CHOOSE = 'choose';
+        const DIMENSIONS = 'dimensions';
+        const WYSIWYG = 'wysiwyg';
+        const HEADING = 'heading';
+        const SLIDER = 'slider';
+        const GALLERY = 'gallery';
+        const SELECT2 = 'select2';
+        const HIDDEN = 'hidden';
+        const HTML = 'html';
     }
 
     class Group_Control_Typography { public static function get_type() { return 'typography'; } }
     class Group_Control_Border { public static function get_type() { return 'border'; } }
     class Group_Control_Box_Shadow { public static function get_type() { return 'box_shadow'; } }
+    class Group_Control_Background { public static function get_type() { return 'background'; } }
 
     class Repeater {
         private $controls = [];
