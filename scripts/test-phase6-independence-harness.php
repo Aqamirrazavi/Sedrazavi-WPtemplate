@@ -192,6 +192,7 @@ namespace {
     function register_activation_hook($file, $callback) {}
     function esc_html__($s) { return $s; }
     if (!function_exists('esc_attr__')) { function esc_attr__($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
+    if (!function_exists('esc_attr_e')) { function esc_attr_e($s) { echo htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
     function esc_html($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_attr($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_url($s) { return (string)$s; }
