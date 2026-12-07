@@ -20,6 +20,7 @@ const comments = read('sedrazavi-companion/includes/class-modern-comments.php');
 const notifications = read('sedrazavi-companion/includes/class-notification-router.php');
 const audit = read('sedrazavi-companion/includes/class-audit-logger.php');
 const profileApi = read('wordpress-theme/inc/api-handlers.php');
+const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 
 check('OTP generation uses cryptographically secure random_int', () =>
   assert.match(otp, /random_int\(100000,\s*999999\)/));
@@ -60,6 +61,11 @@ check('Webhook requires HTTPS and configured secret', () => {
 });
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
+check('Existing custom roles synchronize granted and revoked capabilities', () => {
+  assert.match(roleManager, /add_role\(\$role_slug/);
+  assert.match(roleManager, /\$role->add_cap\(\$capability\)/);
+  assert.match(roleManager, /\$role->remove_cap\(\$capability\)/);
+});
 check('Public profile REST response uses an explicit allowlist and excludes private fields', () => {
   assert.match(profileApi, /\$public_fields\s*=\s*\[/);
   assert.match(profileApi, /array_intersect_key\(\$profile,\s*array_fill_keys\(\$public_fields,\s*true\)\)/);
