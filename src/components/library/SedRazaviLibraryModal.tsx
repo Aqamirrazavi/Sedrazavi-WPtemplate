@@ -1,293 +1,233 @@
-import React, { useState } from 'react';
-import { X, Package, Search, Sparkles, AlertTriangle, Lock } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { X, Search, Download, FileJson, Layers, Eye, Copy, CheckCircle2 } from 'lucide-react';
+
+interface ElementorNode {
+  elType?: string;
+  widgetType?: string;
+  elements?: ElementorNode[];
+  settings?: Record<string, unknown>;
+}
+
+interface ElementorTemplate {
+  title?: string;
+  type?: string;
+  version?: string;
+  content?: ElementorNode[];
+  [key: string]: unknown;
+}
+
+interface TemplateItem {
+  slug: string;
+  title: string;
+  type: string;
+  version: string;
+  data: ElementorTemplate;
+  widgetTypes: string[];
+  elementCount: number;
+}
 
 interface SedRazaviLibraryModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-interface PackageItem {
-  package_id: string;
-  version: string;
-  type: string;
-  title: string;
-  title_en: string;
-  publisher: string;
-  publisher_handle: string;
-  license: string;
-  trust_level: 'unverified_metadata';
-  installable: false;
-  artifact_status: 'metadata_only';
-  description: string;
-  requires: {
-    wordpress: string;
-    php: string;
-    plugins: string[];
+// Import the real, version-controlled Elementor JSON files. No hard-coded demo packages.
+const templateFiles = import.meta.glob<ElementorTemplate>(
+  '../../../elementor-addon-suite/templates/**/*.json',
+  { eager: true, import: 'default' }
+);
+
+function inspectElements(nodes: ElementorNode[] = []): { widgetTypes: string[]; elementCount: number } {
+  const widgets = new Set<string>();
+  let elementCount = 0;
+  const visit = (items: ElementorNode[]) => {
+    items.forEach((node) => {
+      if (!node || typeof node !== 'object') return;
+      elementCount += 1;
+      if (node.elType === 'widget' && node.widgetType) widgets.add(node.widgetType);
+      if (Array.isArray(node.elements)) visit(node.elements);
+    });
   };
-  editor_parity: {
-    gutenberg: 'native' | 'adapter' | 'fallback';
-    elementor: 'native' | 'adapter' | 'fallback';
-  };
-  tags: string[];
+  visit(nodes);
+  return { widgetTypes: [...widgets].sort(), elementCount };
 }
 
-const PACKAGES_CATALOG: PackageItem[] = [
-  {
-    package_id: 'sedrazavi.legal.level-a',
-    version: '25.0.0',
-    type: 'vertical-pack',
-    title: 'سامانه حقوقی جامع وکلا و دفاتر حقوقی (سطح A - پرچم‌دار)',
-    title_en: 'Legal Firm Sovereign Suite Level-A',
-    publisher: 'SedRazavi (سید امیر حسین رضوی فردویی)',
-    publisher_handle: '@sedrazavi',
-    license: 'GPL-3.0-or-later',
-    trust_level: 'unverified_metadata',
-    installable: false,
-    artifact_status: 'metadata_only',
-    description: 'پکیج مرجع وکالت: صفحات عمومی، فرم اینتیک با حداقل‌سازی داده، نوبت‌دهی تقویمی، اسکیما و سئوی فنی.',
-    requires: { wordpress: '>=6.4', php: '>=8.1', plugins: [] },
-    editor_parity: { gutenberg: 'native', elementor: 'adapter' },
-    tags: ['حقوقی', 'وکالت', 'گوتنبرگ', 'اینتیک'],
-  },
-  {
-    package_id: 'sedrazavi.snapelement.catalog',
-    version: '4.2.0',
-    type: 'design-archetype',
-    title: 'کاتالوگ اتمیک SnapElement با متغیرهای توکن بومی',
-    title_en: 'SnapElement Unstyled Atomic Kits',
-    publisher: 'SnapElement & SedRazavi',
-    publisher_handle: '@sedrazavi',
-    license: 'MIT',
-    trust_level: 'unverified_metadata',
-    installable: false,
-    artifact_status: 'metadata_only',
-    description: 'مجموعه کامپوننت‌های بدون استایل المنتور V3/V4 کانتینری با کپی ۱-کلیک JSON و سازگاری گلوبال توکن.',
-    requires: { wordpress: '>=6.2', php: '>=8.0', plugins: ['elementor'] },
-    editor_parity: { gutenberg: 'adapter', elementor: 'native' },
-    tags: ['المنتور', 'کانتینر', 'SnapElement', 'بدون استایل'],
-  },
-  {
-    package_id: 'sedrazavi.girih.vector-engine',
-    version: '3.1.0',
-    type: 'svg-asset',
-    title: 'موتور وکتور و هندسه پارامتریک گره‌چینی ایرانی-اسلامی',
-    title_en: 'Persian Girih Parametric Vector Engine',
-    publisher: 'SedRazavi (سید امیر حسین رضوی فردویی)',
-    publisher_handle: '@sedrazavi',
-    license: 'GPL-3.0-or-later',
-    trust_level: 'unverified_metadata',
-    installable: false,
-    artifact_status: 'metadata_only',
-    description: 'تولید فرمولیک شمسه ۸ و ۱۰ و ۱۲ پر، کاربندی و ستاره‌های هندسی اسلیمی به صورت SVG سبک زیر ۲ کیلوبایت.',
-    requires: { wordpress: '>=6.0', php: '>=8.0', plugins: [] },
-    editor_parity: { gutenberg: 'native', elementor: 'native' },
-    tags: ['گره‌چینی', 'شمسه', 'SVG', 'معماری اصیل'],
-  },
-  {
-    package_id: 'sedrazavi.agency.designer-starter',
-    version: '2.6.0',
-    type: 'starter-site',
-    title: 'بسته استارتر طراحان وب و وردپرس‌کاران حرفه‌ای (Gutenberg-First)',
-    title_en: 'Web Agency & WordPress Designer Starter',
-    publisher: 'SedRazavi',
-    publisher_handle: '@sedrazavi',
-    license: 'GPL-3.0-or-later',
-    trust_level: 'unverified_metadata',
-    installable: false,
-    artifact_status: 'metadata_only',
-    description: 'طراحی با گوتنبرگ خالص، سرعت زیر ۱ ثانیه، حذف پلاگین‌های سنگین، درگاه ترمینال یونیکس و محاسبه‌گر هوشمند.',
-    requires: { wordpress: '>=6.5', php: '>=8.1', plugins: [] },
-    editor_parity: { gutenberg: 'native', elementor: 'adapter' },
-    tags: ['آژانس وب', 'گوتنبرگ', 'ترمینال CLI', 'سریع'],
-  },
-];
+const TEMPLATE_ITEMS: TemplateItem[] = Object.entries(templateFiles)
+  .map(([path, data]) => {
+    const slug = path.split('/').pop()?.replace(/\.json$/i, '') || path;
+    const stats = inspectElements(Array.isArray(data.content) ? data.content : []);
+    return {
+      slug,
+      title: typeof data.title === 'string' ? data.title : slug,
+      type: typeof data.type === 'string' ? data.type : 'section',
+      version: typeof data.version === 'string' ? data.version : '—',
+      data,
+      ...stats,
+    };
+  })
+  .sort((a, b) => a.title.localeCompare(b.title, 'fa'));
 
-export const SedRazaviLibraryModal: React.FC<SedRazaviLibraryModalProps> = ({
-  isOpen,
-  onClose,
-}) => {
+const typeLabel: Record<string, string> = {
+  page: 'صفحه کامل',
+  container: 'سکشن / کانتینر',
+  section: 'سکشن',
+  header: 'هدر',
+  footer: 'فوتر',
+  popup: 'پاپ‌آپ',
+  archive: 'آرشیو',
+  'single-post': 'صفحه نوشته',
+  product: 'صفحه محصول',
+};
+
+export const SedRazaviLibraryModal: React.FC<SedRazaviLibraryModalProps> = ({ isOpen, onClose }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedType, setSelectedType] = useState<string>('all');
-  const [selectedEditor, setSelectedEditor] = useState<string>('all');
+  const [selectedType, setSelectedType] = useState('all');
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(TEMPLATE_ITEMS[0]?.slug ?? null);
+  const [copied, setCopied] = useState(false);
+
+  const filteredTemplates = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return TEMPLATE_ITEMS.filter((item) => {
+      if (selectedType !== 'all' && item.type !== selectedType) return false;
+      if (!query) return true;
+      return item.title.toLocaleLowerCase().includes(query)
+        || item.slug.toLocaleLowerCase().includes(query)
+        || item.widgetTypes.some((widget) => widget.toLocaleLowerCase().includes(query));
+    });
+  }, [searchQuery, selectedType]);
+
+  const selectedTemplate = TEMPLATE_ITEMS.find((item) => item.slug === selectedSlug) ?? filteredTemplates[0] ?? null;
 
   if (!isOpen) return null;
 
-  const filteredPackages = PACKAGES_CATALOG.filter((pkg) => {
-    if (selectedType !== 'all' && pkg.type !== selectedType) return false;
-    if (selectedEditor === 'gutenberg' && pkg.editor_parity.gutenberg !== 'native') return false;
-    if (selectedEditor === 'elementor' && pkg.editor_parity.elementor !== 'native') return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const match =
-        pkg.title.toLowerCase().includes(q) ||
-        pkg.package_id.toLowerCase().includes(q) ||
-        pkg.description.toLowerCase().includes(q) ||
-        pkg.tags.some((t) => t.toLowerCase().includes(q));
-      if (!match) return false;
-    }
-    return true;
-  });
+  const downloadTemplate = (item: TemplateItem) => {
+    const blob = new Blob([JSON.stringify(item.data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = item.slug + '.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
 
+  const copyTemplate = async (item: TemplateItem) => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(item.data, null, 2));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-white shadow-2xl my-8 max-h-[90vh] flex flex-col font-sans" dir="rtl">
-        {/* Top Header */}
-        <div className="flex items-center justify-between pb-6 border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center font-bold shadow-lg shadow-indigo-600/30">
-              <Package className="w-5 h-5 text-white" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+      <section className="relative w-full max-w-7xl bg-slate-950 border border-slate-800 rounded-3xl shadow-2xl text-white my-4 max-h-[94vh] flex flex-col" dir="rtl" aria-label="کتابخانه قالب‌های Elementor">
+        <header className="flex items-center justify-between gap-4 p-5 sm:p-6 border-b border-slate-800">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-400/20 flex items-center justify-center">
+              <Layers className="w-5 h-5 text-indigo-300" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-black text-white">
-                  کتابخانه مرکزی بسته‌ها — SedRazavi Library
-                </h2>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold">
-                  v25.0 Master Roadmap
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                کاتالوگ فرادادهٔ قالب‌ها و بسته‌ها؛ نصب واقعی هنوز فعال نشده است
-              </p>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-black">کتابخانه واقعی قالب‌های Elementor</h2>
+              <p className="text-xs text-slate-400 mt-1">فهرست مستقیم از فایل‌های JSON موجود در مخزن پروژه؛ بدون دادهٔ نمونه یا ادعای نصب غیرواقعی</p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
-            aria-label="بستن پنجره"
-          >
+          <button type="button" onClick={onClose} aria-label="بستن" className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
             <X className="w-5 h-5" />
           </button>
-        </div>
+        </header>
 
-        <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-start gap-2" role="status">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div>
-            <strong className="block mb-1">حالت پیش‌نمایش — نصب غیرفعال</strong>
-            این موارد فعلاً فقط فرادادهٔ کاتالوگ هستند. فایل انتشار، هش SHA-256 و منبع امضا هنوز مستقلاً تأیید نشده‌اند؛ بنابراین نصب و Rollback در این نسخه اجرا نمی‌شوند.
-          </div>
-        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)] gap-0 min-h-0 flex-1">
+          <div className="p-4 sm:p-5 border-b lg:border-b-0 lg:border-l border-slate-800 min-h-0 flex flex-col">
+            <div className="flex flex-col sm:flex-row gap-2 mb-4">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-500 absolute right-3 top-3" />
+                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="جستجو بر اساس نام، شناسه یا ویجت..." className="w-full bg-slate-900 border border-slate-800 rounded-xl pr-9 pl-3 py-2.5 text-sm outline-none focus:border-indigo-500" />
+              </div>
+              <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-slate-200">
+                <option value="all">همه انواع</option>
+                {[...new Set(TEMPLATE_ITEMS.map((item) => item.type))].sort().map((type) => <option key={type} value={type}>{typeLabel[type] ?? type}</option>)}
+              </select>
+            </div>
 
-        {/* Filter & Search Bar */}
-        <div className="py-4 flex flex-col md:flex-row items-center justify-between gap-3 shrink-0">
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو در نام، تگ یا شناسه بسته..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl pr-9 pl-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
-            />
-          </div>
+            <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
+              <span>{filteredTemplates.length} قالب از {TEMPLATE_ITEMS.length} فایل واقعی</span>
+              <span>مرتب‌سازی الفبایی</span>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none cursor-pointer"
-            >
-              <option value="all">همه دسته‌ها (All Types)</option>
-              <option value="vertical-pack">بسته‌های عمودی تخصصی (Vertical)</option>
-              <option value="design-archetype">آرک‌تایپ‌های طراحی (Design)</option>
-              <option value="starter-site">سایت‌های استارتر (Starter)</option>
-              <option value="svg-asset">موتورهای وکتور و هندسه (SVG)</option>
-            </select>
-
-            <select
-              value={selectedEditor}
-              onChange={(e) => setSelectedEditor(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none cursor-pointer"
-            >
-              <option value="all">همه ادیتورها</option>
-              <option value="gutenberg">گوتنبرگ بومی (Gutenberg Native)</option>
-              <option value="elementor">المنتور بومی (Elementor Native)</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Package Grid List */}
-        <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredPackages.map((pkg) => (
-              <div
-                key={pkg.package_id}
-                className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <span className="text-[10px] font-mono font-bold bg-slate-900 text-indigo-400 px-2 py-0.5 rounded border border-slate-800">
-                      {pkg.package_id}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-full font-bold">
-                        فرادادهٔ تأییدنشده
-                      </span>
-                      <span className="text-[10px] bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded-full font-bold">
-                        غیرقابل نصب
-                      </span>
+            <div className="overflow-y-auto min-h-0 space-y-2 pr-0.5">
+              {filteredTemplates.map((item) => {
+                const active = selectedTemplate?.slug === item.slug;
+                return (
+                  <button key={item.slug} type="button" onClick={() => setSelectedSlug(item.slug)} className={`w-full text-right p-3.5 rounded-2xl border transition-colors ${active ? 'bg-indigo-500/10 border-indigo-400/50' : 'bg-slate-900/70 border-slate-800 hover:border-slate-600'}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm leading-6">{item.title}</div>
+                        <div className="text-[11px] text-slate-500 font-mono mt-1" dir="ltr">{item.slug}</div>
+                      </div>
+                      <span className="shrink-0 text-[10px] rounded-lg bg-slate-800 px-2 py-1 text-slate-300">{typeLabel[item.type] ?? item.type}</span>
                     </div>
-                  </div>
-
-                  <h3 className="font-bold text-sm text-white mb-1.5">{pkg.title}</h3>
-                  <p className="text-xs text-slate-400 leading-relaxed mb-3">{pkg.description}</p>
-
-                  <div className="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800/80 text-[11px] font-mono space-y-1 mb-3">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Gutenberg Core:</span>
-                      <span className={pkg.editor_parity.gutenberg === 'native' ? 'text-cyan-400 font-bold' : 'text-slate-400'}>
-                        {pkg.editor_parity.gutenberg}
-                      </span>
+                    <div className="flex gap-3 mt-3 text-[11px] text-slate-400">
+                      <span>{item.elementCount} المان</span>
+                      <span>{item.widgetTypes.length} نوع ویجت</span>
+                      <span>نسخه {item.version}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Elementor V3/V4:</span>
-                      <span className={pkg.editor_parity.elementor === 'native' ? 'text-indigo-400 font-bold' : 'text-slate-400'}>
-                        {pkg.editor_parity.elementor}
-                      </span>
-                    </div>
-                  </div>
+                  </button>
+                );
+              })}
+              {filteredTemplates.length === 0 && <div className="text-center text-sm text-slate-500 py-12">قالبی با این جستجو پیدا نشد.</div>}
+            </div>
+          </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-slate-400 bg-slate-900/50 p-2 rounded-lg border border-slate-800/50">
-                    <Lock className="w-3.5 h-3.5 text-amber-300" />
-                    <span>فایل و checksum انتشار هنوز تأیید نشده‌اند</span>
+          <div className="p-4 sm:p-6 overflow-y-auto min-h-0">
+            {selectedTemplate ? (
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 p-5">
+                  <div className="flex items-center gap-2 text-indigo-300 text-xs font-bold mb-3"><Eye className="w-4 h-4" /> جزئیات و پیش‌نمایش ساختاری</div>
+                  <h3 className="text-base font-black leading-7">{selectedTemplate.title}</h3>
+                  <p className="text-xs text-slate-500 font-mono mt-2 break-all" dir="ltr">{selectedTemplate.slug}.json</p>
+                  <div className="grid grid-cols-3 gap-2 mt-5">
+                    <div className="bg-slate-950 rounded-xl p-3 text-center"><div className="text-xl font-black">{selectedTemplate.elementCount}</div><div className="text-[10px] text-slate-500 mt-1">المان</div></div>
+                    <div className="bg-slate-950 rounded-xl p-3 text-center"><div className="text-xl font-black">{selectedTemplate.widgetTypes.length}</div><div className="text-[10px] text-slate-500 mt-1">نوع ویجت</div></div>
+                    <div className="bg-slate-950 rounded-xl p-3 text-center"><div className="text-xl font-black">{selectedTemplate.version}</div><div className="text-[10px] text-slate-500 mt-1">نسخه فایل</div></div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 mt-4 border-t border-slate-800/80 text-xs">
-                  <span className="text-slate-400 font-mono">v{pkg.version}</span>
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    title="نصب تا زمان انتشار و تأیید فایل واقعی غیرفعال است"
-                    className="px-4 py-1.5 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold cursor-not-allowed flex items-center gap-1"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>نصب فعلاً غیرفعال</span>
+                <div>
+                  <h4 className="text-sm font-bold mb-3">ویجت‌های استفاده‌شده</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTemplate.widgetTypes.length ? selectedTemplate.widgetTypes.map((widget) => <span key={widget} className="text-[11px] font-mono rounded-lg px-2.5 py-1.5 bg-slate-900 border border-slate-800 text-cyan-300" dir="ltr">{widget}</span>) : <span className="text-xs text-slate-500">ویجت اختصاصی شناسایی نشد.</span>}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-xs text-amber-100/80 leading-6">
+                  این پیش‌نمایش، ساختار واقعی JSON و اجزای قالب را نشان می‌دهد؛ رندر بصری کامل Elementor به اجرای وردپرس و خود ویرایشگر نیاز دارد. فایل اصلی تغییر داده نمی‌شود.
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <button type="button" onClick={() => downloadTemplate(selectedTemplate)} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold text-sm py-3">
+                    <Download className="w-4 h-4" /> دریافت فایل JSON واقعی
+                  </button>
+                  <button type="button" onClick={() => copyTemplate(selectedTemplate)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm py-3 px-4">
+                    {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copied ? 'کپی شد' : 'کپی JSON'}
                   </button>
                 </div>
+                <div className="text-xs text-slate-500 flex items-start gap-2"><FileJson className="w-4 h-4 shrink-0 mt-0.5" /> برای درون‌ریزی در سایت وردپرسی، از پیشخوان افزونه Universal Elementor Suite و بخش «بانک قالب‌ها» استفاده کنید. درون‌ریزی مستقیم از این پنجره هنوز به API احراز هویت‌شده متصل نشده است.</div>
               </div>
-            ))}
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center text-slate-500 gap-3"><FileJson className="w-10 h-10" /><p className="text-sm">برای مشاهده جزئیات، یک قالب را انتخاب کنید.</p></div>
+            )}
           </div>
         </div>
-
-        {/* Footer Info Strip */}
-        <div className="pt-4 border-t border-slate-800 shrink-0 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>ناشر ثبت‌شده در فراداده: سید امیر حسین رضوی فردویی</span>
-            <span className="text-slate-600">•</span>
-            <span className="font-mono text-cyan-400">@sedrazavi</span>
-          </div>
-          <div className="flex items-center gap-3 text-[11px]">
-            <span>سازگار با PHP 8.x و WP 6.x</span>
-            <span className="text-emerald-400 font-bold">بدون وابستگی خارجی CDN</span>
-          </div>
-        </div>
-      </div>
+        <footer className="border-t border-slate-800 p-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>منبع داده: elementor-addon-suite/templates/*.json</span>
+          <span>دانلود و کپی از محتوای واقعی فایل‌ها انجام می‌شود؛ هیچ نصب ساختگی انجام نمی‌شود.</span>
+        </footer>
+      </section>
     </div>
   );
 };
