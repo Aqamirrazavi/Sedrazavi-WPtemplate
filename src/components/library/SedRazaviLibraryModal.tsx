@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React, { useMemo, useState } from 'react';
 import { X, Search, Download, FileJson, Layers, Eye, Copy, CheckCircle2 } from 'lucide-react';
 
