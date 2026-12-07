@@ -38,7 +38,6 @@ namespace Elementor {
     class Repeater {
         private $controls = [];
         public function add_control($id, $args = []) { $this->controls[$id] = $args; }
-        public function add_responsive_control($id, $args = []) { $this->controls[$id] = $args; }
         public function get_controls() { return $this->controls; }
     }
 
@@ -65,6 +64,7 @@ namespace Elementor {
         public function start_controls_section($id, $args = []) {}
         public function end_controls_section() {}
         public function add_control($id, $args = []) { $this->controls[$id] = $args; }
+        public function add_responsive_control($id, $args = []) { $this->controls[$id] = $args; }
         public function add_group_control($type, $args = []) {}
 
         public function set_custom_settings($settings) { $this->custom_settings = $settings; }
