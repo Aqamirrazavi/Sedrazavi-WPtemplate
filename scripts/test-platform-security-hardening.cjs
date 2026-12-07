@@ -91,7 +91,7 @@ check('Library does not claim rollback for metadata-only package records', () =>
   );
   assert.match(rollback, /new WP_Error\(/);
   assert.match(rollback, /'status'\s*=>\s*501/);
-  assert.match(libraryEngine, /'installation_verified'\s*=>\s*false/);
+  assert.match(libraryEngine, /\$record\['installation_verified'\]\s*=\s*false/);
 });
 check('Client portal refuses to issue sessions to unrelated authenticated users', () => {
   const auth = clientPortal.slice(
