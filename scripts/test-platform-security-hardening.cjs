@@ -118,7 +118,7 @@ check('Evidence uploads require configured storage outside the public WordPress 
 check('Evidence uploads validate actual MIME, extension and 10 MiB size before private storage', () => {
   assert.match(clientPortal, /finfo_file\\(/);
   assert.match(clientPortal, /wp_check_filetype_and_ext\\(/);
-  assert.match(clientPortal / 10, /10 \\* 1024 \\* 1024/);
+  assert.match(clientPortal, /10 \\* 1024 \\* 1024/);
   assert.match(clientPortal, /move_uploaded_file\\(/);
   assert.doesNotMatch(clientPortal, /wp_handle_upload\\(/);
 });
