@@ -124,6 +124,8 @@ check('Evidence uploads validate actual MIME, extension and 10 MiB size before p
 });
 check('Evidence downloads recheck case authorization and use opaque storage keys', () => {
   assert.ok(clientPortal.includes('ajax_download_evidence'));
+  assert.ok(clientPortal.includes('wp_ajax_nopriv_sedrazavi_client_download_evidence'));
+  assert.ok(clientPortal.includes("$_POST['document_key']"));
   assert.ok(clientPortal.includes('self::verify_portal_access($case_id, $token)'));
   assert.ok(clientPortal.includes('dirname($real_path) !== $directory'));
   assert.ok(clientPortal.includes("'storage_key' => $storage_key"));
