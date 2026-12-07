@@ -64,11 +64,12 @@ check('Webhook requires HTTPS and configured secret', () => {
 });
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
-check('Library UI does not simulate installation or claim verified signatures', () => {
+check('Library UI reads real Elementor JSON files and does not simulate installation', () => {
   assert.doesNotMatch(libraryUi, /handleSimulateInstall|handleSimulateRollback|first_party_signed|امضای رسمی|ناشر رسمی/);
-  assert.match(libraryUi, /installable: false/);
-  assert.match(libraryUi, /disabled/);
-  assert.match(libraryUi, /فرادادهٔ تأییدنشده/);
+  assert.match(libraryUi, /import\.meta\.glob/);
+  assert.match(libraryUi, /downloadTemplate/);
+  assert.match(libraryUi, /درون‌ریزی مستقیم از این پنجره هنوز/);
+  assert.doesNotMatch(libraryUi, /installable:\s*true|با موفقیت نصب شد/);
 });
 check('Public library catalog labels current entries as unverified metadata', () => {
   const catalog = libraryEngine.slice(
