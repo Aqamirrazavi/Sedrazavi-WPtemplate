@@ -173,6 +173,7 @@ namespace {
     function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); }
     function load_plugin_textdomain($d, $dep = false, $p = false) { return true; }
     function is_admin() { return true; }
+    if (!function_exists('is_user_logged_in')) { function is_user_logged_in() { return false; } }
     function current_user_can($c) { return true; }
     function get_option($k, $def = false) { return $GLOBALS['mock_options'][$k] ?? $def; }
     function update_option($k, $v) { $GLOBALS['mock_options'][$k] = $v; return true; }
