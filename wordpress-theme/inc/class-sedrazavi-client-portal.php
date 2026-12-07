@@ -20,6 +20,7 @@ class SedRazavi_Client_Portal {
         add_action('wp_ajax_nopriv_sedrazavi_client_get_timeline', [__CLASS__, 'ajax_get_timeline']);
         add_action('wp_ajax_sedrazavi_client_get_timeline', [__CLASS__, 'ajax_get_timeline']);
         add_action('wp_ajax_sedrazavi_client_upload_evidence', [__CLASS__, 'ajax_upload_evidence']);
+        add_action('wp_ajax_nopriv_sedrazavi_client_download_evidence', [__CLASS__, 'ajax_download_evidence']);
         add_action('wp_ajax_sedrazavi_client_download_evidence', [__CLASS__, 'ajax_download_evidence']);
         add_action('wp_ajax_sedrazavi_client_pay_installment', [__CLASS__, 'ajax_pay_installment']);
     }
@@ -219,9 +220,9 @@ class SedRazavi_Client_Portal {
      */
     public static function ajax_download_evidence() {
         check_ajax_referer('sedrazavi_client_nonce', 'security');
-        $case_id = absint($_GET['case_id'] ?? 0);
-        $token = sanitize_text_field($_GET['token'] ?? '');
-        $key = sanitize_text_field($_GET['document_key'] ?? '');
+        $case_id = absint($_POST['case_id'] ?? 0);
+        $token = sanitize_text_field($_POST['token'] ?? '');
+        $key = sanitize_text_field($_POST['document_key'] ?? '');
         if (!preg_match('/^[a-f0-9]{48}$/', $key)) {
             wp_die('درخواست نامعتبر است.', '', ['response' => 400]);
         }
