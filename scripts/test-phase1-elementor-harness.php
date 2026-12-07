@@ -43,7 +43,9 @@ namespace Elementor {
 }
 
 namespace {
-    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);\n    $uas_path = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/';\n    define('ABSPATH', rtrim($project_root, '/') . '/');
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);
+    $uas_path = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/';
+    define('ABSPATH', rtrim($project_root, '/') . '/');
 
     echo "========================================================================\n";
     echo "   UNIVERSAL ELEMENTOR ADDON SUITE - PHASE 1 VALIDATION HARNESS         \n";
