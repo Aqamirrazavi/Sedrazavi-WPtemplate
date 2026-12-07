@@ -290,7 +290,7 @@ namespace {
             }
         }
         if ($legacy_class_found) {
-            echo "  ✗ Widget {$slug} still contains a legacy 'sedrazavi' CSS class!\\n";
+            echo "  ✗ Widget {$slug} still contains a legacy 'sedrazavi' CSS class! Found: " . implode(" | ", $class_matches[2]) . "\\n";
             exit(1);
         }
 
