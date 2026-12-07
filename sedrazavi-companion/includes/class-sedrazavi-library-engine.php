@@ -302,6 +302,14 @@ class SedRazavi_Library_Engine {
                     continue;
                 }
             }
+            // Current catalog entries are metadata-only until each artifact has a
+            // published file, verified digest and supported installer.
+            $item['trust_level'] = 'unverified_metadata';
+            $item['installable'] = false;
+            $item['artifact_status'] = 'metadata_only';
+            if (isset($item['artifact']) && is_array($item['artifact'])) {
+                $item['artifact']['verified'] = false;
+            }
             $filtered[] = $item;
         }
 
