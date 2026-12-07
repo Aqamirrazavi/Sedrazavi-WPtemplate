@@ -19,7 +19,11 @@ WP_URL="${WP_SITE_URL:-http://wordpress}"
 PLUGIN_ROOT="/var/www/html/wp-content/plugins"
 THEME_ROOT="/var/www/html/wp-content/themes"
 STANDALONE_POOL="${THEME_ROOT}/sedrazavi-standalone-pool"
-REPORT_DIR="/artifacts/evidence/live-e2e"
+# The WP-CLI service runs as www-data (UID 33), while the host bind-mounted
+# artifacts directory may be owned by the CI runner. Keep ephemeral E2E
+# evidence in the container's writable /tmp instead of requiring broad
+# permissions on a host-mounted directory.
+REPORT_DIR="${REPORT_DIR:-/tmp/sedrazavi-live-e2e}"
 mkdir -p "${REPORT_DIR}"
 
 echo "========================================================================"
@@ -74,7 +78,7 @@ wp eval-file /scripts/test-email-otp-live.php --allow-root
 
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
 KIT_ZIP_PATH=$(wp eval '
-  $mgr = \UniversalElementorSuite\Package_Manager::instance();
+  $mgr = \\UniversalElementorSuite\\Package_Manager::instance();
   $res = $mgr->build_custom_project_bundle([
     "project_name"       => "E2E Legal Sovereign Kit",
     "project_slug"       => "e2e-legal-sovereign-kit",
@@ -86,7 +90,7 @@ KIT_ZIP_PATH=$(wp eval '
     "niche"              => "legal"
   ]);
   if (empty($res["success"]) || empty($res["zip_path"]) || !file_exists($res["zip_path"])) {
-    fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\n");
+    fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\\n");
     exit(1);
   }
   echo $res["zip_path"];
@@ -113,19 +117,19 @@ wp plugin activate e2e-legal-sovereign-kit --allow-root
 wp eval '
   $integrity = get_option("uas_bundle_integrity_e2e-legal-sovereign-kit");
   if (empty($integrity) || empty($integrity["verified"])) {
-    fwrite(STDERR, "Site B runtime bundle self-checksum verification failed: " . json_encode($integrity) . "\n");
+    fwrite(STDERR, "Site B runtime bundle self-checksum verification failed: " . json_encode($integrity) . "\\n");
     exit(1);
   }
   $tpls = get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_package_id", "meta_value" => "e2e-legal-sovereign-kit"]);
   if (empty($tpls)) {
-    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\n");
+    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\\n");
     exit(1);
   }
   if (!post_type_exists("portfolio") || !post_type_exists("services")) {
-    fwrite(STDERR, "Site B failed to register portable CPT schemas!\n");
+    fwrite(STDERR, "Site B failed to register portable CPT schemas!\\n");
     exit(1);
   }
-  echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\n";
+  echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\\n";
 ' --allow-root
 
 echo "[STEP 6/7] Running Live HTTP Security & Confidentiality Assertions..."
