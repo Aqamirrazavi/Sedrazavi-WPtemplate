@@ -63,6 +63,15 @@ check('Webhook requires HTTPS and configured secret', () => {
 });
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
+check('Public library catalog labels current entries as unverified metadata', () => {
+  const catalog = libraryEngine.slice(
+    libraryEngine.indexOf('public function rest_get_catalog'),
+    libraryEngine.indexOf('public function rest_preview_package')
+  );
+  assert.match(catalog, /\$item\['trust_level'\]\s*=\s*'unverified_metadata'/);
+  assert.match(catalog, /\$item\['installable'\]\s*=\s*false/);
+  assert.match(catalog, /\$item\['artifact_status'\]\s*=\s*'metadata_only'/);
+});
 check('Library never reports metadata-only packages as installed or checksum-verified', () => {
   assert.match(libraryEngine, /'status'\s*=>\s*'metadata_preview_only'/);
   assert.match(libraryEngine, /'ready_to_install'\s*=>\s*false/);
