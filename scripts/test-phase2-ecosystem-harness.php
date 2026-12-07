@@ -165,11 +165,12 @@ namespace Elementor\Core\Kits\Documents\Tabs {
 }
 
 namespace {
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);
     if (!defined('ABSPATH')) {
-        define('ABSPATH', __DIR__ . '/../');
+        define('ABSPATH', rtrim($project_root, '/') . '/');
     }
     if (!defined('UAS_PATH')) {
-        define('UAS_PATH', __DIR__ . '/../elementor-addon-suite/');
+        define('UAS_PATH', is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/');
     }
     if (!defined('UAS_URL')) {
         define('UAS_URL', 'http://example.com/wp-content/plugins/elementor-addon-suite/');
@@ -625,7 +626,7 @@ namespace {
 
     // TEST 9: P0 Legal Case Data Service & Capability Isolation Check
     echo "[TEST 9] Verifying P0 Canonical Case Data Service & Legal RBAC Isolation...\n";
-    require_once dirname(__DIR__) . '/wordpress-theme/inc/class-case-data-service.php';
+    require_once (is_dir('/var/www/html/wp-content/themes/sedrazavi-theme') ? '/var/www/html/wp-content/themes/sedrazavi-theme' : dirname(__DIR__) . '/wordpress-theme') . '/inc/class-case-data-service.php';
     if (\SedRazavi_Case_Data_Service::CANONICAL_CPT !== 'sedrazavi_case') {
         fwrite(STDERR, "FAIL: Canonical CPT must be sedrazavi_case\n");
         exit(1);
