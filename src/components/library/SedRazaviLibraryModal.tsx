@@ -278,7 +278,7 @@ export const SedRazaviLibraryModal: React.FC<SedRazaviLibraryModalProps> = ({
         <div className="pt-4 border-t border-slate-800 shrink-0 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span>ناشر رسمی: سید امیر حسین رضوی فردویی</span>
+            <span>ناشر ثبت‌شده در فراداده: سید امیر حسین رضوی فردویی</span>
             <span className="text-slate-600">•</span>
             <span className="font-mono text-cyan-400">@sedrazavi</span>
           </div>
