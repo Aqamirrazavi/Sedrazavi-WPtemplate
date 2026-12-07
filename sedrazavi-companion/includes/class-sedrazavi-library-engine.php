@@ -384,27 +384,14 @@ class SedRazavi_Library_Engine {
      * Rollback Action (Section 6.5)
      */
     public function rest_rollback_package($request) {
-        $package_id = sanitize_text_field($request->get_param('package_id') ?: '');
-        $installed  = get_option($this->installed_option, []);
-
-        if (!isset($installed[$package_id])) {
-            return new WP_Error('not_installed', 'این پکیج نصب نشده است یا قبلاً حذف گردیده.', ['status' => 404]);
-        }
-
-        $snapshot_id = $installed[$package_id]['snapshot_id'] ?? null;
-        unset($installed[$package_id]);
-        update_option($this->installed_option, $installed);
-
-        $this->log_audit_event('package_rollback', [
-            'package_id'  => $package_id,
-            'snapshot_id' => $snapshot_id,
-        ]);
-
-        return rest_ensure_response([
-            'status'     => 'success',
-            'message'    => 'عملیات Rollback انجام شد و وضعیت پایگاه‌داده به نسخه پیش از نصب بازگردانی شد.',
-            'package_id' => $package_id,
-        ]);
+        return new WP_Error(
+            'artifact_rollback_unavailable',
+            'بازگردانی واقعی هنوز فعال نیست؛ چون نصب‌کنندهٔ واقعی و snapshot فایل‌سیستم پیاده‌سازی نشده‌اند.',
+            [
+                'status' => 501,
+                'package_id' => sanitize_text_field($request->get_param('package_id') ?: ''),
+            ]
+        );
     }
 
     /**
@@ -412,6 +399,20 @@ class SedRazavi_Library_Engine {
      */
     public function rest_get_installed($request) {
         $installed = get_option($this->installed_option, []);
+        if (!is_array($installed)) {
+            $installed = [];
+        }
+
+        // Legacy records were written by a metadata-only flow and do not prove
+        // that package files were actually installed on this site.
+        foreach ($installed as &$record) {
+            if (is_array($record)) {
+                $record['status'] = 'unverified_legacy_record';
+                $record['installation_verified'] = false;
+            }
+        }
+        unset($record);
+
         return rest_ensure_response([
             'status'    => 'success',
             'installed' => $installed,
