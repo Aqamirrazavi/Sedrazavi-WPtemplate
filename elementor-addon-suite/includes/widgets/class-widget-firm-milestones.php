@@ -120,7 +120,7 @@ class Universal_Firm_Milestones_Widget extends Universal_Widget_Base {
     protected function render() {
         $settings = $this->get_settings_for_display();
         ?>
-        <div class="sedrazavi-react-root uas-firm-milestones-wrap" data-component="FirmMilestone" dir="rtl">
+        <div class="uas-widget-root uas-firm-milestones-wrap" data-component="FirmMilestone" dir="rtl">
             <!-- Native Fallback for Non-JS / Server Rendering -->
             <div class="uas-timeline-container" style="padding: 2rem 1rem; text-align: right; font-family: inherit;">
                 <div style="text-align: center; margin-bottom: 2rem;">

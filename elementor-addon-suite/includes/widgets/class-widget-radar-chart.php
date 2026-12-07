@@ -49,7 +49,7 @@ class Universal_Radar_Chart_Widget extends Universal_Widget_Base {
     protected function render() {
         $settings = $this->get_settings_for_display();
         ?>
-        <div class="sedrazavi-react-root uas-radar-chart-wrap" data-component="KeyPracticeAreasRadarChart" dir="rtl">
+        <div class="uas-react-root uas-radar-chart-wrap" data-component="KeyPracticeAreasRadarChart" dir="rtl">
             <!-- Native PHP Fallback Chart -->
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 1.5rem; padding: 2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.04); text-align: right; font-family: inherit;">
                 <h4 style="font-size: 1.125rem; font-weight: 800; color: #0B132B; margin: 0 0 1rem 0; text-align: center;">

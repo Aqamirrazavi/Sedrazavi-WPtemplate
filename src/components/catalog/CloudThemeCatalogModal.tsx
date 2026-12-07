@@ -159,8 +159,8 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
   const { info, success, error } = useToast();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [installingId, setInstallingId] = useState<string | null>(null);
-  const [activeThemeId, setActiveThemeId] = useState<string>('law-core');
+  const [installingId] = useState<string | null>(null);
+  const [activeThemeId] = useState<string | null>(null);
   const [showJsonModal, setShowJsonModal] = useState(false);
   const [customJsonInput, setCustomJsonInput] = useState('');
 
@@ -172,41 +172,22 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
     return matchesCategory && matchesQuery;
   });
 
+  // These cards are descriptive catalog entries only. Do not simulate a successful install,
+  // generate a fake ZIP, or claim JSON has been published until a verified backend exists.
   const handleInstallTheme = (item: IndustryCatalogItem) => {
-    setInstallingId(item.id);
-    info(`در حال واکشی پکیج "${item.title}" از مخزن گیت‌هاب...`);
-
-    setTimeout(() => {
-      setInstallingId(null);
-      setActiveThemeId(item.id);
-      if (onApplyPreset) {
-        onApplyPreset(item.id);
-      }
-      success(`پکیج و پوسته مستقل "${item.title}" با موفقیت نصب و روی سایت فعال شد!`);
-    }, 1400);
+    error(`«${item.title}» هنوز بستهٔ نصبِ تأییدشده و endpoint نصب ندارد؛ هیچ تغییری روی وردپرس اعمال نشد.`);
   };
 
   const handleDownloadZip = (item: IndustryCatalogItem) => {
-    success(`دانلود فایل زیپ پوسته مستقل "${item.id}-standalone.zip" آغاز شد.`);
-    const element = document.createElement("a");
-    const file = new Blob([
-      `/*\nTheme Name: ${item.title}\nTheme URI: https://sedrazavi.ir\nVersion: ${item.version}\nAuthor: ${item.author}\nText Domain: ${item.id}\n*/\n\n:root { --primary-hue: ${item.accentColor}; }`
-    ], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = `${item.id}-standalone.txt`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    error(`برای «${item.title}» فایل ZIP انتشارِ قابل تأیید موجود نیست؛ دانلود ساختگی انجام نمی‌شود.`);
   };
 
   const handleImportCustomJson = () => {
     try {
-      const parsed = JSON.parse(customJsonInput);
-      success(`صنف سفارشی "${parsed.industry_name || 'سفارشی'}" با موفقیت ایمپورت و فعال شد!`);
-      setShowJsonModal(false);
-      setCustomJsonInput('');
+      JSON.parse(customJsonInput);
+      info('ساختار JSON معتبر است، اما ذخیره و انتشار آن هنوز به سرویس سمت سرور متصل نشده است. هیچ بسته‌ای ایمپورت نشد.');
     } catch {
-      error('خطا: فرمت فایل جیسون نامعتبر است. لطفاً ساختار JSON را بررسی کنید.');
+      error('خطا: فرمت فایل JSON نامعتبر است. لطفاً ساختار JSON را بررسی کنید.');
     }
   };
 
@@ -227,7 +208,7 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
                 </h3>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                انتخاب، پیش‌نمایش و فعال‌سازی مستقیم پکیج کامل هر صنف و موضوع روی سایت با یک کلیک
+                کاتالوگ نمایشی بسته‌ها؛ نصب و انتشار فقط پس از اتصال سرویس امن فعال خواهد شد
               </p>
             </div>
           </div>
@@ -412,7 +393,7 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
                       ) : (
                         <>
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>فعال‌سازی در وردپرس</span>
+                          <span>نصب در انتظار اتصال سرویس</span>
                         </>
                       )}
                     </button>
@@ -457,7 +438,7 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
             </div>
 
             <p className="text-xs text-slate-400">
-              اگر صنف مورد نظر شما در کاتالوگ وجود ندارد، ساختار JSON آن را در کادر زیر وارد کنید تا هسته سیستم ساختار جدید را خودکار پیکربندی کند:
+              می‌توانید ساختار JSON را از نظر نحوی بررسی کنید. این فرم هنوز به سرویس ذخیره‌سازی و انتشار متصل نیست.
             </p>
 
             <textarea
@@ -481,7 +462,7 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
                 onClick={handleImportCustomJson}
                 className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
               >
-                ایمپورت و فعال‌سازی فوری
+                اعتبارسنجی JSON
               </button>
             </div>
           </div>

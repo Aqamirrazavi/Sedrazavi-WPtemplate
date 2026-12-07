@@ -31,22 +31,22 @@ class SedRazavi_Notification_Router {
         add_action('admin_menu', [$this, 'register_admin_subpage']);
         add_action('init', [$this, 'ensure_table_exists']);
 
-        // Listen for booking and lead events
+        // Keep notification payloads free of direct contact details and visitor IPs.
         add_action('sedrazavi_after_booking_created', function($appointment_id, $name, $phone) {
             self::dispatch(
                 'رزرو نوبت',
-                "درخواست نوبت مشاوره جدید توسط {$name}",
-                "شماره تماس: {$phone} • شناسه نوبت: {$appointment_id}",
-                ['appointment_id' => $appointment_id, 'phone' => $phone]
+                'درخواست نوبت مشاوره جدید',
+                "شناسه نوبت: " . absint($appointment_id),
+                ['appointment_id' => absint($appointment_id)]
             );
         }, 10, 3);
 
         add_action('sedrazavi_broken_link_reported', function($post_id, $link_url, $entry) {
             self::dispatch(
                 'خرابی لینک',
-                "گزارش خرابی لینک دانلود در نوشته {$post_id}",
-                "آدرس لینک: {$link_url} • آی‌پی: {$entry['ip']}",
-                ['post_id' => $post_id, 'link' => $link_url]
+                'گزارش خرابی لینک دانلود',
+                "شناسه نوشته: " . absint($post_id),
+                ['post_id' => absint($post_id)]
             );
         }, 10, 3);
     }
@@ -93,7 +93,7 @@ class SedRazavi_Notification_Router {
             'methods'             => 'GET',
             'callback'            => [$this, 'rest_get_notifications'],
             'permission_callback' => function() {
-                return current_user_can('manage_options');
+                return is_user_logged_in() && current_user_can('read');
             },
         ]);
 
@@ -101,7 +101,7 @@ class SedRazavi_Notification_Router {
             'methods'             => 'POST',
             'callback'            => [$this, 'rest_mark_read'],
             'permission_callback' => function() {
-                return current_user_can('manage_options');
+                return is_user_logged_in() && current_user_can('read');
             },
         ]);
     }
@@ -137,13 +137,24 @@ class SedRazavi_Notification_Router {
         return $notification_id;
     }
 
-    public static function get_unread_count() {
+    public static function get_unread_count($user_id = null) {
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE_NAME;
         if ($wpdb->get_var("SHOW TABLES LIKE '{$table}'") !== $table) {
             return 0;
         }
-        return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE is_read = 0");
+
+        if ($user_id === null) {
+            $user_id = get_current_user_id();
+        }
+        if (current_user_can('manage_options')) {
+            return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE is_read = 0");
+        }
+
+        return (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE is_read = 0 AND user_id = %d",
+            absint($user_id)
+        ));
     }
 
     public function render_admin_bar_bell($wp_admin_bar) {
@@ -168,24 +179,37 @@ class SedRazavi_Notification_Router {
         $webhook_url = get_option('sedrazavi_webhook_url', '');
         $secret_key  = get_option('sedrazavi_webhook_secret', '');
 
-        if (empty($webhook_url) || !wp_http_validate_url($webhook_url)) {
+        if (empty($webhook_url) || !wp_http_validate_url($webhook_url)
+            || empty($secret_key) || strlen((string) $secret_key) < 32) {
+            return false;
+        }
+
+        $scheme = strtolower((string) wp_parse_url($webhook_url, PHP_URL_SCHEME));
+        if ($scheme !== 'https') {
             return false;
         }
 
         $body = wp_json_encode($payload);
-        $signature = hash_hmac('sha256', $body, $secret_key ?: 'sr_default_secret');
+        if (!is_string($body) || $body === '') {
+            return false;
+        }
+        $signature = hash_hmac('sha256', $body, $secret_key);
 
-        wp_remote_post($webhook_url, [
+        // Safe HTTP API rejects unsafe/private destinations and validates redirects.
+        $response = wp_safe_remote_post($webhook_url, [
             'headers' => [
-                'Content-Type'             => 'application/json',
-                'X-SedRazavi-Signature'   => 'sha256=' . $signature,
-                'X-SedRazavi-Event'       => $event_type,
+                'Content-Type'           => 'application/json',
+                'X-SedRazavi-Signature' => 'sha256=' . $signature,
+                'X-SedRazavi-Event'     => sanitize_key($event_type),
             ],
-            'body'    => $body,
-            'timeout' => 5,
+            'body'                => $body,
+            'timeout'             => 5,
+            'redirection'         => 2,
+            'limit_response_size' => 2048,
         ]);
 
-        return true;
+        return !is_wp_error($response) && (int) wp_remote_retrieve_response_code($response) >= 200
+            && (int) wp_remote_retrieve_response_code($response) < 300;
     }
 
     public function rest_get_notifications($request) {
@@ -193,7 +217,15 @@ class SedRazavi_Notification_Router {
         $table = $wpdb->prefix . self::TABLE_NAME;
         $limit = min(50, absint($request->get_param('limit') ?: 20));
 
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit), ARRAY_A);
+        if (current_user_can('manage_options')) {
+            $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit), ARRAY_A);
+        } else {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM {$table} WHERE user_id = %d ORDER BY id DESC LIMIT %d",
+                get_current_user_id(),
+                $limit
+            ), ARRAY_A);
+        }
 
         return rest_ensure_response([
             'success'       => true,
@@ -208,11 +240,21 @@ class SedRazavi_Notification_Router {
         $params = $request->get_json_params();
         $id = isset($params['id']) ? absint($params['id']) : 0;
 
+        $is_admin = current_user_can('manage_options');
+        $user_id = get_current_user_id();
+
         if ($id > 0) {
-            $wpdb->update($table, ['is_read' => 1], ['id' => $id]);
+            if ($is_admin) {
+                $wpdb->update($table, ['is_read' => 1], ['id' => $id]);
+            } else {
+                $wpdb->update($table, ['is_read' => 1], ['id' => $id, 'user_id' => $user_id]);
+            }
         } else {
-            // Mark all as read
-            $wpdb->query("UPDATE {$table} SET is_read = 1 WHERE is_read = 0");
+            if ($is_admin) {
+                $wpdb->query("UPDATE {$table} SET is_read = 1 WHERE is_read = 0");
+            } else {
+                $wpdb->update($table, ['is_read' => 1], ['user_id' => $user_id, 'is_read' => 0]);
+            }
         }
 
         return rest_ensure_response([

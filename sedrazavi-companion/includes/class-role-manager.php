@@ -31,52 +31,64 @@ class SedRazavi_Role_Manager {
      * Register specialized roles and capabilities
      */
     public function register_custom_roles() {
-        // ۱. مدیر عامل / مالک کسب‌وکار (Business Owner / CEO)
-        add_role(
-            'sr_business_owner',
-            __('مدیر ارشد کسب‌وکار (Business Owner)', 'sedrazavi-companion'),
-            [
-                'read'                    => true,
-                'edit_posts'              => true,
-                'delete_posts'            => false,
-                'publish_posts'           => true,
-                'upload_files'            => true,
-                'sr_view_analytics'       => true,
-                'sr_manage_leads'         => true,
-                'sr_view_financials'      => true,
-                'sr_manage_team'          => true,
-                'manage_woocommerce'      => true,
-                'view_woocommerce_reports'=> true,
-            ]
-        );
+        // Keep role capabilities synchronized on every load. WordPress add_role() does
+        // not update roles that already exist, so add_role() alone leaves stale grants.
+        $roles = [
+            'sr_business_owner' => [
+                'name' => __('مدیر ارشد کسب‌وکار (Business Owner)', 'sedrazavi-companion'),
+                'capabilities' => [
+                    'read' => true,
+                    'edit_posts' => true,
+                    'delete_posts' => false,
+                    'publish_posts' => true,
+                    'upload_files' => true,
+                    'sr_view_analytics' => true,
+                    'sr_manage_leads' => true,
+                    'sr_view_financials' => true,
+                    'sr_manage_team' => true,
+                    'manage_woocommerce' => true,
+                    'view_woocommerce_reports' => true,
+                ],
+            ],
+            'sr_staff' => [
+                'name' => __('کادر تخصصی و همکاران (Staff Associate)', 'sedrazavi-companion'),
+                'capabilities' => [
+                    'read' => true,
+                    'edit_posts' => true,
+                    'upload_files' => true,
+                    'sr_manage_appointments' => true,
+                    'sr_manage_cases' => true,
+                    'sr_reply_tickets' => true,
+                    'sr_view_financials' => false,
+                    'manage_options' => false,
+                ],
+            ],
+            'sr_client' => [
+                'name' => __('کاربر ویژه / موکل (Verified Client)', 'sedrazavi-companion'),
+                'capabilities' => [
+                    'read' => true,
+                    'upload_files' => false,
+                    'sr_access_portal' => true,
+                    'sr_view_own_data' => true,
+                ],
+            ],
+        ];
 
-        // ۲. کادر تخصصی و همکاران (Staff / Associates / Operators)
-        add_role(
-            'sr_staff',
-            __('کادر تخصصی و همکاران (Staff Associate)', 'sedrazavi-companion'),
-            [
-                'read'                    => true,
-                'edit_posts'              => true,
-                'upload_files'            => true,
-                'sr_manage_appointments'  => true,
-                'sr_manage_cases'         => true,
-                'sr_reply_tickets'        => true,
-                'sr_view_financials'      => false,
-                'manage_options'          => false,
-            ]
-        );
+        foreach ($roles as $role_slug => $definition) {
+            add_role($role_slug, $definition['name'], $definition['capabilities']);
+            $role = get_role($role_slug);
+            if (!$role) {
+                continue;
+            }
 
-        // ۳. مشتری / موکل / دانشجو (Client / Member)
-        add_role(
-            'sr_client',
-            __('کاربر ویژه / موکل (Verified Client)', 'sedrazavi-companion'),
-            [
-                'read'                    => true,
-                'upload_files'            => false,
-                'sr_access_portal'        => true,
-                'sr_view_own_data'        => true,
-            ]
-        );
+            foreach ($definition['capabilities'] as $capability => $grant) {
+                if ($grant) {
+                    $role->add_cap($capability);
+                } else {
+                    $role->remove_cap($capability);
+                }
+            }
+        }
     }
 
     /**

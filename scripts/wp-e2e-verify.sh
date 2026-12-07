@@ -7,7 +7,8 @@
 #   2. Offline PHP mock harnesses (Phase 1, Phase 6, Phase 2)
 #   3. Site A WordPress core bootstrap + Elementor + SedRazavi Ecosystem install
 #   4. Custom Project Kit ZIP export (widgets + templates + Gutenberg blocks + CPTs)
-#   5. SHA-256 per-file & archive verification + clean Site B installation & hydration
+#   5. SHA-256 per-file & archive verification + simulated clean-target install/hydration
+#      (same disposable WordPress instance/database; not an independent Site B server)
 #   6. Confidential CPT & REST API HTTP status checks (401/403/404)
 #   7. Clean atomic rollback verification
 # ==============================================================================
@@ -18,7 +19,11 @@ WP_URL="${WP_SITE_URL:-http://wordpress}"
 PLUGIN_ROOT="/var/www/html/wp-content/plugins"
 THEME_ROOT="/var/www/html/wp-content/themes"
 STANDALONE_POOL="${THEME_ROOT}/sedrazavi-standalone-pool"
-REPORT_DIR="/artifacts/evidence/live-e2e"
+# The WP-CLI service runs as www-data (UID 33), while the host bind-mounted
+# artifacts directory may be owned by the CI runner. Keep ephemeral E2E
+# evidence in the container's writable /tmp instead of requiring broad
+# permissions on a host-mounted directory.
+REPORT_DIR="${REPORT_DIR:-/tmp/sedrazavi-live-e2e}"
 mkdir -p "${REPORT_DIR}"
 
 echo "========================================================================"
@@ -68,9 +73,12 @@ fi
 wp theme activate sedrazavi-theme --allow-root
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
+echo "  Running live email OTP authentication checks..."
+wp eval-file /scripts/test-email-otp-live.php --allow-root
+
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
 KIT_ZIP_PATH=$(wp eval '
-  $mgr = \UniversalElementorSuite\Package_Manager::instance();
+  $mgr = \\UniversalElementorSuite\\Package_Manager::instance();
   $res = $mgr->build_custom_project_bundle([
     "project_name"       => "E2E Legal Sovereign Kit",
     "project_slug"       => "e2e-legal-sovereign-kit",
@@ -82,7 +90,7 @@ KIT_ZIP_PATH=$(wp eval '
     "niche"              => "legal"
   ]);
   if (empty($res["success"]) || empty($res["zip_path"]) || !file_exists($res["zip_path"])) {
-    fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\n");
+    fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\\n");
     exit(1);
   }
   echo $res["zip_path"];
@@ -91,7 +99,7 @@ KIT_ZIP_PATH=$(wp eval '
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
 sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 
-echo "[STEP 5/7] Simulating Clean Site B Switch (Hello Elementor / Standalone Theme + Custom Kit Import & Activation)..."
+echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
 # Copy & activate a standalone theme from standalone-themes pool to prove zero parent dependency
@@ -109,19 +117,19 @@ wp plugin activate e2e-legal-sovereign-kit --allow-root
 wp eval '
   $integrity = get_option("uas_bundle_integrity_e2e-legal-sovereign-kit");
   if (empty($integrity) || empty($integrity["verified"])) {
-    fwrite(STDERR, "Site B runtime bundle self-checksum verification failed: " . json_encode($integrity) . "\n");
+    fwrite(STDERR, "Site B runtime bundle self-checksum verification failed: " . json_encode($integrity) . "\\n");
     exit(1);
   }
   $tpls = get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_package_id", "meta_value" => "e2e-legal-sovereign-kit"]);
   if (empty($tpls)) {
-    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\n");
+    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\\n");
     exit(1);
   }
   if (!post_type_exists("portfolio") || !post_type_exists("services")) {
-    fwrite(STDERR, "Site B failed to register portable CPT schemas!\n");
+    fwrite(STDERR, "Site B failed to register portable CPT schemas!\\n");
     exit(1);
   }
-  echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\n";
+  echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\\n";
 ' --allow-root
 
 echo "[STEP 6/7] Running Live HTTP Security & Confidentiality Assertions..."
@@ -155,5 +163,5 @@ wp plugin deactivate e2e-legal-sovereign-kit --allow-root
 rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"
-echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
+echo "  >>> ALL CONFIGURED WP + WP-CLI E2E ASSERTIONS PASSED <<<"
 echo "========================================================================"

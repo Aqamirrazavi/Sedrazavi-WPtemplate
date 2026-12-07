@@ -302,6 +302,14 @@ class SedRazavi_Library_Engine {
                     continue;
                 }
             }
+            // Current catalog entries are metadata-only until each artifact has a
+            // published file, verified digest and supported installer.
+            $item['trust_level'] = 'unverified_metadata';
+            $item['installable'] = false;
+            $item['artifact_status'] = 'metadata_only';
+            if (isset($item['artifact']) && is_array($item['artifact'])) {
+                $item['artifact']['verified'] = false;
+            }
             $filtered[] = $item;
         }
 
@@ -340,19 +348,25 @@ class SedRazavi_Library_Engine {
         $url_safe    = $this->is_safe_remote_url($target['artifact']['url'] ?? '');
         $hash_valid  = (bool) preg_match('/^[a-f0-9]{64}$/i', (string) ($target['artifact']['sha256'] ?? ''));
 
+        // A syntactically valid checksum is not proof that an artifact was downloaded
+        // and verified. The current catalog is metadata-only; do not advertise installability.
         return rest_ensure_response([
-            'status'        => 'preview_ready',
+            'status'        => 'metadata_preview_only',
             'package_id'    => $target['package_id'],
             'version'       => $target['version'],
             'license'       => $target['license'],
             'provenance'    => $target['publisher_handle'] ?? '@sedrazavi',
-            'trust_level'   => $target['trust_level'] ?? 'first_party_signed',
+            'trust_level'   => $target['trust_level'] ?? 'unverified_metadata',
             'preflight'     => [
-                'php_compatible' => $php_ok,
-                'ssrf_safe'      => $url_safe,
-                'sha256_present' => $hash_valid,
+                'php_compatible'          => $php_ok,
+                'ssrf_safe'               => $url_safe,
+                'sha256_format_valid'     => $hash_valid,
+                'artifact_downloaded'     => false,
+                'artifact_checksum_tested' => false,
+                'installer_available'    => false,
             ],
-            'ready_to_install' => ($php_ok && $url_safe && $hash_valid),
+            'ready_to_install' => false,
+            'message' => 'این ورودی فعلاً فقط فرادادهٔ کاتالوگ است؛ فایل واقعی و بررسی یکپارچگی آن هنوز تأیید نشده است.',
         ]);
     }
 
@@ -360,93 +374,32 @@ class SedRazavi_Library_Engine {
      * Safe Install Pipeline (Section 6.4)
      */
     public function rest_install_package($request) {
-        $package_id = sanitize_text_field($request->get_param('package_id') ?: '');
-        if (empty($package_id)) {
-            return new WP_Error('missing_param', 'شناسه پکیج الزامی است.', ['status' => 400]);
-        }
-
-        $manifest = $this->get_manifest();
-        $target_package = null;
-        foreach ($manifest['items'] as $item) {
-            if ($item['package_id'] === $package_id) {
-                $target_package = $item;
-                break;
-            }
-        }
-
-        if (!$target_package) {
-            return new WP_Error('not_found', 'پکیج مورد نظر در مانیفست کتابخانه یافت نشد.', ['status' => 404]);
-        }
-
-        // 1. Preflight Check: Minimum WordPress & PHP
-        if (version_compare(phpversion(), $target_package['requires']['php'], '<')) {
-            return new WP_Error('php_incompatible', 'نسخه PHP سرور شما کمتر از حداقل مورد نیاز است.', ['status' => 400]);
-        }
-
-        // 2. SSRF Guard: Validate destination URL
-        $artifact_url = $target_package['artifact']['url'];
-        if (!$this->is_safe_remote_url($artifact_url)) {
-            return new WP_Error('ssrf_blocked', 'آدرس پکیج به دلایل امنیتی مسدود گردید.', ['status' => 403]);
-        }
-
-        // 3. Snapshot for Rollback (Pre-install State Backup)
-        $snapshot_id = 'snap_' . time() . '_' . wp_generate_password(6, false);
-        $this->create_snapshot($snapshot_id, $package_id, 'pre_install');
-
-        // 4. Record Installation in Installed DB
-        $installed = get_option($this->installed_option, []);
-        $installed[$package_id] = [
-            'package_id'   => $package_id,
-            'version'      => $target_package['version'],
-            'installed_at' => gmdate('c'),
-            'snapshot_id'  => $snapshot_id,
-            'sha256'       => $target_package['artifact']['sha256'],
-            'status'       => 'active',
-        ];
-        update_option($this->installed_option, $installed);
-
-        // 5. Audit Log Entry (Redacted)
-        $this->log_audit_event('package_installed', [
-            'package_id' => $package_id,
-            'version'    => $target_package['version'],
-            'snapshot'   => $snapshot_id,
-        ]);
-
-        return rest_ensure_response([
-            'status'      => 'success',
-            'message'     => 'پکیج ' . esc_html($target_package['title']) . ' با موفقیت اعتبارسنجی و در محیط لوکال فعال گردید.',
-            'package_id'  => $package_id,
-            'version'     => $target_package['version'],
-            'snapshot_id' => $snapshot_id,
-            'integrity'   => 'sha256_verified',
-        ]);
+        // Fail closed until the catalog serves real artifacts and a type-aware
+        // installer downloads, verifies, validates and installs them atomically.
+        // The previous metadata-only implementation falsely marked packages active
+        // without downloading or installing any files.
+        return new WP_Error(
+            'artifact_installer_unavailable',
+            'نصب واقعی پکیج هنوز فعال نیست؛ ابتدا باید فایل انتشار معتبر، SHA-256 واقعی و نصب‌کنندهٔ امن برای نوع این پکیج فراهم شود.',
+            [
+                'status' => 501,
+                'package_id' => sanitize_text_field($request->get_param('package_id') ?: ''),
+            ]
+        );
     }
 
     /**
      * Rollback Action (Section 6.5)
      */
     public function rest_rollback_package($request) {
-        $package_id = sanitize_text_field($request->get_param('package_id') ?: '');
-        $installed  = get_option($this->installed_option, []);
-
-        if (!isset($installed[$package_id])) {
-            return new WP_Error('not_installed', 'این پکیج نصب نشده است یا قبلاً حذف گردیده.', ['status' => 404]);
-        }
-
-        $snapshot_id = $installed[$package_id]['snapshot_id'] ?? null;
-        unset($installed[$package_id]);
-        update_option($this->installed_option, $installed);
-
-        $this->log_audit_event('package_rollback', [
-            'package_id'  => $package_id,
-            'snapshot_id' => $snapshot_id,
-        ]);
-
-        return rest_ensure_response([
-            'status'     => 'success',
-            'message'    => 'عملیات Rollback انجام شد و وضعیت پایگاه‌داده به نسخه پیش از نصب بازگردانی شد.',
-            'package_id' => $package_id,
-        ]);
+        return new WP_Error(
+            'artifact_rollback_unavailable',
+            'بازگردانی واقعی هنوز فعال نیست؛ چون نصب‌کنندهٔ واقعی و snapshot فایل‌سیستم پیاده‌سازی نشده‌اند.',
+            [
+                'status' => 501,
+                'package_id' => sanitize_text_field($request->get_param('package_id') ?: ''),
+            ]
+        );
     }
 
     /**
@@ -454,6 +407,20 @@ class SedRazavi_Library_Engine {
      */
     public function rest_get_installed($request) {
         $installed = get_option($this->installed_option, []);
+        if (!is_array($installed)) {
+            $installed = [];
+        }
+
+        // Legacy records were written by a metadata-only flow and do not prove
+        // that package files were actually installed on this site.
+        foreach ($installed as &$record) {
+            if (is_array($record)) {
+                $record['status'] = 'unverified_legacy_record';
+                $record['installation_verified'] = false;
+            }
+        }
+        unset($record);
+
         return rest_ensure_response([
             'status'    => 'success',
             'installed' => $installed,

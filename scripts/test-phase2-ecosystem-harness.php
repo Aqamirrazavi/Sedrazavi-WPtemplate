@@ -165,11 +165,12 @@ namespace Elementor\Core\Kits\Documents\Tabs {
 }
 
 namespace {
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);
     if (!defined('ABSPATH')) {
-        define('ABSPATH', __DIR__ . '/../');
+        define('ABSPATH', rtrim($project_root, '/') . '/');
     }
     if (!defined('UAS_PATH')) {
-        define('UAS_PATH', __DIR__ . '/../elementor-addon-suite/');
+        define('UAS_PATH', is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/');
     }
     if (!defined('UAS_URL')) {
         define('UAS_URL', 'http://example.com/wp-content/plugins/elementor-addon-suite/');
@@ -286,7 +287,7 @@ namespace {
     if (!function_exists('number_format_i18n')) { function number_format_i18n($n) { return number_format((float) $n); } }
     if (!function_exists('sanitize_file_name')) { function sanitize_file_name($f) { return preg_replace('/[^a-zA-Z0-9._\-]/', '', (string) $f); } }
     if (!function_exists('did_action')) { function did_action($tag) { return 0; } }
-    if (!function_exists('get_template_directory')) { function get_template_directory() { return dirname(__DIR__) . '/wordpress-theme'; } }
+    if (!function_exists('get_template_directory')) { function get_template_directory() { return (is_dir('/var/www/html/wp-content/themes/sedrazavi-theme') ? '/var/www/html/wp-content/themes/sedrazavi-theme' : dirname(__DIR__) . '/wordpress-theme'); } }
     $GLOBALS['mock_posts'] = [];
     $GLOBALS['mock_post_meta'] = [];
     $GLOBALS['mock_post_seq'] = 1000;
@@ -625,7 +626,7 @@ namespace {
 
     // TEST 9: P0 Legal Case Data Service & Capability Isolation Check
     echo "[TEST 9] Verifying P0 Canonical Case Data Service & Legal RBAC Isolation...\n";
-    require_once dirname(__DIR__) . '/wordpress-theme/inc/class-case-data-service.php';
+    require_once (is_dir('/var/www/html/wp-content/themes/sedrazavi-theme') ? '/var/www/html/wp-content/themes/sedrazavi-theme' : dirname(__DIR__) . '/wordpress-theme') . '/inc/class-case-data-service.php';
     if (\SedRazavi_Case_Data_Service::CANONICAL_CPT !== 'sedrazavi_case') {
         fwrite(STDERR, "FAIL: Canonical CPT must be sedrazavi_case\n");
         exit(1);
@@ -635,7 +636,7 @@ namespace {
     // TEST 10: Phase 6a Golden Native Container Landing Page + Demo Importer Pipeline
     echo "[TEST 10] Verifying Phase 6a Golden Landing Page & Demo Importer Pipeline...\n";
     if (!defined('SEDRAZAVI_COMPANION_DIR')) {
-        define('SEDRAZAVI_COMPANION_DIR', dirname(__DIR__) . '/sedrazavi-companion/');
+        define('SEDRAZAVI_COMPANION_DIR', (is_dir('/var/www/html/wp-content/plugins/sedrazavi-companion') ? '/var/www/html/wp-content/plugins/sedrazavi-companion/' : dirname(__DIR__) . '/sedrazavi-companion/'));
     }
     require_once SEDRAZAVI_COMPANION_DIR . 'includes/class-demo-importer.php';
     $demo_importer = \SedRazavi_Demo_Importer::get_instance();

@@ -62,7 +62,7 @@ class Universal_Email_OTP_Widget extends Universal_Widget_Base {
             'subtitle' => $settings['subtitle'],
         ];
         ?>
-        <div class="sedrazavi-react-root uas-email-otp-wrap" data-component="EmailOtpAuthComponent" data-props="<?php echo esc_attr(wp_json_encode($props)); ?>" dir="rtl">
+        <div class="uas-widget-root uas-email-otp-wrap" data-component="EmailOtpAuthComponent" data-props="<?php echo esc_attr(wp_json_encode($props)); ?>" dir="rtl">
             <!-- Native PHP Fallback Form -->
             <div style="max-width: 420px; margin: 2rem auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 1.5rem; padding: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.06); text-align: right; font-family: inherit;">
                 <div style="text-align: center; margin-bottom: 1.5rem;">
