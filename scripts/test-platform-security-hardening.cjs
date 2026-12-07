@@ -65,7 +65,7 @@ check('Webhook requires HTTPS and configured secret', () => {
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
 check('Library UI does not simulate installation or claim verified signatures', () => {
-  assert.doesNotMatch(libraryUi, /handleSimulateInstall|handleSimulateRollback|first_party_signed|امضای رسمی/);
+  assert.doesNotMatch(libraryUi, /handleSimulateInstall|handleSimulateRollback|first_party_signed|امضای رسمی|ناشر رسمی/);
   assert.match(libraryUi, /installable: false/);
   assert.match(libraryUi, /disabled/);
   assert.match(libraryUi, /فرادادهٔ تأییدنشده/);
