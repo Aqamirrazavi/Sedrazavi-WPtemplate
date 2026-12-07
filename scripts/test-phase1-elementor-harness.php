@@ -86,6 +86,9 @@ namespace {
     function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); }
     function load_plugin_textdomain($d, $deprecated = false, $path = false) { return true; }
     function current_user_can($cap) { return true; }
+    function get_option($key, $default = false) { return $GLOBALS['mock_options'][$key] ?? $default; }
+    function update_option($key, $value) { $GLOBALS['mock_options'][$key] = $value; return true; }
+    function delete_option($key) { unset($GLOBALS['mock_options'][$key]); return true; }
     function get_current_screen() { return (object)['parent_file' => 'plugins.php', 'id' => 'plugins']; }
     function wp_nonce_url($actionurl, $action = -1, $name = '_wpnonce') { return $actionurl . '&_wpnonce=test1234'; }
     function self_admin_url($path = '', $scheme = 'admin') { return 'http://example.com/wp-admin/' . $path; }
