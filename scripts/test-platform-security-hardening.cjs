@@ -23,6 +23,7 @@ const profileApi = read('wordpress-theme/inc/api-handlers.php');
 const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
 const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
+const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 
 check('OTP generation uses cryptographically secure random_int', () =>
   assert.match(otp, /random_int\(100000,\s*999999\)/));
@@ -63,6 +64,12 @@ check('Webhook requires HTTPS and configured secret', () => {
 });
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
+check('Library UI does not simulate installation or claim verified signatures', () => {
+  assert.doesNotMatch(libraryUi, /handleSimulateInstall|handleSimulateRollback|first_party_signed|امضای رسمی/);
+  assert.match(libraryUi, /installable: false/);
+  assert.match(libraryUi, /disabled/);
+  assert.match(libraryUi, /فرادادهٔ تأییدنشده/);
+});
 check('Public library catalog labels current entries as unverified metadata', () => {
   const catalog = libraryEngine.slice(
     libraryEngine.indexOf('public function rest_get_catalog'),
