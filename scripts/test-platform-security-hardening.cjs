@@ -21,6 +21,7 @@ const notifications = read('sedrazavi-companion/includes/class-notification-rout
 const audit = read('sedrazavi-companion/includes/class-audit-logger.php');
 const profileApi = read('wordpress-theme/inc/api-handlers.php');
 const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
+const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
 
 check('OTP generation uses cryptographically secure random_int', () =>
   assert.match(otp, /random_int\(100000,\s*999999\)/));
@@ -61,6 +62,16 @@ check('Webhook requires HTTPS and configured secret', () => {
 });
 check('Webhook uses WordPress safe HTTP API', () =>
   assert.match(notifications, /wp_safe_remote_post\(/));
+check('Client portal refuses to issue sessions to unrelated authenticated users', () => {
+  const auth = clientPortal.slice(
+    clientPortal.indexOf('public static function ajax_authenticate'),
+    clientPortal.indexOf('public static function ajax_get_timeline')
+  );
+  assert.match(auth, /\$authorized_user\s*=\s*is_user_logged_in\(\)\s*&&\s*\(bool\) self::verify_portal_access\(\$case_id\)/);
+  assert.match(auth, /if\s*\(is_user_logged_in\(\)\s*&&\s*!\$authorized_user\)/);
+  assert.ok(auth.indexOf('$authorized_user') < auth.indexOf('self::issue_portal_token($case_id)'));
+  assert.match(auth, /if\s*\(!\$authorized_user\)/);
+});
 check('Existing custom roles synchronize granted and revoked capabilities', () => {
   assert.match(roleManager, /add_role\(\$role_slug/);
   assert.match(roleManager, /\$role->add_cap\(\$capability\)/);
