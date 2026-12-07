@@ -54,6 +54,7 @@ namespace {
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_filters'] = [];
 
+    function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
     function add_action($hook, $callback, $priority = 10, $accepted_args = 1) {
         $GLOBALS['mock_actions'][$hook][] = ['callback' => $callback, 'priority' => $priority, 'args' => $accepted_args];
     }
