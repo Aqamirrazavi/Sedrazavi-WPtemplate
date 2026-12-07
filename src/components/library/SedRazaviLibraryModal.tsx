@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { X, Package, Search, Sparkles, AlertTriangle, Lock } from 'lucide-react';
-import { useToast } from '../../context/ToastContext';
 
 interface SedRazaviLibraryModalProps {
   isOpen: boolean;
@@ -28,11 +27,6 @@ interface PackageItem {
   editor_parity: {
     gutenberg: 'native' | 'adapter' | 'fallback';
     elementor: 'native' | 'adapter' | 'fallback';
-  };
-  artifact: {
-    url: string;
-    sha256: string;
-    size_kb: number;
   };
   tags: string[];
 }
@@ -112,7 +106,6 @@ export const SedRazaviLibraryModal: React.FC<SedRazaviLibraryModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedEditor, setSelectedEditor] = useState<string>('all');
