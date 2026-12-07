@@ -278,14 +278,24 @@ namespace {
             exit(1);
         }
 
-        // Verify that classes start with uas- and don't rely on sedrazavi
-        if (strpos($html, 'sedrazavi') !== false) {
-            echo "  ✗ Widget {$slug} still contains legacy 'sedrazavi' class name!\n";
+        // Check CSS class attributes only. The plugin intentionally uses the
+        // site's REST namespace (sedrazavi/v1) for its auth endpoint; that is
+        // not a legacy CSS dependency and must not fail this independence test.
+        $legacy_class_found = false;
+        preg_match_all("/\\bclass\\s*=\\s*([\"'])(.*?)\\1/s", $html, $class_matches);
+        foreach ($class_matches[2] as $class_list) {
+            if (stripos($class_list, 'sedrazavi') !== false) {
+                $legacy_class_found = true;
+                break;
+            }
+        }
+        if ($legacy_class_found) {
+            echo "  ✗ Widget {$slug} still contains a legacy 'sedrazavi' CSS class!\\n";
             exit(1);
         }
 
         if (strpos($html, 'uas-') === false) {
-            echo "  ✗ Widget {$slug} does not contain modern 'uas-' CSS namespace!\n";
+            echo "  ✗ Widget {$slug} does not contain modern 'uas-' CSS namespace!\\n";
             exit(1);
         }
 
