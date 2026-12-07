@@ -137,6 +137,15 @@ namespace {
     function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
     function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
     function add_action($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_actions'][$h][] = $cb; }
+    function add_filter($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_filters'][$h][] = ['callback' => $cb, 'priority' => $p, 'args' => $args]; }
+    function apply_filters($h, $value, ...$params) {
+        if (isset($GLOBALS['mock_filters'][$h])) {
+            foreach ($GLOBALS['mock_filters'][$h] as $item) {
+                $value = call_user_func_array($item['callback'], array_slice(array_merge([$value], $params), 0, $item['args']));
+            }
+        }
+        return $value;
+    }
     function do_action($h, ...$params) {
         if (isset($GLOBALS['mock_actions'][$h])) {
             foreach ($GLOBALS['mock_actions'][$h] as $cb) {
