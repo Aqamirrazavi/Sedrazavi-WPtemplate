@@ -150,6 +150,7 @@ namespace {
 
     function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
     function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
+    if (!function_exists('do_shortcode')) { function do_shortcode($content) { return (string) $content; } }
     function add_action($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_actions'][$h][] = $cb; }
     function add_filter($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_filters'][$h][] = ['callback' => $cb, 'priority' => $p, 'args' => $args]; }
     function apply_filters($h, $value, ...$params) {
