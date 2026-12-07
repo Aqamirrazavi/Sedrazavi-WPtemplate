@@ -134,6 +134,8 @@ namespace {
     $GLOBALS['mock_terms'] = [];
     $GLOBALS['auto_id'] = 500;
 
+    function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
+    function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
     function add_action($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_actions'][$h][] = $cb; }
     function do_action($h, ...$params) {
         if (isset($GLOBALS['mock_actions'][$h])) {
