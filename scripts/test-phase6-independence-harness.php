@@ -140,6 +140,7 @@ namespace {
 
     // Mock WordPress Core Functions
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $options = 0, $depth = 512) { return json_encode($data, $options, $depth); } }
+    if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_options'] = [];
     $GLOBALS['mock_posts'] = [];
