@@ -78,6 +78,7 @@ namespace Elementor {
         public function add_group_control($type, $args = []) {}
 
         public function set_custom_settings($settings) { $this->custom_settings = $settings; }
+        public function get_id() { return 'test-' . $this->get_name(); }
 
         public function get_settings_for_display() {
             $display_settings = [];
