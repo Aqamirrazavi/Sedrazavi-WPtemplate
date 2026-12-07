@@ -75,6 +75,15 @@ check('Library never reports metadata-only packages as installed or checksum-ver
   assert.match(installer, /'status'\s*=>\s*501/);
   assert.doesNotMatch(installer, /'status'\s*=>\s*'active'/);
 });
+check('Library does not claim rollback for metadata-only package records', () => {
+  const rollback = libraryEngine.slice(
+    libraryEngine.indexOf('public function rest_rollback_package'),
+    libraryEngine.indexOf('public function rest_get_installed')
+  );
+  assert.match(rollback, /new WP_Error\(/);
+  assert.match(rollback, /'status'\s*=>\s*501/);
+  assert.match(libraryEngine, /'installation_verified'\s*=>\s*false/);
+});
 check('Client portal refuses to issue sessions to unrelated authenticated users', () => {
   const auth = clientPortal.slice(
     clientPortal.indexOf('public static function ajax_authenticate'),
