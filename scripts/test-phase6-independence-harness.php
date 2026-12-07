@@ -104,14 +104,13 @@ namespace Elementor {
     }
 }
 
-namespace UniversalElementorSuite\\Widgets {
+namespace UniversalElementorSuite\Widgets {
     // The real plugin calls WordPress translation helpers from this namespace.
-    // Provide an explicit namespaced bridge for the isolated WP-CLI harness;
-    // relying on PHP's global-function fallback was not reliable in this runner.
-    if (!function_exists(__NAMESPACE__ . '\\\\esc_html_e')) {
+    // Provide an explicit namespaced bridge for the isolated WP-CLI harness.
+    if (!function_exists(__NAMESPACE__ . '\\esc_html_e')) {
         function esc_html_e($text, $domain = null) {
-            if (\\function_exists('esc_html_e')) {
-                \\esc_html_e($text, $domain);
+            if (\function_exists('esc_html_e')) {
+                \esc_html_e($text, $domain);
                 return;
             }
             echo htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
