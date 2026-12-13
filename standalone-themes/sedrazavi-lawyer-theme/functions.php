@@ -48,7 +48,7 @@ if (!function_exists('sedrazavi_standalone_try_render_elementor')) {
             'meta_key' => '_uas_template_slug', 'meta_value' => sanitize_key($fallback_template_slug),
         ]);
         if (!$templates) { return false; }
-        $frontend = \\Elementor\\Plugin::$instance->frontend ?? null;
+        $frontend = \Elementor\Plugin::$instance->frontend ?? null;
         if (!$frontend || !method_exists($frontend, 'get_builder_content_for_display')) { return false; }
         echo $frontend->get_builder_content_for_display((int) $templates[0]->ID); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         return true;
