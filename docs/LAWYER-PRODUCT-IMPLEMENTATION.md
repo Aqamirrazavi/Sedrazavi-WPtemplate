@@ -1,0 +1,24 @@
+# Lawyer product implementation — phase 1
+
+Branch: `feature/lawyer-productization`
+
+## Delivered in this increment
+- Rebuilt the standalone lawyer theme's visual foundation with responsive RTL/LTR layout tokens, semantic navigation, keyboard-accessible mobile menu, skip link, reduced-motion support, cards, CTA, page headers, content and archive layouts.
+- Replaced corporate Elementor fallback with the legal-specific template slug `template-home-lawyer`.
+- Added an accessible native homepage with legal service areas and editable page content; Elementor-authored pages continue to render through the normal WordPress content pipeline.
+- Added dedicated single, page and archive templates, theme supports, navigation locations, custom logo and asset enqueueing.
+
+## Important limitations
+- This is a source-code implementation increment, not a verified customer-ready release.
+- The legal data model, OTP session issuance, object-level document authorization, transactional booking, migration safety and legal intelligence evidence model require separate implementation and runtime tests.
+- Existing companion modules are not silently replaced. The next increment must consolidate legal data ownership and run compatibility tests before retiring duplicate Addons behavior.
+- Elementor Pro theme builder locations remain optional; the native theme works as a fallback. The homepage's Elementor library fallback is opt-in and only resolves the legal slug.
+
+## Release checklist
+1. PHP lint on all theme and plugin PHP files.
+2. Install/activate on a clean WordPress staging site with Elementor Free; repeat with Pro.
+3. Verify the theme's front page, page, single, archive, menus, custom logo, 404 and search.
+4. Verify RTL and LTR, keyboard-only navigation, screen reader landmarks, reduced motion and all target viewport widths.
+5. Verify no private legal record is queried or rendered by public templates.
+6. Complete companion security/data migrations and run REST authorization, OTP replay/brute-force, cross-client access, document download, booking concurrency, privacy export/erase and backup/restore tests.
+7. Do not deploy to production until all acceptance checks pass.
