@@ -29,3 +29,9 @@ Branch: `feature/lawyer-productization`
 - Non-privileged query constraints now include canonical and legacy client identifiers, assigned lawyer identifiers, and the client portal identifier.
 - Caller-supplied query arguments can no longer replace the non-privileged ownership predicate; the existing per-record `can_user_access_case()` check remains mandatory as defense in depth.
 - This is a targeted authorization improvement, not a complete security certification. The OTP flow still does not establish a WordPress authenticated session, and booking storage/locking and document-vault controls remain release blockers.
+
+
+## Phase 3 — document-vault fail-closed hardening
+- Disabled download-token issuance and the secure-file endpoint with HTTP 501 until a real private-storage adapter and byte-streaming implementation are installed. The previous endpoint could report successful authorization without actually delivering a file; that behavior is no longer presented as a working download.
+- An empty document manifest is no longer treated as proof that an arbitrary document identifier belongs to a matter. A document must have an explicit binding (or a verified attachment-parent relationship).
+- This is a security containment measure, not delivery of a completed document vault. Production acceptance still requires private storage outside public uploads, MIME and path validation, reauthorization, expiry/revocation, one-time token consumption, streaming headers, audit events and cross-client tests.
