@@ -47,7 +47,6 @@ final class SedRazavi_Legal_Frontend_Components {
                 ['key' => '_sedrazavi_client_user_id', 'value' => $user_id, 'compare' => '='],
                 ['key' => '_sedrazavi_assigned_lawyer_id', 'value' => $user_id, 'compare' => '='],
             ],
-            'author' => $user_id,
         ]);
 
         // Privileged staff can review all cases; clients only see explicitly related cases.
