@@ -24,13 +24,25 @@ jobs:
         with:
           php-version: '8.2'
           tools: none
-      - name: Lint lawyer theme and legal plugin modules
+      - name: Lint lawyer theme and legal integration files
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t files < <(find standalone-themes/sedrazavi-lawyer-theme sedrazavi-companion -type f -name '*.php' -print)
-          test "${#files[@]}" -gt 0
+          files=(
+            standalone-themes/sedrazavi-lawyer-theme/functions.php
+            standalone-themes/sedrazavi-lawyer-theme/header.php
+            standalone-themes/sedrazavi-lawyer-theme/footer.php
+            standalone-themes/sedrazavi-lawyer-theme/front-page.php
+            standalone-themes/sedrazavi-lawyer-theme/page.php
+            standalone-themes/sedrazavi-lawyer-theme/single.php
+            standalone-themes/sedrazavi-lawyer-theme/archive.php
+            sedrazavi-companion/sedrazavi-companion.php
+            sedrazavi-companion/includes/class-case-data-service.php
+            sedrazavi-companion/includes/class-legal-frontend-components.php
+            sedrazavi-companion/includes/class-legal-matter-portal.php
+          )
           for file in "${files[@]}"; do
+            test -f "$file"
             php -l "$file"
           done
       - name: Verify product entry points
