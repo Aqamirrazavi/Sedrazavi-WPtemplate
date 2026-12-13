@@ -1,0 +1,57 @@
+name: Lawyer Productization Quality Gates
+
+on:
+  push:
+    branches:
+      - feature/lawyer-productization
+  pull_request:
+    branches:
+      - feature/sedrazavi-platform-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-integrity:
+    name: PHP syntax and package integrity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+      - name: Lint lawyer theme and legal plugin modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find standalone-themes/sedrazavi-lawyer-theme sedrazavi-companion -type f -name '*.php' -print)
+          test "${#files[@]}" -gt 0
+          for file in "${files[@]}"; do
+            php -l "$file"
+          done
+      - name: Verify product entry points
+        run: |
+          test -f standalone-themes/sedrazavi-lawyer-theme/style.css
+          test -f standalone-themes/sedrazavi-lawyer-theme/functions.php
+          test -f sedrazavi-companion/sedrazavi-companion.php
+          test -f sedrazavi-companion/includes/class-case-data-service.php
+          test -f sedrazavi-companion/includes/class-legal-frontend-components.php
+
+  wordpress-runtime:
+    name: WordPress runtime smoke tests
+    runs-on: ubuntu-latest
+    needs: php-integrity
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Boot WordPress test stack
+        run: docker compose -f docker-compose.test.yml up -d db wordpress
+      - name: Run WP-CLI integration verifier
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
+      - name: Tear down test stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
