@@ -184,6 +184,14 @@ class SedRazavi_Legal_Matter_Portal {
      * REST: Generate Short-Lived Signed Download Token for Document (Section 4.5)
      */
     public function rest_generate_download_token($request) {
+        // Fail closed until a private-storage adapter can stream bytes outside the public
+        // uploads path. A signed URL alone is not a secure document vault.
+        return new WP_Error(
+            'private_document_storage_unavailable',
+            esc_html__('دانلود امن اسناد تا زمان پیکربندی مخزن خصوصی فایل غیرفعال است.', 'sedrazavi-companion'),
+            ['status' => 501]
+        );
+
         $document_id = sanitize_text_field($request->get_param('document_id') ?: '');
         $matter_id   = sanitize_text_field($request->get_param('matter_id') ?: '');
         $client_id   = $this->resolve_client_identity($request);
@@ -246,6 +254,14 @@ class SedRazavi_Legal_Matter_Portal {
      * REST: Stream Secure File after Token Verification
      */
     public function rest_stream_secure_file($request) {
+        // Do not report a successful authorization as a download: this endpoint does not
+        // yet have a private-file streaming backend. Keep the route fail-closed.
+        return new WP_Error(
+            'private_document_storage_unavailable',
+            esc_html__('مخزن خصوصی و سرویس ارسال امن فایل هنوز راه‌اندازی نشده است.', 'sedrazavi-companion'),
+            ['status' => 501]
+        );
+
         $token = sanitize_text_field($request->get_param('token') ?: '');
         if (empty($token)) {
             return new WP_Error('missing_token', 'توکن دسترسی به فایل موجود نیست.', ['status' => 401]);
