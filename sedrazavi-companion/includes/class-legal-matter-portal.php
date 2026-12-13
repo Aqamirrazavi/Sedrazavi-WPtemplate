@@ -525,7 +525,8 @@ class SedRazavi_Legal_Matter_Portal {
             }
         }
 
-        return true;
+        // An empty or absent document manifest is never proof of ownership.
+        return false;
     }
 
     private function is_staff_user($request) {
