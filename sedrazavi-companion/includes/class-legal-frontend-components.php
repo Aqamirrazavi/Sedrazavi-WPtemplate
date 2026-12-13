@@ -34,7 +34,7 @@ final class SedRazavi_Legal_Frontend_Components {
             return '<div class="sr-notice">' . esc_html__('سامانه پرونده در دسترس نیست.', 'sedrazavi-companion') . '</div>';
         }
 
-        $query = new WP_Query([
+        $query_args = SedRazavi_Case_Data_Service::build_scoped_case_query_args($user_id, [
             'post_type' => $types,
             'post_status' => ['publish', 'private', 'draft', 'pending'],
             'posts_per_page' => 50,
@@ -42,21 +42,8 @@ final class SedRazavi_Legal_Frontend_Components {
             'order' => 'DESC',
             'no_found_rows' => true,
             'suppress_filters' => false,
-            'meta_query' => [
-                'relation' => 'OR',
-                ['key' => '_sedrazavi_client_user_id', 'value' => $user_id, 'compare' => '='],
-                ['key' => '_sedrazavi_assigned_lawyer_id', 'value' => $user_id, 'compare' => '='],
-            ],
         ]);
-
-        // Privileged staff can review all cases; clients only see explicitly related cases.
-        if (SedRazavi_Case_Data_Service::is_privileged_legal_staff($user_id)) {
-            $query = new WP_Query([
-                'post_type' => $types, 'post_status' => ['publish', 'private', 'draft', 'pending'],
-                'posts_per_page' => 50, 'orderby' => 'modified', 'order' => 'DESC',
-                'no_found_rows' => true, 'suppress_filters' => false,
-            ]);
-        }
+        $query = new WP_Query($query_args);
 
         $items = [];
         foreach ($query->posts as $case) {

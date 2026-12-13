@@ -22,3 +22,10 @@ Branch: `feature/lawyer-productization`
 5. Verify no private legal record is queried or rendered by public templates.
 6. Complete companion security/data migrations and run REST authorization, OTP replay/brute-force, cross-client access, document download, booking concurrency, privacy export/erase and backup/restore tests.
 7. Do not deploy to production until all acceptance checks pass.
+
+
+## Phase 2 — scoped case retrieval hardening
+- Centralized front-end case-list query construction through `SedRazavi_Case_Data_Service::build_scoped_case_query_args()`.
+- Non-privileged query constraints now include canonical and legacy client identifiers, assigned lawyer identifiers, and the client portal identifier.
+- Caller-supplied query arguments can no longer replace the non-privileged ownership predicate; the existing per-record `can_user_access_case()` check remains mandatory as defense in depth.
+- This is a targeted authorization improvement, not a complete security certification. The OTP flow still does not establish a WordPress authenticated session, and booking storage/locking and document-vault controls remain release blockers.

@@ -318,7 +318,21 @@ class SedRazavi_Case_Data_Service {
             'order'          => 'DESC',
         );
 
-        return array_merge($defaults, $extra_args);
+        // Caller options may tune presentation, but must never replace the
+        // ownership predicate for non-privileged users.
+        $args = array_merge($defaults, $extra_args);
+        if (!$is_privileged) {
+            $args['meta_query'] = array(
+                'relation' => 'OR',
+                array('key' => '_sedrazavi_client_user_id', 'value' => $uid, 'compare' => '='),
+                array('key' => '_client_user_id', 'value' => $uid, 'compare' => '='),
+                array('key' => '_sedrazavi_assigned_lawyer_id', 'value' => $uid, 'compare' => '='),
+                array('key' => '_sedrazavi_client_portal_id', 'value' => 'user_' . $uid, 'compare' => '='),
+            );
+            $args['posts_per_page'] = min(100, max(1, absint($args['posts_per_page'])));
+        }
+
+        return $args;
     }
 
     /**
