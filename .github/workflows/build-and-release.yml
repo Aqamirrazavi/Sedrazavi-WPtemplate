@@ -69,7 +69,8 @@ jobs:
       - name: Run Complete Test Suite (Validating Fresh Built ZIPs)
         run: bun run test:all
 
-      - name: Verify Distribution Checksums
+      - name: Verify Published Distribution Checksums
+        if: github.event_name != 'pull_request'
         run: sha256sum -c artifacts/evidence/v31.0.0/checksums.sha256
 
       - name: Upload Release Artifacts
@@ -82,7 +83,8 @@ jobs:
   wp-live-e2e:
     name: Live WordPress + WP-CLI E2E Verification
     needs: build-and-package
-    if: github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true
+    # Run real WordPress runtime verification for every PR; manual runs can opt in on other refs.
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
@@ -93,7 +95,10 @@ jobs:
         run: docker compose -f docker-compose.test.yml up -d db wordpress
 
       - name: Run WP-CLI Live E2E Verification Script
-        run: docker compose -f docker-compose.test.yml run --rm wpcli bash /scripts/wp-e2e-verify.sh
+        # Override the service's "bash -lc" entrypoint explicitly so the script
+        # itself is executed; otherwise "bash /scripts/..." becomes a nested
+        # login-shell command and can exit 0 without running the verifier.
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
 
       - name: Tear Down Test Stack
         if: always()

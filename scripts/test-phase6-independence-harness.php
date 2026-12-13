@@ -29,11 +29,21 @@ namespace Elementor {
         const MEDIA = 'media';
         const ICONS = 'icons';
         const REPEATER = 'repeater';
+        const CHOOSE = 'choose';
+        const DIMENSIONS = 'dimensions';
+        const WYSIWYG = 'wysiwyg';
+        const HEADING = 'heading';
+        const SLIDER = 'slider';
+        const GALLERY = 'gallery';
+        const SELECT2 = 'select2';
+        const HIDDEN = 'hidden';
+        const HTML = 'html';
     }
 
     class Group_Control_Typography { public static function get_type() { return 'typography'; } }
     class Group_Control_Border { public static function get_type() { return 'border'; } }
     class Group_Control_Box_Shadow { public static function get_type() { return 'box_shadow'; } }
+    class Group_Control_Background { public static function get_type() { return 'background'; } }
 
     class Repeater {
         private $controls = [];
@@ -64,9 +74,11 @@ namespace Elementor {
         public function start_controls_section($id, $args = []) {}
         public function end_controls_section() {}
         public function add_control($id, $args = []) { $this->controls[$id] = $args; }
+        public function add_responsive_control($id, $args = []) { $this->controls[$id] = $args; }
         public function add_group_control($type, $args = []) {}
 
         public function set_custom_settings($settings) { $this->custom_settings = $settings; }
+        public function get_id() { return 'test-' . $this->get_name(); }
 
         public function get_settings_for_display() {
             $display_settings = [];
@@ -92,8 +104,24 @@ namespace Elementor {
     }
 }
 
+namespace UniversalElementorSuite\Widgets {
+    // The real plugin calls WordPress translation helpers from this namespace.
+    // Provide an explicit namespaced bridge for the isolated WP-CLI harness.
+    if (!function_exists(__NAMESPACE__ . '\\esc_html_e')) {
+        function esc_html_e($text, $domain = null) {
+            if (\function_exists('esc_html_e')) {
+                \esc_html_e($text, $domain);
+                return;
+            }
+            echo htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+        }
+    }
+}
+
 namespace {
-    define('ABSPATH', __DIR__ . '/../');
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);
+    $uas_path = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/';
+    define('ABSPATH', rtrim($project_root, '/') . '/');
     define('ELEMENTOR_VERSION', '3.24.0');
 
     // Strict PHP Error Reporting
@@ -121,10 +149,13 @@ namespace {
     }
 
     function wp_get_theme() { return new Mock_Theme(); }
+    if (!function_exists('trailingslashit')) { function trailingslashit($value) { return rtrim((string) $value, '/\\') . '/'; } }
     function get_template_directory() { return '/var/www/html/wp-content/themes/hello-elementor'; }
     function get_stylesheet_directory() { return '/var/www/html/wp-content/themes/hello-elementor'; }
 
     // Mock WordPress Core Functions
+    if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $options = 0, $depth = 512) { return json_encode($data, $options, $depth); } }
+    if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_options'] = [];
     $GLOBALS['mock_posts'] = [];
@@ -132,7 +163,19 @@ namespace {
     $GLOBALS['mock_terms'] = [];
     $GLOBALS['auto_id'] = 500;
 
+    function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
+    function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
+    if (!function_exists('do_shortcode')) { function do_shortcode($content) { return (string) $content; } }
     function add_action($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_actions'][$h][] = $cb; }
+    function add_filter($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_filters'][$h][] = ['callback' => $cb, 'priority' => $p, 'args' => $args]; }
+    function apply_filters($h, $value, ...$params) {
+        if (isset($GLOBALS['mock_filters'][$h])) {
+            foreach ($GLOBALS['mock_filters'][$h] as $item) {
+                $value = call_user_func_array($item['callback'], array_slice(array_merge([$value], $params), 0, $item['args']));
+            }
+        }
+        return $value;
+    }
     function do_action($h, ...$params) {
         if (isset($GLOBALS['mock_actions'][$h])) {
             foreach ($GLOBALS['mock_actions'][$h] as $cb) {
@@ -146,6 +189,7 @@ namespace {
     function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); }
     function load_plugin_textdomain($d, $dep = false, $p = false) { return true; }
     function is_admin() { return true; }
+    if (!function_exists('is_user_logged_in')) { function is_user_logged_in() { return false; } }
     function current_user_can($c) { return true; }
     function get_option($k, $def = false) { return $GLOBALS['mock_options'][$k] ?? $def; }
     function update_option($k, $v) { $GLOBALS['mock_options'][$k] = $v; return true; }
@@ -161,11 +205,16 @@ namespace {
     function wp_create_nonce($a) { return 'test_nonce'; }
     function register_activation_hook($file, $callback) {}
     function esc_html__($s) { return $s; }
+    if (!function_exists('esc_html_e')) { function esc_html_e($s) { echo htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
+    if (!function_exists('esc_attr__')) { function esc_attr__($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
+    if (!function_exists('esc_attr_e')) { function esc_attr_e($s) { echo htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
     function esc_html($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_attr($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_url($s) { return (string)$s; }
     function sanitize_text_field($s) { return trim(strip_tags((string)$s)); }
+    if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($text, $remove_breaks = false) { $text = strip_tags((string) $text); return $remove_breaks ? preg_replace('/[\r\n\t ]+/', ' ', $text) : $text; } }
     function sanitize_key($s) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)$s)); }
+    if (!function_exists('sanitize_html_class')) { function sanitize_html_class($class) { return preg_replace('/[^A-Za-z0-9_-]/', '', (string) $class); } }
     function wp_slash($s) { return $s; }
     function is_wp_error($s) { return false; }
     function taxonomy_exists($t) { return true; }
@@ -214,7 +263,7 @@ namespace {
     // STEP 2: LOAD & BOOTSTRAP UNIVERSAL ELEMENTOR ADDON SUITE
     // -------------------------------------------------------------------------
     echo "[STEP 2] Bootstrapping Universal Elementor Addon Suite...\n";
-    require_once __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    require_once $uas_path . 'elementor-addon-suite.php';
     \Universal_Elementor_Addon_Suite::instance()->init();
 
     $elements_manager = new \Elementor\Elements_Manager();
@@ -250,14 +299,24 @@ namespace {
             exit(1);
         }
 
-        // Verify that classes start with uas- and don't rely on sedrazavi
-        if (strpos($html, 'sedrazavi') !== false) {
-            echo "  ✗ Widget {$slug} still contains legacy 'sedrazavi' class name!\n";
+        // Check CSS class attributes only. The plugin intentionally uses the
+        // site's REST namespace (sedrazavi/v1) for its auth endpoint; that is
+        // not a legacy CSS dependency and must not fail this independence test.
+        $legacy_class_found = false;
+        preg_match_all("/\\bclass\\s*=\\s*([\"'])(.*?)\\1/s", $html, $class_matches);
+        foreach ($class_matches[2] as $class_list) {
+            if (stripos($class_list, 'sedrazavi') !== false) {
+                $legacy_class_found = true;
+                break;
+            }
+        }
+        if ($legacy_class_found) {
+            echo "  ✗ Widget {$slug} still contains a legacy 'sedrazavi' CSS class! Found: " . implode(" | ", $class_matches[2]) . "\\n";
             exit(1);
         }
 
         if (strpos($html, 'uas-') === false) {
-            echo "  ✗ Widget {$slug} does not contain modern 'uas-' CSS namespace!\n";
+            echo "  ✗ Widget {$slug} does not contain modern 'uas-' CSS namespace!\\n";
             exit(1);
         }
 

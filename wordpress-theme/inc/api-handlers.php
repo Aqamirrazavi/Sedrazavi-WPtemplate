@@ -200,6 +200,15 @@ class SedRazavi_API_Handlers {
             ];
         }
 
+        // This endpoint is public because the website frontend needs business profile data.
+        // Never expose private/internal fields (mobile, emergencyPhone, updated_by, timestamps, etc.).
+        $public_fields = [
+            'name', 'title', 'licenseNumber', 'phone', 'email', 'address', 'workingHours',
+            'primaryColor', 'goldColor', 'accentColor', 'activeTheme', 'isDarkMode',
+            'telegramHandle', 'instagramHandle', 'whatsappNumber',
+        ];
+        $profile = array_intersect_key($profile, array_fill_keys($public_fields, true));
+
         return new WP_REST_Response([
             'success' => true,
             'profile' => $profile,
