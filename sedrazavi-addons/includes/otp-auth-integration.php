@@ -36,6 +36,17 @@ function sedrazavi_create_callbacks_table() {
 
     require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
     dbDelta($sql);
+
+    $rate_table = $wpdb->prefix . 'sedrazavi_addons_rate_limits';
+    $rate_sql = "CREATE TABLE {$rate_table} (
+        bucket_key char(64) NOT NULL,
+        window_started bigint(20) unsigned NOT NULL,
+        hits int(10) unsigned NOT NULL DEFAULT 0,
+        expires_at bigint(20) unsigned NOT NULL,
+        PRIMARY KEY  (bucket_key),
+        KEY expires_at (expires_at)
+    ) $charset_collate;";
+    dbDelta($rate_sql);
 }
 add_action('after_setup_theme', 'sedrazavi_create_callbacks_table');
 
@@ -75,6 +86,40 @@ function sedrazavi_normalize_iran_phone($raw_phone) {
         $digits = '0' . $digits;
     }
     return $digits;
+}
+
+/**
+ * Atomic IP/scope rate limiter for public Addons endpoints.
+ * Returns false on both limit exhaustion and database failure (fail closed).
+ */
+if (!function_exists('sedrazavi_addons_rate_limit_check')) {
+    function sedrazavi_addons_rate_limit_check($scope, $limit, $window_seconds) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'sedrazavi_addons_rate_limits';
+        $now = time();
+        $window = max(1, absint($window_seconds));
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $bucket = hash_hmac('sha256', sanitize_key($scope) . '|' . $ip, wp_salt('auth'));
+        $expires = $now + $window;
+        $sql = $wpdb->prepare(
+            "INSERT INTO {$table} (bucket_key, window_started, hits, expires_at)
+             VALUES (%s, %d, 1, %d)
+             ON DUPLICATE KEY UPDATE
+             hits = IF(expires_at <= %d, 1, hits + 1),
+             window_started = IF(expires_at <= %d, VALUES(window_started), window_started),
+             expires_at = IF(expires_at <= %d, VALUES(expires_at), expires_at)",
+            $bucket, $now, $expires, $now, $now, $now
+        );
+        if ($wpdb->query($sql) === false) {
+            error_log('[SedRazavi Addons] Atomic rate limiter failed: ' . $wpdb->last_error);
+            return false;
+        }
+        $hits = $wpdb->get_var($wpdb->prepare(
+            "SELECT hits FROM {$table} WHERE bucket_key = %s LIMIT 1",
+            $bucket
+        ));
+        return $hits !== null && (int) $hits > 0 && (int) $hits <= absint($limit);
+    }
 }
 
 /**
@@ -140,8 +185,9 @@ function sedrazavi_api_handle_otp_send($request) {
     if (!function_exists('sedrazavi_addons_rate_limit_check')) {
         return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت ارسال کد در دسترس نیست.', array('status' => 503));
     }
-    if (!sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)) {
-        return new WP_Error('rate_limited', 'سقف ارسال کد تایید تکمیل شده است. لطفاً ۱۰ دقیقه صبر کنید.', array('status' => 429));
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)
+        || !sedrazavi_addons_rate_limit_check('addons_otp_phone_' . hash('sha256', $phone), 3, 600)) {
+        return new WP_Error('rate_limited', 'سقف ارسال کد تایید برای این مبدأ یا شماره تکمیل شده است.', array('status' => 429));
     }
 
     $params = $request->get_json_params() ?: $request->get_params();
@@ -195,7 +241,8 @@ function sedrazavi_api_handle_otp_verify($request) {
     if (!function_exists('sedrazavi_addons_rate_limit_check')) {
         return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت تلاش‌های تایید در دسترس نیست.', array('status' => 503));
     }
-    if (!sedrazavi_addons_rate_limit_check('addons_otp_verify', 12, 600)) {
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_verify', 12, 600)
+        || !sedrazavi_addons_rate_limit_check('addons_otp_token_' . hash('sha256', $otp_token), 5, 180)) {
         return new WP_Error('rate_limited', 'تعداد تلاش‌های تایید بیش از حد مجاز است.', array('status' => 429));
     }
 
