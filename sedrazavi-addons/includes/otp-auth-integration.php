@@ -313,10 +313,30 @@ function sedrazavi_send_admin_sms_alert($client_phone, $client_name, $topic, $tr
  * ۳. همگام‌سازی عمیق با افزونه محبوب ورود پیامکی Digits
  */
 add_action('digits_after_login', function ($user_id) {
-    // اعطای نقش پیش‌فرض "موکل حقوقی" و ایجاد سابقه لاگ
-    $user = get_user_by('ID', $user_id);
-    if ($user && !in_array('administrator', (array)$user->roles)) {
-        $user->add_role('sedrazavi_client');
+    // A verified phone is not permission to turn an arbitrary staff account into a client.
+    $user = get_user_by('id', absint($user_id));
+    if (!$user instanceof WP_User) {
+        return;
+    }
+
+    $client_roles = array('subscriber', 'customer', 'sr_client', 'sedrazavi_client');
+    $current_roles = array_values(array_filter((array) $user->roles));
+    $unexpected_roles = array_diff($current_roles, $client_roles);
+    if (!empty($unexpected_roles)) {
+        do_action('sedrazavi_security_event', 'digits_staff_role_elevation_blocked', array(
+            'user_id' => (int) $user->ID,
+            'roles'   => array_values($unexpected_roles),
+        ));
+        return;
+    }
+
+    // Preserve an existing client role; otherwise grant only the dedicated client role.
+    if (!array_intersect($current_roles, array('sr_client', 'sedrazavi_client'))) {
+        if (get_role('sr_client')) {
+            $user->add_role('sr_client');
+        } elseif (get_role('sedrazavi_client')) {
+            $user->add_role('sedrazavi_client');
+        }
     }
 }, 10, 1);
 
