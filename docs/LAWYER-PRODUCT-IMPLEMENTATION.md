@@ -112,3 +112,8 @@ Branch: `feature/lawyer-productization`
 - Wrapped the importer class declaration in a non-autoloading `class_exists` guard so an alternate/legacy include path cannot redeclare the class.
 - Added a disposable runtime regression that deliberately includes the importer file again and asserts the class remains available without a fatal error.
 - Added the importer file to targeted PHP lint coverage. The next full runtime run must pass beyond plugin activation before the guard is accepted.
+## Phase 15 — canonical OTP send path regression
+- The live OTP E2E run exposed a real ordering bug: the per-phone rate-limit key referenced `$phone` before request parameters were normalized.
+- The send handler now parses and normalizes the phone first, consumes the source/IP bucket, validates the Iranian number, and then consumes the per-phone bucket using the normalized value.
+- Updated the OTP E2E fixture to simulate provider-confirmed delivery through the canonical `sedrazavi_send_sms_result` filter. The fixture captures the test code without sending a real SMS or returning the code in the REST response.
+- The full runtime suite must be rerun to verify challenge issuance, successful session creation, replay rejection and privileged-account denial.
