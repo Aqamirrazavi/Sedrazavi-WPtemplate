@@ -79,7 +79,7 @@ wp eval-file /scripts/test-phone-otp-live.php --allow-root
 
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
 KIT_ZIP_PATH=$(wp eval '
-  $mgr = \\UniversalElementorSuite\\Package_Manager::instance();
+  $mgr = \UniversalElementorSuite\Package_Manager::instance();
   $res = $mgr->build_custom_project_bundle([
     "project_name"       => "E2E Legal Sovereign Kit",
     "project_slug"       => "e2e-legal-sovereign-kit",
