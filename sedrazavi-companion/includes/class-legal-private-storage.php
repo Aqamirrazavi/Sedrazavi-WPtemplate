@@ -98,7 +98,14 @@ class SedRazavi_Legal_Private_Storage {
         if (!$parent || !$web_root || !is_dir($parent) || !is_writable($parent)) {
             return new WP_Error('vault_parent_unavailable', 'Private vault parent directory is unavailable.', array('status' => 503));
         }
-        $candidate = rtrim($parent, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . basename($configured);
+        $configured_name = basename(rtrim($configured, DIRECTORY_SEPARATOR));
+        if ($configured_name === '' || $configured_name === '.' || $configured_name === '..') {
+            return new WP_Error('vault_path_invalid', 'Private vault path must identify a dedicated directory.', array('status' => 503));
+        }
+        $candidate = rtrim($parent, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $configured_name;
+        if ($candidate === $parent || $candidate === DIRECTORY_SEPARATOR) {
+            return new WP_Error('vault_path_invalid', 'Private vault path cannot be a filesystem root or parent directory.', array('status' => 503));
+        }
         if (!is_dir($candidate) && !wp_mkdir_p($candidate)) {
             return new WP_Error('vault_directory_unavailable', 'Private vault directory could not be created.', array('status' => 503));
         }
@@ -107,7 +114,6 @@ class SedRazavi_Legal_Private_Storage {
         if (!$root || ($root === $web_root) || strpos($root . DIRECTORY_SEPARATOR, $web_prefix) === 0 || !is_writable($root)) {
             return new WP_Error('vault_must_be_off_webroot', 'Private vault must be writable and outside the WordPress web root.', array('status' => 503));
         }
-        @chmod($root, 0700);
         $files = $root . DIRECTORY_SEPARATOR . 'files';
         if (!is_dir($files) && !wp_mkdir_p($files)) {
             return new WP_Error('vault_files_directory_unavailable', 'Private vault files directory is unavailable.', array('status' => 503));
