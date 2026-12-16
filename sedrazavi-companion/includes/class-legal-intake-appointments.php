@@ -28,11 +28,94 @@ class SedRazavi_Legal_Intake_Appointments {
     }
 
     private function __construct() {
+        add_action('init', [$this, 'maybe_install_schema'], 1);
         add_action('rest_api_init', [$this, 'register_rest_routes']);
         add_filter('wp_privacy_personal_data_exporters', [$this, 'register_privacy_exporter']);
         add_filter('wp_privacy_personal_data_erasers', [$this, 'register_privacy_eraser']);
         add_action('init', [$this, 'schedule_retention_purge']);
         add_action('sedrazavi_purge_expired_intake_cron', [$this, 'execute_retention_purge']);
+    }
+
+    /**
+     * Install the appointment ledger. The unique active-slot key is the final
+     * concurrency guard; transients/options are not safe booking locks.
+     */
+    public function maybe_install_schema() {
+        global $wpdb;
+        $table = $wpdb->prefix . $this->table_appointments;
+        $version = '1.0.0';
+        if (get_option('sedrazavi_appointments_schema_version') === $version) {
+            return;
+        }
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        $charset = $wpdb->get_charset_collate();
+        $sql = "CREATE TABLE {$table} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            booking_id varchar(48) NOT NULL,
+            slot_id varchar(32) NOT NULL,
+            slot_active varchar(32) DEFAULT NULL,
+            client_name varchar(191) NOT NULL,
+            phone varchar(20) NOT NULL,
+            meeting_type varchar(24) NOT NULL DEFAULT 'secure_video',
+            status varchar(24) NOT NULL DEFAULT 'scheduled',
+            timezone varchar(64) NOT NULL DEFAULT 'Asia/Tehran',
+            created_at datetime NOT NULL,
+            updated_at datetime NOT NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY booking_id (booking_id),
+            UNIQUE KEY active_slot (slot_active),
+            KEY phone_status (phone,status),
+            KEY status_created (status,created_at)
+        ) {$charset};";
+        dbDelta($sql);
+        update_option('sedrazavi_appointments_schema_version', $version, false);
+
+        // One-time, idempotent import of legacy option records. A slot conflict
+        // is preserved in the old option for manual reconciliation, never duplicated.
+        if (!get_option('sedrazavi_appointments_legacy_imported')) {
+            $legacy = get_option('sedrazavi_legal_appointments_records', []);
+            if (is_array($legacy)) {
+                foreach ($legacy as $row) {
+                    if (!is_array($row) || empty($row['booking_id']) || empty($row['slot_id'])) {
+                        continue;
+                    }
+                    $wpdb->insert($table, [
+                        'booking_id' => sanitize_text_field($row['booking_id']),
+                        'slot_id' => sanitize_text_field($row['slot_id']),
+                        'slot_active' => in_array(($row['status'] ?? 'scheduled'), ['cancelled', 'completed', 'no_show'], true) ? null : sanitize_text_field($row['slot_id']),
+                        'client_name' => sanitize_text_field($row['client_name'] ?? ''),
+                        'phone' => $this->normalize_iranian_phone($row['phone'] ?? ''),
+                        'meeting_type' => sanitize_key($row['meeting_type'] ?? 'secure_video'),
+                        'status' => sanitize_key($row['status'] ?? 'scheduled'),
+                        'timezone' => sanitize_text_field($row['timezone'] ?? 'Asia/Tehran'),
+                        'created_at' => sanitize_text_field($row['created_at'] ?? current_time('mysql')),
+                        'updated_at' => current_time('mysql'),
+                    ]);
+                }
+            }
+            update_option('sedrazavi_appointments_legacy_imported', 1, false);
+        }
+    }
+
+    private function get_appointment_table() {
+        global $wpdb;
+        return $wpdb->prefix . $this->table_appointments;
+    }
+
+    private function get_valid_slot_ids() {
+        $timezone = new DateTimeZone('Asia/Tehran');
+        $today = new DateTimeImmutable('today', $timezone);
+        $valid = [];
+        foreach ([1, 2, 3, 4, 5] as $offset) {
+            $date = $today->modify('+' . $offset . ' days');
+            if ((int) $date->format('N') === 5) {
+                continue;
+            }
+            foreach (['1000', '1130', '1600', '1730'] as $time) {
+                $valid[] = $date->format('Y-m-d') . '_' . $time;
+            }
+        }
+        return $valid;
     }
 
     /**
@@ -64,6 +147,17 @@ class SedRazavi_Legal_Intake_Appointments {
         register_rest_route('sedrazavi/v1', '/intake/update-status', [
             'methods'  => 'POST',
             'callback' => [$this, 'rest_update_intake_status'],
+            'permission_callback' => [$this, 'check_staff_permission'],
+        ]);
+
+        register_rest_route('sedrazavi/v1', '/appointments/queue', [
+            'methods' => 'GET',
+            'callback' => [$this, 'rest_get_appointment_queue'],
+            'permission_callback' => [$this, 'check_staff_permission'],
+        ]);
+        register_rest_route('sedrazavi/v1', '/appointments/update-status', [
+            'methods' => 'POST',
+            'callback' => [$this, 'rest_update_appointment_status'],
             'permission_callback' => [$this, 'check_staff_permission'],
         ]);
 
@@ -199,39 +293,52 @@ class SedRazavi_Legal_Intake_Appointments {
      * REST: Get Timezone-Aware Free Appointment Slots (Section 4.6)
      */
     public function rest_get_available_slots($request) {
+        global $wpdb;
         $lawyer_timezone = 'Asia/Tehran';
         $today = new DateTime('now', new DateTimeZone($lawyer_timezone));
-
         $slots = [];
+        $table = $this->get_appointment_table();
+
         for ($i = 1; $i <= 5; $i++) {
             $date = clone $today;
             $date->modify("+{$i} days");
-            // Skip Friday (Day 5 in PHP if Monday is 1, let's use Persian calendar Friday = Jomeh)
             $dayOfWeek = (int) $date->format('N');
-            if ($dayOfWeek === 5) { // Friday in ISO-8601
+            if ($dayOfWeek === 5) {
                 continue;
             }
-
             $date_str = $date->format('Y-m-d');
+            $windows = [];
+            foreach ([
+                '1000' => '۱۰:۰۰ الی ۱۰:۴۵',
+                '1130' => '۱۱:۳۰ الی ۱۲:۱۵',
+                '1600' => '۱۶:۰۰ الی ۱۶:۴۵',
+                '1730' => '۱۷:۳۰ الی ۱۸:۱۵',
+            ] as $time => $label) {
+                $slot_id = $date_str . '_' . $time;
+                $is_booked = (bool) $wpdb->get_var($wpdb->prepare(
+                    "SELECT id FROM {$table} WHERE slot_active = %s LIMIT 1",
+                    $slot_id
+                ));
+                $windows[] = [
+                    'slot_id' => $slot_id,
+                    'time' => $label,
+                    'status' => $is_booked ? 'booked' : 'available',
+                ];
+            }
             $slots[] = [
-                'date'         => $date_str,
-                'weekday_fa'   => $this->get_persian_weekday($dayOfWeek),
-                'timezone'     => $lawyer_timezone,
-                'windows'      => [
-                    ['slot_id' => $date_str . '_1000', 'time' => '۱۰:۰۰ الی ۱۰:۴۵', 'status' => 'available'],
-                    ['slot_id' => $date_str . '_1130', 'time' => '۱۱:۳۰ الی ۱۲:۱۵', 'status' => 'available'],
-                    ['slot_id' => $date_str . '_1600', 'time' => '۱۶:۰۰ الی ۱۶:۴۵', 'status' => 'available'],
-                    ['slot_id' => $date_str . '_1730', 'time' => '۱۷:۳۰ الی ۱۸:۱۵', 'status' => 'available'],
-                ],
+                'date' => $date_str,
+                'weekday_fa' => $this->get_persian_weekday($dayOfWeek),
+                'timezone' => $lawyer_timezone,
+                'windows' => $windows,
             ];
         }
 
         return rest_ensure_response([
-            'status'        => 'success',
-            'timezone'      => $lawyer_timezone,
-            'buffer_min'    => 15,
+            'status' => 'success',
+            'timezone' => $lawyer_timezone,
+            'buffer_min' => 15,
             'capacity_type' => 'exclusive_lawyer',
-            'days'          => $slots,
+            'days' => $slots,
         ]);
     }
 
@@ -305,8 +412,9 @@ class SedRazavi_Legal_Intake_Appointments {
      * REST: Book Appointment (Double-Booking Protected)
      */
     public function rest_book_appointment($request) {
+        global $wpdb;
         if (!empty($request->get_param('sr_website_trap'))) {
-            return new WP_Error('spam_detected', 'درخواست شما مسدود شد.', ['status' => 403]);
+            return new WP_Error('spam_detected', 'درخواست نامعتبر تشخیص داده شد.', ['status' => 403]);
         }
 
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
@@ -317,49 +425,104 @@ class SedRazavi_Legal_Intake_Appointments {
         }
         set_transient($rate_key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
 
-        $slot_id   = sanitize_text_field($request->get_param('slot_id') ?: '');
-        $name      = sanitize_text_field($request->get_param('name') ?: '');
-        $phone     = $this->normalize_iranian_phone(sanitize_text_field($request->get_param('phone') ?: ''));
-        $type      = sanitize_key($request->get_param('meeting_type') ?: 'secure_video');
+        $slot_id = sanitize_text_field($request->get_param('slot_id') ?: '');
+        $name = sanitize_text_field($request->get_param('name') ?: '');
+        $phone = $this->normalize_iranian_phone(sanitize_text_field($request->get_param('phone') ?: ''));
+        $type = sanitize_key($request->get_param('meeting_type') ?: 'secure_video');
 
-        if (empty($slot_id) || empty($name) || empty($phone)) {
+        if ($slot_id === '' || $name === '' || $phone === '') {
             return new WP_Error('missing_data', 'کلیه اطلاعات نوبت‌دهی الزامی است.', ['status' => 400]);
         }
-
         if (!preg_match('/^09[0-9]{9}$/', $phone)) {
-            return new WP_Error('invalid_phone', 'شماره موبایل وارد شده معتبر نمی‌باشد (فرمت استاندارد: ۰۹۱۲۳۴۵۶۷۸۹).', ['status' => 400]);
+            return new WP_Error('invalid_phone', 'شماره موبایل وارد شده معتبر نمی‌باشد.', ['status' => 400]);
+        }
+        if (!in_array($type, ['secure_video', 'in_person', 'phone'], true)) {
+            return new WP_Error('invalid_meeting_type', 'نوع جلسه انتخاب‌شده معتبر نیست.', ['status' => 400]);
+        }
+        if (!in_array($slot_id, $this->get_valid_slot_ids(), true)) {
+            return new WP_Error('invalid_slot', 'بازه زمانی انتخاب‌شده معتبر یا قابل رزرو نیست.', ['status' => 400]);
         }
 
-        // Concurrency Lock via Transient (Prevent Race Condition)
-        $lock_key = 'sr_lock_slot_' . md5($slot_id);
-        if (get_transient($lock_key)) {
-            return new WP_Error('slot_taken', 'این بازه زمانی در حال حاضر توسط متقاضی دیگری رزرو شده است.', ['status' => 409]);
-        }
-        set_transient($lock_key, 'booked', 30 * MINUTE_IN_SECONDS);
-
-        $booking_id = 'APT-' . gmdate('Ymd') . '-' . wp_generate_password(4, false, false);
-        $appointments = get_option('sedrazavi_legal_appointments_records', []);
-        if (!is_array($appointments)) {
-            $appointments = [];
-        }
-        $appointments[] = [
-            'booking_id'   => $booking_id,
-            'slot_id'      => $slot_id,
-            'client_name'  => $name,
-            'phone'        => $phone,
+        $table = $this->get_appointment_table();
+        $now = current_time('mysql');
+        $booking_id = 'APT-' . gmdate('Ymd') . '-' . strtoupper(wp_generate_password(8, false, false));
+        $inserted = $wpdb->insert($table, [
+            'booking_id' => $booking_id,
+            'slot_id' => $slot_id,
+            'slot_active' => $slot_id,
+            'client_name' => $name,
+            'phone' => $phone,
             'meeting_type' => $type,
-            'status'       => 'scheduled',
-            'created_at'   => gmdate('Y-m-d H:i:s'),
-        ];
-        update_option('sedrazavi_legal_appointments_records', $appointments);
+            'status' => 'scheduled',
+            'timezone' => 'Asia/Tehran',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s']);
+
+        if ($inserted === false) {
+            if (stripos((string) $wpdb->last_error, 'duplicate') !== false) {
+                return new WP_Error('slot_taken', 'این بازه زمانی قبلاً رزرو شده است؛ لطفاً زمان دیگری انتخاب کنید.', ['status' => 409]);
+            }
+            error_log('[SedRazavi] Appointment insert failed: ' . $wpdb->last_error);
+            return new WP_Error('booking_storage_error', 'ثبت نوبت در حال حاضر امکان‌پذیر نیست.', ['status' => 500]);
+        }
+
+        $this->log_audit_event('appointment_booked', [
+            'booking_id' => $booking_id,
+            'slot_id' => $slot_id,
+            'meeting_type' => $type,
+        ]);
+        do_action('sedrazavi_appointment_booked', $booking_id, $slot_id);
 
         return rest_ensure_response([
-            'status'      => 'success',
-            'message'     => 'نوبت مشاوره حقوقی شما با موفقیت رزرو و تثبیت گردید.',
-            'booking_id'  => $booking_id,
-            'slot_id'     => $slot_id,
-            'timezone'    => 'Asia/Tehran',
+            'status' => 'success',
+            'message' => 'درخواست نوبت شما ثبت شد.',
+            'booking_id' => $booking_id,
+            'slot_id' => $slot_id,
+            'timezone' => 'Asia/Tehran',
         ]);
+    }
+
+    public function rest_get_appointment_queue($request) {
+        global $wpdb;
+        $rows = $wpdb->get_results(
+            "SELECT booking_id, slot_id, client_name, phone, meeting_type, status, timezone, created_at FROM {$this->get_appointment_table()} ORDER BY created_at DESC LIMIT 200",
+            ARRAY_A
+        );
+        return rest_ensure_response([
+            'status' => 'success',
+            'count' => is_array($rows) ? count($rows) : 0,
+            'appointments' => is_array($rows) ? $rows : [],
+        ]);
+    }
+
+    public function rest_update_appointment_status($request) {
+        global $wpdb;
+        $booking_id = sanitize_text_field($request->get_param('booking_id') ?: '');
+        $status = sanitize_key($request->get_param('status') ?: '');
+        $allowed = ['scheduled', 'cancelled', 'completed', 'no_show'];
+        if ($booking_id === '' || !in_array($status, $allowed, true)) {
+            return new WP_Error('invalid_appointment_update', 'شناسه نوبت یا وضعیت جدید معتبر نیست.', ['status' => 400]);
+        }
+        $table = $this->get_appointment_table();
+        $row = $wpdb->get_row($wpdb->prepare("SELECT slot_id FROM {$table} WHERE booking_id = %s LIMIT 1", $booking_id), ARRAY_A);
+        if (!$row) {
+            return new WP_Error('appointment_not_found', 'نوبت مورد نظر یافت نشد.', ['status' => 404]);
+        }
+        $active_slot = ($status === 'scheduled') ? $row['slot_id'] : null;
+        $updated = $wpdb->update($table, [
+            'status' => $status,
+            'slot_active' => $active_slot,
+            'updated_at' => current_time('mysql'),
+        ], ['booking_id' => $booking_id], ['%s','%s','%s'], ['%s']);
+        if ($updated === false) {
+            if (stripos((string) $wpdb->last_error, 'duplicate') !== false) {
+                return new WP_Error('slot_taken', 'امکان فعال‌سازی مجدد وجود ندارد؛ این زمان توسط نوبت دیگری رزرو شده است.', ['status' => 409]);
+            }
+            return new WP_Error('appointment_update_failed', 'به‌روزرسانی نوبت انجام نشد.', ['status' => 500]);
+        }
+        $this->log_audit_event('appointment_status_changed', ['booking_id' => $booking_id, 'status' => $status]);
+        return rest_ensure_response(['status' => 'success', 'booking_id' => $booking_id, 'appointment_status' => $status]);
     }
 
     /**
