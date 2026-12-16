@@ -130,6 +130,9 @@ class SedRazavi_Legal_Private_Storage {
 
     public function upload($matter_id, array $file, $user_id) {
         global $wpdb;
+        if (absint($user_id) <= 0) {
+            return new WP_Error('upload_actor_invalid', 'An authenticated uploader is required.', array('status' => 401));
+        }
         $root = $this->storage_root();
         if (is_wp_error($root)) {
             return $root;
@@ -249,6 +252,9 @@ class SedRazavi_Legal_Private_Storage {
 
     public function issue_download_token($document_id, $matter_id, $user_id) {
         global $wpdb;
+        if (absint($user_id) <= 0) {
+            return new WP_Error('download_actor_invalid', 'An authenticated download user is required.', array('status' => 401));
+        }
         $document = $this->get_document($document_id, $matter_id);
         if (!$document) {
             return new WP_Error('document_not_found', 'Document does not exist in this matter.', array('status' => 404));
@@ -273,6 +279,9 @@ class SedRazavi_Legal_Private_Storage {
      */
     public function consume_download_token($raw_token, $user_id) {
         global $wpdb;
+        if (absint($user_id) <= 0) {
+            return new WP_Error('download_actor_invalid', 'An authenticated download user is required.', array('status' => 401));
+        }
         if (!is_string($raw_token) || !preg_match('/^[a-f0-9]{64}$/', $raw_token)) {
             return new WP_Error('invalid_download_token', 'Download token is invalid.', array('status' => 401));
         }
