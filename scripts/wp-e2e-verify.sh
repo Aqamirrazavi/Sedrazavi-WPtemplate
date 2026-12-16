@@ -179,8 +179,6 @@ wp eval '
   echo "  PASS: Native legal services and case portal widgets are registered in Elementor.\n";
 ' --allow-root
 
-' --allow-root
-
 for route in \
   "/wp-json/sedrazavi/v1/portal/summary" \
   "/wp-json/sedrazavi/v1/github/status" \
