@@ -117,3 +117,8 @@ Branch: `feature/lawyer-productization`
 - The send handler now parses and normalizes the phone first, consumes the source/IP bucket, validates the Iranian number, and then consumes the per-phone bucket using the normalized value.
 - Updated the OTP E2E fixture to simulate provider-confirmed delivery through the canonical `sedrazavi_send_sms_result` filter. The fixture captures the test code without sending a real SMS or returning the code in the REST response.
 - The full runtime suite must be rerun to verify challenge issuance, successful session creation, replay rejection and privileged-account denial.
+## Phase 16 — E2E kit build command hardening
+- The previous full runtime reached the custom Elementor kit build after successful OTP integration checks, then failed parsing an inline `wp eval` namespace with an extra backslash.
+- Corrected the namespace and extracted the build operation to `scripts/build-e2e-custom-kit.php`, invoked with `wp eval-file` instead of shell-embedded PHP.
+- Added the new PHP script to the PHP syntax/integrity gate. This makes future namespace and syntax errors fail in the fast lint job before the WordPress stack boots.
+- The updated full WordPress runtime must still pass the custom-kit build, package hydration, REST confidentiality checks and the final legal intake/booking regression step.
