@@ -182,18 +182,22 @@ function sedrazavi_api_handle_quick_callback($request) {
  * اندپوینت ارسال امن کد OTP پیامکی (بدون افشای کد در پاسخ و با رمزنگاری SHA-256)
  */
 function sedrazavi_api_handle_otp_send($request) {
+    $params = $request->get_json_params() ?: $request->get_params();
+    $phone = sedrazavi_normalize_iran_phone($params['phone'] ?? '');
     if (!function_exists('sedrazavi_addons_rate_limit_check')) {
         return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت ارسال کد در دسترس نیست.', array('status' => 503));
     }
-    if (!sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)
-        || !sedrazavi_addons_rate_limit_check('addons_otp_phone_' . hash('sha256', $phone), 3, 600)) {
-        return new WP_Error('rate_limited', 'سقف ارسال کد تایید برای این مبدأ یا شماره تکمیل شده است.', array('status' => 429));
-    }
 
-    $params = $request->get_json_params() ?: $request->get_params();
-    $phone = sedrazavi_normalize_iran_phone($params['phone'] ?? '');
+    // Consume the source/IP bucket before validating the phone, then apply the
+    // per-phone bucket only to a normalized, syntactically valid Iranian number.
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)) {
+        return new WP_Error('rate_limited', 'سقف ارسال کد تایید برای این مبدأ تکمیل شده است.', array('status' => 429));
+    }
     if (!preg_match('/^09[0-9]{9}$/', $phone)) {
         return new WP_Error('invalid_phone', 'شماره موبایل معتبر الزامی است.', array('status' => 400));
+    }
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_phone_' . hash('sha256', $phone), 3, 600)) {
+        return new WP_Error('rate_limited', 'سقف ارسال کد تایید برای این شماره تکمیل شده است.', array('status' => 429));
     }
 
     $code = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
