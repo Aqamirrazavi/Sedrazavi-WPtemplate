@@ -29,6 +29,7 @@ if (!defined('SEDRAZAVI_PRIVATE_VAULT_DIR')) {
     sr_legal_e2e_assert(is_wp_error($vault->storage_root()), 'vault fails closed when no off-webroot directory is configured');
 }
 $vault_user_id = get_current_user_id();
+$vault_created_user_id = 0;
 if ($vault_user_id <= 0) {
     $vault_user_login = 'sr_vault_token_' . strtolower(wp_generate_password(8, false, false));
     $vault_user_id = wp_insert_user([
@@ -37,6 +38,9 @@ if ($vault_user_id <= 0) {
         'user_email' => $vault_user_login . '@example.test',
         'role' => 'subscriber',
     ]);
+    if (!is_wp_error($vault_user_id)) {
+        $vault_created_user_id = (int) $vault_user_id;
+    }
 }
 sr_legal_e2e_assert(!is_wp_error($vault_user_id) && $vault_user_id > 0, 'vault token test identity is available');
 $vault_document_id = wp_generate_uuid4();
@@ -69,6 +73,10 @@ $revoked_token_consume = $vault->consume_download_token($revocation_token, (int)
 sr_legal_e2e_assert(is_wp_error($revoked_token_consume), 'document revocation invalidates outstanding download tokens');
 $wpdb->delete($vault_tokens_table, ['document_id' => $vault_document_id], ['%s']);
 $wpdb->delete($vault_documents_table, ['document_id' => $vault_document_id], ['%s']);
+if ($vault_created_user_id > 0) {
+    require_once ABSPATH . 'wp-admin/includes/user.php';
+    wp_delete_user($vault_created_user_id);
+}
 
 // Atomic Addons limiter must count independently by scope and caller IP.
 $rate_scope = 'e2e_atomic_' . strtolower(wp_generate_password(8, false, false));
