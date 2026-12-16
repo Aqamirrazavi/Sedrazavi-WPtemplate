@@ -228,6 +228,43 @@ $booking_data = $booked instanceof WP_REST_Response ? $booked->get_data() : [];
 sr_legal_e2e_assert($booked instanceof WP_REST_Response && !empty($booking_data['booking_id']), 'appointment booking is persisted');
 $duplicate = $engine->rest_book_appointment($booking);
 sr_legal_e2e_assert(is_wp_error($duplicate) && $duplicate->get_error_code() === 'slot_taken', 'unique active-slot constraint prevents duplicate booking');
+
+$cancel_request = new WP_REST_Request('POST', '/sedrazavi/v1/appointments/update-status');
+$cancel_request->set_param('booking_id', $booking_data['booking_id']);
+$cancel_request->set_param('status', 'cancelled');
+$cancelled = $engine->rest_update_appointment_status($cancel_request);
+sr_legal_e2e_assert($cancelled instanceof WP_REST_Response, 'appointment cancellation releases its active slot');
+$next_slot_id = '';
+foreach (($slot_data['days'] ?? []) as $day) {
+    foreach (($day['windows'] ?? []) as $window) {
+        if (($window['status'] ?? '') === 'available' && (string) $window['slot_id'] !== $slot_id) {
+            $next_slot_id = (string) $window['slot_id'];
+            break 2;
+        }
+    }
+}
+sr_legal_e2e_assert($next_slot_id !== '', 'a second future slot is available for rescheduling');
+$reschedule = new WP_REST_Request('POST', '/sedrazavi/v1/appointments/reschedule');
+$reschedule->set_param('booking_id', $booking_data['booking_id']);
+$reschedule->set_param('new_slot_id', $next_slot_id);
+$rescheduled = $engine->rest_reschedule_appointment($reschedule);
+sr_legal_e2e_assert($rescheduled instanceof WP_REST_Response, 'cancelled appointment can be rescheduled to a valid slot');
+$stored_booking = $wpdb->get_row($wpdb->prepare(
+    "SELECT slot_id, slot_active, status FROM {$appointment_table} WHERE booking_id = %s",
+    $booking_data['booking_id']
+), ARRAY_A);
+sr_legal_e2e_assert($stored_booking && $stored_booking['slot_id'] === $next_slot_id
+    && $stored_booking['slot_active'] === $next_slot_id && $stored_booking['status'] === 'scheduled',
+    'reschedule persists new slot and restores active booking state');
+$duplicate_rescheduled = new WP_REST_Request('POST', '/sedrazavi/v1/appointments/book');
+$duplicate_rescheduled->set_param('slot_id', $next_slot_id);
+$duplicate_rescheduled->set_param('name', 'موکل آزمایشی دوم');
+$duplicate_rescheduled->set_param('phone', $phone);
+$duplicate_rescheduled->set_param('meeting_type', 'phone');
+$duplicate_rescheduled_result = $engine->rest_book_appointment($duplicate_rescheduled);
+sr_legal_e2e_assert(is_wp_error($duplicate_rescheduled_result)
+    && $duplicate_rescheduled_result->get_error_code() === 'slot_taken',
+    'rescheduled slot remains protected from concurrent duplicate booking');
 $wpdb->delete($intake_table, ['phone' => $phone], ['%s']);
 $wpdb->delete($appointment_table, ['phone' => $phone], ['%s']);
 echo "Legal intake live integration checks completed.\n";
