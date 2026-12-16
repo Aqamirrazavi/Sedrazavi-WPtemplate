@@ -138,14 +138,14 @@ class Universal_Before_After_Widget extends Universal_Widget_Base {
             <!-- After Image (Background) -->
             <img src="<?php echo $after_url; ?>" alt="<?php echo \esc_attr($after_lbl); ?>" loading="lazy" decoding="async" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; pointer-events:none;">
             <span style="position:absolute; bottom:16px; left:16px; background:rgba(0,0,0,0.65); color:#fff; font-size:12px; font-weight:700; padding:4px 12px; border-radius:6px; backdrop-filter:blur(4px); pointer-events:none; z-index:2;">
-                <?php echo \\esc_html($after_lbl); ?>
+                <?php echo \esc_html($after_lbl); ?>
             </span>
 
             <!-- Before Image (Clipped Overlay) -->
             <div class="uas-ba-before" style="position:absolute; top:0; left:0; width:<?php echo $pos; ?>%; height:100%; overflow:hidden; z-index:3;">
                 <img src="<?php echo $before_url; ?>" alt="<?php echo \esc_attr($before_lbl); ?>" loading="lazy" decoding="async" style="position:absolute; top:0; left:0; width:800px; max-width:none; height:100%; object-fit:cover; pointer-events:none;">
                 <span style="position:absolute; bottom:16px; right:16px; background:rgba(0,0,0,0.65); color:#fff; font-size:12px; font-weight:700; padding:4px 12px; border-radius:6px; backdrop-filter:blur(4px); pointer-events:none;">
-                    <?php echo \\esc_html($before_lbl); ?>
+                    <?php echo \esc_html($before_lbl); ?>
                 </span>
             </div>
 
