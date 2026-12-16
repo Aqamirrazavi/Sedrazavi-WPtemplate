@@ -764,6 +764,7 @@ class SedRazavi_Legal_Intake_Appointments {
         // Legacy option snapshots remain during migration reconciliation; erase
         // matching PII there as well so a backup copy cannot defeat a privacy request.
         $legacy_removed = 0;
+        $legacy_update_failed = false;
         foreach ([
             'sedrazavi_legal_intake_records',
             'sedrazavi_legal_appointments_records',
@@ -781,9 +782,18 @@ class SedRazavi_Legal_Intake_Appointments {
                 }
                 $filtered_rows[] = $legacy_row;
             }
-            if (count($filtered_rows) !== count($legacy_rows)) {
-                update_option($legacy_option, array_values($filtered_rows), false);
+            if (count($filtered_rows) !== count($legacy_rows)
+                && !update_option($legacy_option, array_values($filtered_rows), false)) {
+                $legacy_update_failed = true;
             }
+        }
+        if ($legacy_update_failed) {
+            return [
+                'items_removed' => (int) $removed_intakes + (int) $removed_appointments,
+                'items_retained' => true,
+                'messages' => [__('داده‌های اصلی حذف شدند اما پاک‌سازی نسخه مهاجرتی کامل نشد؛ اجرای درخواست باید دوباره بررسی شود.', 'sedrazavi-companion')],
+                'done' => false,
+            ];
         }
         return [
             'items_removed' => (int) $removed_intakes + (int) $removed_appointments + $legacy_removed,
