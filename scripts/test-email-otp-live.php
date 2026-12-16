@@ -7,7 +7,7 @@ if (!defined('ABSPATH') || !class_exists('SedRazavi_REST_API')) {
     fwrite(STDERR, "Email OTP E2E: WordPress/theme REST API is not loaded.\n");
     exit(1);
 }
-
+// Keep headers available for the authenticated session issued by the OTP verifier.\nob_start();\n
 require_once ABSPATH . 'wp-admin/includes/user.php';
 
 function sr_otp_assert($condition, $message) {
@@ -96,4 +96,5 @@ wp_delete_user($subscriber_id);
 wp_delete_user($admin_id);
 wp_logout();
 
+ob_end_flush();
 echo "Email OTP live integration checks completed.\n";
