@@ -45,6 +45,7 @@ jobs:
             sedrazavi-companion/includes/class-sms-gateway-adapter.php
             sedrazavi-addons/includes/otp-auth-integration.php
             elementor-addon-suite/includes/widgets/class-widget-news-ticker.php
+            elementor-addon-suite/includes/widgets/class-widget-before-after.php
             elementor-addon-suite/includes/widgets/class-widget-client-portal.php
           )
           for file in "${files[@]}"; do
