@@ -214,12 +214,24 @@ class SedRazavi_Legal_Intake_Appointments {
         );
         if ($wpdb->query($sql) === false) {
             error_log('[SedRazavi] Atomic legal rate limiter unavailable: ' . $wpdb->last_error);
-            return false;
+            return new WP_Error(
+                'rate_limit_unavailable',
+                esc_html__('سرویس کنترل تعداد درخواست‌ها موقتاً در دسترس نیست؛ لطفاً بعداً تلاش کنید.', 'sedrazavi-companion'),
+                ['status' => 503]
+            );
         }
-        $hits = (int) $wpdb->get_var($wpdb->prepare(
+        $hits_raw = $wpdb->get_var($wpdb->prepare(
             "SELECT hits FROM {$table} WHERE bucket_key = %s LIMIT 1",
             $bucket
         ));
+        if ($hits_raw === null) {
+            return new WP_Error(
+                'rate_limit_unavailable',
+                esc_html__('امکان بررسی محدودیت درخواست‌ها وجود ندارد.', 'sedrazavi-companion'),
+                ['status' => 503]
+            );
+        }
+        $hits = (int) $hits_raw;
         return $hits > 0 && $hits <= absint($limit);
     }
 
@@ -340,7 +352,11 @@ class SedRazavi_Legal_Intake_Appointments {
         }
 
         // 2. Atomic rate limiting (database-backed, safe under concurrent requests).
-        if (!$this->consume_rate_limit('intake_submit', 5, 10 * MINUTE_IN_SECONDS)) {
+        $rate_result = $this->consume_rate_limit('intake_submit', 5, 10 * MINUTE_IN_SECONDS);
+        if (is_wp_error($rate_result)) {
+            return $rate_result;
+        }
+        if (!$rate_result) {
             return new WP_Error('rate_limited', 'تعداد تلاش‌های شما بیش از حد مجاز است. لطفاً ۱۰ دقیقه بعد مجدداً تلاش نمایید.', ['status' => 429]);
         }
 
@@ -540,7 +556,11 @@ class SedRazavi_Legal_Intake_Appointments {
             return new WP_Error('spam_detected', 'درخواست نامعتبر تشخیص داده شد.', ['status' => 403]);
         }
 
-        if (!$this->consume_rate_limit('appointment_book', 5, 10 * MINUTE_IN_SECONDS)) {
+        $rate_result = $this->consume_rate_limit('appointment_book', 5, 10 * MINUTE_IN_SECONDS);
+        if (is_wp_error($rate_result)) {
+            return $rate_result;
+        }
+        if (!$rate_result) {
             return new WP_Error('rate_limited', 'تعداد درخواست‌های رزرو نوبت بیش از حد مجاز است. لطفاً ۱۰ دقیقه بعد مجدداً تلاش نمایید.', ['status' => 429]);
         }
 
