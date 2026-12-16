@@ -637,28 +637,52 @@ class SedRazavi_Legal_Intake_Appointments {
     }
 
     public function export_user_personal_data($email_address, $page = 1) {
+        global $wpdb;
         $export_items = [];
-        $records = get_option('sedrazavi_legal_intake_records', []);
-
-        foreach ($records as $rec) {
-            if (isset($rec['phone']) && strpos($email_address, $rec['phone']) !== false) {
-                $export_items[] = [
-                    'group_id'    => 'sedrazavi_intake',
-                    'group_label' => __('مشاوره‌های حقوقی ثبت‌شده', 'sedrazavi-companion'),
-                    'item_id'     => $rec['reference_code'],
-                    'data'        => [
-                        ['name' => __('کد رهگیری', 'sedrazavi-companion'), 'value' => $rec['reference_code']],
-                        ['name' => __('موضوع', 'sedrazavi-companion'), 'value' => $rec['topic']],
-                        ['name' => __('تاریخ ثبت', 'sedrazavi-companion'), 'value' => $rec['created_at']],
-                    ],
-                ];
-            }
+        $user = get_user_by('email', $email_address);
+        $phone = $user ? $this->normalize_iranian_phone((string) get_user_meta($user->ID, '_sedrazavi_phone', true)) : '';
+        if ($phone === '') {
+            return ['data' => [], 'done' => true];
         }
-
-        return [
-            'data' => $export_items,
-            'done' => true,
-        ];
+        $intake_table = $this->get_intake_table();
+        $intakes = $wpdb->get_results($wpdb->prepare(
+            "SELECT reference_code, phone, topic, status, created_at FROM {$intake_table} WHERE phone = %s ORDER BY created_at DESC",
+            $phone
+        ), ARRAY_A);
+        foreach ((array) $intakes as $rec) {
+            $export_items[] = [
+                'group_id' => 'sedrazavi_intake',
+                'group_label' => __('درخواست‌های مشاوره حقوقی', 'sedrazavi-companion'),
+                'item_id' => $rec['reference_code'],
+                'data' => [
+                    ['name' => __('کد رهگیری', 'sedrazavi-companion'), 'value' => $rec['reference_code']],
+                    ['name' => __('شماره تماس', 'sedrazavi-companion'), 'value' => $rec['phone']],
+                    ['name' => __('موضوع', 'sedrazavi-companion'), 'value' => $rec['topic']],
+                    ['name' => __('وضعیت', 'sedrazavi-companion'), 'value' => $rec['status']],
+                    ['name' => __('تاریخ ثبت', 'sedrazavi-companion'), 'value' => $rec['created_at']],
+                ],
+            ];
+        }
+        $appointment_table = $this->get_appointment_table();
+        $appointments = $wpdb->get_results($wpdb->prepare(
+            "SELECT booking_id, slot_id, phone, meeting_type, status, created_at FROM {$appointment_table} WHERE phone = %s ORDER BY created_at DESC",
+            $phone
+        ), ARRAY_A);
+        foreach ((array) $appointments as $appointment) {
+            $export_items[] = [
+                'group_id' => 'sedrazavi_appointments',
+                'group_label' => __('نوبت‌های مشاوره حقوقی', 'sedrazavi-companion'),
+                'item_id' => $appointment['booking_id'],
+                'data' => [
+                    ['name' => __('کد نوبت', 'sedrazavi-companion'), 'value' => $appointment['booking_id']],
+                    ['name' => __('زمان رزرو', 'sedrazavi-companion'), 'value' => $appointment['slot_id']],
+                    ['name' => __('نوع جلسه', 'sedrazavi-companion'), 'value' => $appointment['meeting_type']],
+                    ['name' => __('وضعیت', 'sedrazavi-companion'), 'value' => $appointment['status']],
+                    ['name' => __('تاریخ ثبت', 'sedrazavi-companion'), 'value' => $appointment['created_at']],
+                ],
+            ];
+        }
+        return ['data' => $export_items, 'done' => true];
     }
 
     /**
@@ -673,25 +697,29 @@ class SedRazavi_Legal_Intake_Appointments {
     }
 
     public function erase_user_personal_data($email_address, $page = 1) {
-        $records = get_option('sedrazavi_legal_intake_records', []);
-        $items_removed = 0;
-
-        foreach ($records as $key => $rec) {
-            if (isset($rec['phone']) && strpos($email_address, $rec['phone']) !== false) {
-                unset($records[$key]);
-                $items_removed++;
-            }
+        global $wpdb;
+        $user = get_user_by('email', $email_address);
+        $phone = $user ? $this->normalize_iranian_phone((string) get_user_meta($user->ID, '_sedrazavi_phone', true)) : '';
+        if ($phone === '') {
+            return ['items_removed' => 0, 'items_retained' => false, 'messages' => [], 'done' => true];
         }
-
-        if ($items_removed > 0) {
-            update_option('sedrazavi_legal_intake_records', array_values($records));
+        $intake_table = $this->get_intake_table();
+        $appointment_table = $this->get_appointment_table();
+        $removed_intakes = $wpdb->delete($intake_table, ['phone' => $phone], ['%s']);
+        $removed_appointments = $wpdb->delete($appointment_table, ['phone' => $phone], ['%s']);
+        if ($removed_intakes === false || $removed_appointments === false) {
+            return [
+                'items_removed' => 0,
+                'items_retained' => true,
+                'messages' => [__('پاک‌سازی کامل داده‌ها انجام نشد؛ لطفاً اجرای درخواست را پس از بررسی خطای پایگاه داده تکرار کنید.', 'sedrazavi-companion')],
+                'done' => false,
+            ];
         }
-
         return [
-            'items_removed'  => $items_removed,
+            'items_removed' => (int) $removed_intakes + (int) $removed_appointments,
             'items_retained' => false,
-            'messages'       => [__('داده‌های مشاوره حقوقی کاربر با موفقیت حذف گردید.', 'sedrazavi-companion')],
-            'done'           => true,
+            'messages' => [__('داده‌های مشاوره و نوبت‌های مرتبط با حساب کاربر حذف گردید.', 'sedrazavi-companion')],
+            'done' => true,
         ];
     }
 
@@ -705,22 +733,21 @@ class SedRazavi_Legal_Intake_Appointments {
     }
 
     public function execute_retention_purge() {
-        $records = get_option('sedrazavi_legal_intake_records', []);
-        $now = gmdate('Y-m-d H:i:s');
-        $filtered = [];
-        $purged_count = 0;
-
-        foreach ($records as $rec) {
-            if (!empty($rec['retention_expires']) && $rec['retention_expires'] < $now) {
-                $purged_count++;
-                continue; // Purge expired
-            }
-            $filtered[] = $rec;
+        global $wpdb;
+        $intake_table = $this->get_intake_table();
+        $now = current_time('mysql', true);
+        $purged_count = $wpdb->query($wpdb->prepare(
+            "DELETE FROM {$intake_table} WHERE retention_expires < %s",
+            $now
+        ));
+        $rate_table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
+        $wpdb->query($wpdb->prepare("DELETE FROM {$rate_table} WHERE expires_at < %d", time()));
+        if ($purged_count === false) {
+            error_log('[SedRazavi] Legal intake retention purge failed: ' . $wpdb->last_error);
+            return;
         }
-
         if ($purged_count > 0) {
-            update_option('sedrazavi_legal_intake_records', $filtered);
-            $this->log_audit_event('intake_retention_purge', ['purged_count' => $purged_count]);
+            $this->log_audit_event('intake_retention_purge', ['purged_count' => (int) $purged_count]);
         }
     }
 
