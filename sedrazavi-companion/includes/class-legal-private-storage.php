@@ -95,7 +95,7 @@ class SedRazavi_Legal_Private_Storage {
         }
         $parent = realpath(dirname($configured));
         $web_root = realpath(ABSPATH);
-        if (!$parent || !$web_root || !is_dir($parent) || !is_writable($parent)) {
+        if (!$parent || !$web_root || !is_dir($parent) || !is_readable($parent)) {
             return new WP_Error('vault_parent_unavailable', 'Private vault parent directory is unavailable.', array('status' => 503));
         }
         $configured_name = basename(rtrim($configured, DIRECTORY_SEPARATOR));
@@ -106,7 +106,7 @@ class SedRazavi_Legal_Private_Storage {
         if ($candidate === $parent || $candidate === DIRECTORY_SEPARATOR) {
             return new WP_Error('vault_path_invalid', 'Private vault path cannot be a filesystem root or parent directory.', array('status' => 503));
         }
-        if (!is_dir($candidate) && !wp_mkdir_p($candidate)) {
+        if (!is_dir($candidate) && (!is_writable($parent) || !wp_mkdir_p($candidate))) {
             return new WP_Error('vault_directory_unavailable', 'Private vault directory could not be created.', array('status' => 503));
         }
         $root = realpath($candidate);
@@ -214,6 +214,18 @@ class SedRazavi_Legal_Private_Storage {
         );
         $rows = $wpdb->get_results($sql, ARRAY_A);
         return is_array($rows) ? $rows : array();
+    }
+
+    public function revoke_document($document_id, $matter_id) {
+        global $wpdb;
+        $updated = $wpdb->update(
+            $this->documents_table(),
+            array('revoked_at' => current_time('mysql', true)),
+            array('document_id' => sanitize_text_field($document_id), 'matter_id' => sanitize_text_field($matter_id), 'revoked_at' => null),
+            array('%s'),
+            array('%s', '%s', '%s')
+        );
+        return $updated === 1;
     }
 
     public function issue_download_token($document_id, $matter_id, $user_id) {
