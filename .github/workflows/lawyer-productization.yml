@@ -49,6 +49,7 @@ jobs:
             elementor-addon-suite/includes/widgets/class-widget-before-after.php
             elementor-addon-suite/includes/widgets/class-widget-client-portal.php
             elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php
+            elementor-addon-suite/includes/widgets/class-widget-floating-cta.php
           )
           for file in "${files[@]}"; do
             test -f "$file"
