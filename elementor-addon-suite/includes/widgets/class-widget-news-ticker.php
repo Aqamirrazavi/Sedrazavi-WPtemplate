@@ -85,7 +85,7 @@ class Universal_News_Ticker_Widget extends Universal_Widget_Base {
             <div style="display: flex; gap: 20px; overflow-x: auto; white-space: nowrap; font-size: 13px; color: #e2e8f0;">
                 <?php if (!empty($recent)): ?>
                     <?php foreach ($recent as $p): ?>
-                        <a href="<?php echo \esc_url(get_permalink($p->ID)); ?>" style="color: #f8fafc; text-decoration: none;">• <?php echo \esc_html(get_the_title($p->ID)); ?></a>
+                        <a href="<?php echo \esc_url(\get_permalink($p->ID)); ?>" style="color: #f8fafc; text-decoration: none;">• <?php echo \esc_html(\get_the_title($p->ID)); ?></a>
                     <?php endforeach; ?>
                 <?php else: ?>
                     <span>• آماده انتشار آخرین اخبار و اطلاعیه‌های تحریریه</span>
