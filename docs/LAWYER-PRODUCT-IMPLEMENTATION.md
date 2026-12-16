@@ -68,3 +68,9 @@ Branch: `feature/lawyer-productization`
 - Digits now preserves existing client roles, rejects accounts carrying any non-client role, and grants a dedicated client role only to subscriber/customer/client-only identities.
 - Added a disposable WordPress runtime regression check for both sides of the boundary: administrator remains staff-only, while a subscriber can receive the dedicated client role.
 - This change narrows role assignment; it does not certify the entire OTP/SMS subsystem. Phone/IP throttling, atomic challenge-attempt updates, provider delivery confirmation, generic anti-enumeration responses and concurrent replay tests remain required before production.
+
+## Phase 8 — explicit case ownership and Elementor namespace safety
+- Removed WordPress post authorship as a standalone authorization grant for confidential legal cases. Access now requires privileged legal staff or an explicit client binding / assigned-lawyer relationship; this avoids treating a content author as a legal case participant.
+- Added live regression coverage proving author-only access is denied while explicit assigned-lawyer and client bindings are accepted.
+- Qualified WordPress global translation, escaping and URL helpers explicitly in the namespaced Before/After Elementor widget to avoid namespace-resolution failures in isolated runtime checks.
+- Added the modified widget to PHP syntax validation. Full runtime acceptance remains pending; the test must be rerun against this commit before the release gate can be marked green.
