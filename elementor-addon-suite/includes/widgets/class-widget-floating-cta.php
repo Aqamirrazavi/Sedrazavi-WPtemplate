@@ -250,13 +250,13 @@ class Universal_Floating_CTA_Widget extends Universal_Widget_Base {
                 <div class="uas-floating-cta-actions">
                     <?php if ($settings['show_phone_btn'] === 'yes' && !empty($phone_raw)) : ?>
                         <a href="tel:<?php echo \esc_attr($phone_raw); ?>" class="uas-floating-btn uas-btn-call" title="<?php \esc_attr_e('تماس تلفنی مستقیم', 'universal-elementor-suite'); ?>">
-                            📞 <span class="uas-hide-sm"><?php \esc_html_e('تماس', 'universal-elementor-suite'); ?></span>
+                            📞 <span class="uas-hide-sm"><?php echo \esc_html__('تماس', 'universal-elementor-suite'); ?></span>
                         </a>
                     <?php endif; ?>
 
                     <?php if ($settings['show_whatsapp_btn'] === 'yes' && !empty($wa_raw)) : ?>
                         <a href="https://wa.me/<?php echo \esc_attr($wa_raw); ?>" target="_blank" rel="noopener noreferrer" class="uas-floating-btn uas-btn-whatsapp" title="<?php \esc_attr_e('پشتیبانی واتساپ', 'universal-elementor-suite'); ?>">
-                            💬 <span class="uas-hide-sm"><?php \esc_html_e('واتساپ', 'universal-elementor-suite'); ?></span>
+                            💬 <span class="uas-hide-sm"><?php echo \esc_html__('واتساپ', 'universal-elementor-suite'); ?></span>
                         </a>
                     <?php endif; ?>
 
