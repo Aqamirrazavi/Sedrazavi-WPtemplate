@@ -137,7 +137,10 @@ function sedrazavi_api_handle_quick_callback($request) {
  * اندپوینت ارسال امن کد OTP پیامکی (بدون افشای کد در پاسخ و با رمزنگاری SHA-256)
  */
 function sedrazavi_api_handle_otp_send($request) {
-    if (function_exists('sedrazavi_addons_rate_limit_check') && !sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)) {
+    if (!function_exists('sedrazavi_addons_rate_limit_check')) {
+        return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت ارسال کد در دسترس نیست.', array('status' => 503));
+    }
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)) {
         return new WP_Error('rate_limited', 'سقف ارسال کد تایید تکمیل شده است. لطفاً ۱۰ دقیقه صبر کنید.', array('status' => 429));
     }
 
@@ -189,7 +192,10 @@ function sedrazavi_api_handle_otp_verify($request) {
     if (!preg_match('/^[a-f0-9]{32}$/', $otp_token) || !preg_match('/^[0-9]{6}$/', $code)) {
         return new WP_Error('invalid_otp_request', 'توکن یا کد تایید نامعتبر است.', array('status' => 400));
     }
-    if (function_exists('sedrazavi_addons_rate_limit_check') && !sedrazavi_addons_rate_limit_check('addons_otp_verify', 12, 600)) {
+    if (!function_exists('sedrazavi_addons_rate_limit_check')) {
+        return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت تلاش‌های تایید در دسترس نیست.', array('status' => 503));
+    }
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_verify', 12, 600)) {
         return new WP_Error('rate_limited', 'تعداد تلاش‌های تایید بیش از حد مجاز است.', array('status' => 429));
     }
 
