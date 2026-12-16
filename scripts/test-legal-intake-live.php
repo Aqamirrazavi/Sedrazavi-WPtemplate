@@ -14,6 +14,51 @@ function sr_legal_e2e_assert($condition, $message) {
     echo "PASS: " . $message . "\n";
 }
 global $wpdb;
+// Case access must come from an explicit client binding or lawyer assignment,
+// never merely from WordPress post authorship.
+$case_author_login = 'sr_case_author_' . strtolower(wp_generate_password(8, false, false));
+$case_author_id = wp_insert_user(array(
+    'user_login' => $case_author_login,
+    'user_pass' => wp_generate_password(32, true, true),
+    'user_email' => $case_author_login . '@example.test',
+    'role' => 'subscriber',
+));
+$case_lawyer_login = 'sr_case_lawyer_' . strtolower(wp_generate_password(8, false, false));
+$case_lawyer_id = wp_insert_user(array(
+    'user_login' => $case_lawyer_login,
+    'user_pass' => wp_generate_password(32, true, true),
+    'user_email' => $case_lawyer_login . '@example.test',
+    'role' => 'subscriber',
+));
+$case_client_login = 'sr_case_client_' . strtolower(wp_generate_password(8, false, false));
+$case_client_id = wp_insert_user(array(
+    'user_login' => $case_client_login,
+    'user_pass' => wp_generate_password(32, true, true),
+    'user_email' => $case_client_login . '@example.test',
+    'role' => 'subscriber',
+));
+sr_legal_e2e_assert(!is_wp_error($case_author_id) && !is_wp_error($case_lawyer_id) && !is_wp_error($case_client_id),
+    'case authorization test identities are provisioned');
+$case_id = wp_insert_post(array(
+    'post_type' => SedRazavi_Case_Data_Service::CANONICAL_CPT,
+    'post_status' => 'private',
+    'post_title' => 'Confidential E2E case',
+    'post_author' => (int) $case_author_id,
+));
+sr_legal_e2e_assert(!is_wp_error($case_id) && $case_id > 0, 'confidential test case is created');
+sr_legal_e2e_assert(!SedRazavi_Case_Data_Service::can_user_access_case($case_id, (int) $case_author_id),
+    'ordinary post authorship alone does not grant confidential case access');
+update_post_meta($case_id, '_sedrazavi_assigned_lawyer_id', (int) $case_lawyer_id);
+sr_legal_e2e_assert(SedRazavi_Case_Data_Service::can_user_access_case($case_id, (int) $case_lawyer_id),
+    'explicit assigned lawyer can access the confidential case');
+update_post_meta($case_id, '_sedrazavi_client_user_id', (int) $case_client_id);
+sr_legal_e2e_assert(SedRazavi_Case_Data_Service::can_user_access_case($case_id, (int) $case_client_id),
+    'explicit client binding grants access to the confidential case');
+wp_delete_post((int) $case_id, true);
+wp_delete_user((int) $case_author_id);
+wp_delete_user((int) $case_lawyer_id);
+wp_delete_user((int) $case_client_id);
+
 $engine = SedRazavi_Legal_Intake_Appointments::get_instance();
 $engine->maybe_install_schema();
 $intake_table = $wpdb->prefix . 'sedrazavi_legal_intake';
