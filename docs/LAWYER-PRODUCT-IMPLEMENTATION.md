@@ -62,3 +62,9 @@ Branch: `feature/lawyer-productization`
 - Added native `sedrazavi_case_portal` widget with an editable heading; case data still flows through the canonical per-object authorization service.
 - Added PHP lint coverage and a WordPress runtime assertion for both widget registrations.
 - Elementor remains optional: the secured shortcodes continue to work in Gutenberg, the classic editor and Elementor's Shortcode widget when Elementor is absent or disabled.
+
+## Phase 7 — Digits role-escalation boundary
+- Removed the blanket rule that added the legal-client role to every non-administrator who authenticated through Digits. That behavior could grant client capabilities to lawyers, editors and other staff identities.
+- Digits now preserves existing client roles, rejects accounts carrying any non-client role, and grants a dedicated client role only to subscriber/customer/client-only identities.
+- Added a disposable WordPress runtime regression check for both sides of the boundary: administrator remains staff-only, while a subscriber can receive the dedicated client role.
+- This change narrows role assignment; it does not certify the entire OTP/SMS subsystem. Phone/IP throttling, atomic challenge-attempt updates, provider delivery confirmation, generic anti-enumeration responses and concurrent replay tests remain required before production.
