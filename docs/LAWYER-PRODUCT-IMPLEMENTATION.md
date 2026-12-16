@@ -82,3 +82,9 @@ Branch: `feature/lawyer-productization`
 - Added staff-controlled appointment rescheduling. Cancelled appointments can be reactivated at a valid future slot; the unique active-slot database constraint remains the concurrency guard.
 - Added disposable runtime regression coverage for rate-limit thresholds, missing SMS credentials, mocked 2xx provider acceptance, appointment cancellation/rescheduling and duplicate active-slot rejection.
 - This increment does not constitute SMS provider certification: live credentials, real provider account configuration, delivery receipts, resend UX, phone ownership review and concurrent stress tests remain staging acceptance items.
+## Phase 10 — Elementor runtime namespace hardening
+- Audited the legal-facing Elementor widgets loaded by the runtime verifier: news ticker, client portal, SpotPlayer course and Before/After.
+- Qualified WordPress global escaping, URL, current-user, shortcode, permalink and title helpers so PHP namespace resolution cannot accidentally look for them inside the Elementor widget namespace.
+- Added the SpotPlayer course widget to the PHP integrity workflow; the other legal-facing widgets were already included.
+- The previous runtime failures identified namespace-resolution fatals in the SpotPlayer and Before/After widgets. Their call sites are now corrected, but the runtime gate must be rerun on the current head before this fix can be accepted.
+- The private document vault remains intentionally unavailable (HTTP 501). No claim of a working private file backend or production readiness is made.
