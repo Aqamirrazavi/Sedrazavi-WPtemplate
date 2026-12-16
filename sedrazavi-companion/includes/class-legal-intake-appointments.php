@@ -47,6 +47,9 @@ class SedRazavi_Legal_Intake_Appointments {
         $rate_table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
         $version = '1.1.0';
         if (get_option('sedrazavi_appointments_schema_version') === $version
+            && get_option('sedrazavi_intake_legacy_imported')
+            && get_option('sedrazavi_appointments_legacy_imported')
+            && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) === $table
             && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $intake_table)) === $intake_table
             && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rate_table)) === $rate_table) {
             return;
@@ -107,17 +110,17 @@ class SedRazavi_Legal_Intake_Appointments {
                 return;
             }
         }
-        update_option('sedrazavi_appointments_schema_version', $version, false);
-
-        // Preserve the legacy option as a backup; import each record once by unique reference.
+        // Preserve the legacy option as a migration backup until staging reconciliation.
+        // A migration flag is written only after every non-duplicate insert succeeds.
         if (!get_option('sedrazavi_intake_legacy_imported')) {
             $legacy_intake = get_option('sedrazavi_legal_intake_records', []);
+            $intake_migration_ok = true;
             if (is_array($legacy_intake)) {
                 foreach ($legacy_intake as $row) {
                     if (!is_array($row) || empty($row['reference_code']) || empty($row['phone'])) {
                         continue;
                     }
-                    $wpdb->insert($intake_table, [
+                    $inserted = $wpdb->insert($intake_table, [
                         'reference_code' => sanitize_text_field($row['reference_code']),
                         'client_name' => sanitize_text_field($row['client_name'] ?? ''),
                         'phone' => $this->normalize_iranian_phone($row['phone']),
@@ -130,21 +133,28 @@ class SedRazavi_Legal_Intake_Appointments {
                         'created_at' => sanitize_text_field($row['created_at'] ?? current_time('mysql', true)),
                         'updated_at' => current_time('mysql', true),
                     ]);
+                    if ($inserted === false && stripos((string) $wpdb->last_error, 'duplicate') === false) {
+                        $intake_migration_ok = false;
+                        error_log('[SedRazavi] Intake legacy migration row failed: ' . $wpdb->last_error);
+                    }
                 }
             }
-            update_option('sedrazavi_intake_legacy_imported', 1, false);
+            if ($intake_migration_ok) {
+                update_option('sedrazavi_intake_legacy_imported', 1, false);
+            }
         }
 
         // One-time, idempotent import of legacy option records. A slot conflict
         // is preserved in the old option for manual reconciliation, never duplicated.
         if (!get_option('sedrazavi_appointments_legacy_imported')) {
             $legacy = get_option('sedrazavi_legal_appointments_records', []);
+            $appointment_migration_ok = true;
             if (is_array($legacy)) {
                 foreach ($legacy as $row) {
                     if (!is_array($row) || empty($row['booking_id']) || empty($row['slot_id'])) {
                         continue;
                     }
-                    $wpdb->insert($table, [
+                    $inserted = $wpdb->insert($table, [
                         'booking_id' => sanitize_text_field($row['booking_id']),
                         'slot_id' => sanitize_text_field($row['slot_id']),
                         'slot_active' => in_array(($row['status'] ?? 'scheduled'), ['cancelled', 'completed', 'no_show'], true) ? null : sanitize_text_field($row['slot_id']),
@@ -156,9 +166,19 @@ class SedRazavi_Legal_Intake_Appointments {
                         'created_at' => sanitize_text_field($row['created_at'] ?? current_time('mysql')),
                         'updated_at' => current_time('mysql'),
                     ]);
+                    if ($inserted === false && stripos((string) $wpdb->last_error, 'duplicate') === false) {
+                        $appointment_migration_ok = false;
+                        error_log('[SedRazavi] Appointment legacy migration row failed: ' . $wpdb->last_error);
+                    }
                 }
             }
-            update_option('sedrazavi_appointments_legacy_imported', 1, false);
+            if ($appointment_migration_ok) {
+                update_option('sedrazavi_appointments_legacy_imported', 1, false);
+            }
+        }
+
+        if (get_option('sedrazavi_intake_legacy_imported') && get_option('sedrazavi_appointments_legacy_imported')) {
+            update_option('sedrazavi_appointments_schema_version', $version, false);
         }
     }
 
