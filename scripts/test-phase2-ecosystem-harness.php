@@ -241,6 +241,7 @@ namespace {
     if (!function_exists('esc_html')) { function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
     if (!function_exists('esc_attr')) { function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
     if (!function_exists('esc_url')) { function esc_url($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
+    if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
     if (!function_exists('esc_html__')) { function esc_html__($s, $d = '') { return (string) $s; } }
     if (!function_exists('__')) { function __($s, $d = '') { return (string) $s; } }
     if (!function_exists('esc_attr_e')) { function esc_attr_e($s, $d = '') { echo esc_attr($s); } }
