@@ -100,23 +100,21 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
                             <?php echo esc_html($user->display_name); ?> (آنلاین)
                         </span>
                     <?php else: ?>
-                        <a href="<?php echo esc_url(wp_login_url(get_permalink())); ?>" style="font-size: 12px; padding: 6px 14px; background: #3B82F6; color: #FFFFFF; text-decoration: none; border-radius: 6px;">ورود به حساب</a>
+                        <a href="<?php echo esc_url(function_exists('wp_login_url') ? wp_login_url(get_permalink()) : '/wp-login.php'); ?>" style="font-size: 12px; padding: 6px 14px; background: #3B82F6; color: #FFFFFF; text-decoration: none; border-radius: 6px;">ورود به حساب</a>
                     <?php endif; ?>
                 </div>
 
-                <?php if ($show_stats): ?>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                <?php if ($show_stats && $is_auth && class_exists('SedRazavi_Case_Data_Service')): ?>
+                    <?php
+                    $case_args = SedRazavi_Case_Data_Service::build_scoped_case_query_args(get_current_user_id());
+                    $case_args['posts_per_page'] = 100;
+                    $case_args['fields'] = 'ids';
+                    $visible_case_ids = get_posts($case_args);
+                    ?>
+                    <div class="sr-client-portal-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px;">
                         <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; text-align: center;">
-                            <span style="display: block; font-size: 20px; font-weight: 800; color: #00D1FF;">۱</span>
-                            <span style="font-size: 11px; color: #94A3B8;">سفارشات جاری</span>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; text-align: center;">
-                            <span style="display: block; font-size: 20px; font-weight: 800; color: #10B981;">۱۰۰٪</span>
-                            <span style="font-size: 11px; color: #94A3B8;">پیشرفت تاییدیه</span>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; text-align: center;">
-                            <span style="display: block; font-size: 20px; font-weight: 800; color: #F59E0B;">SR-9820</span>
-                            <span style="font-size: 11px; color: #94A3B8;">کد رهگیری</span>
+                            <span style="display: block; font-size: 20px; font-weight: 800; color: #D4AF37;"><?php echo esc_html((string) count($visible_case_ids)); ?></span>
+                            <span style="font-size: 11px; color: #CBD5E1;">پرونده‌های قابل مشاهده شما</span>
                         </div>
                     </div>
                 <?php endif; ?>
