@@ -43,8 +43,12 @@ class SedRazavi_Legal_Intake_Appointments {
     public function maybe_install_schema() {
         global $wpdb;
         $table = $wpdb->prefix . $this->table_appointments;
-        $version = '1.0.0';
-        if (get_option('sedrazavi_appointments_schema_version') === $version) {
+        $intake_table = $wpdb->prefix . $this->table_intake;
+        $rate_table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
+        $version = '1.1.0';
+        if (get_option('sedrazavi_appointments_schema_version') === $version
+            && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $intake_table)) === $intake_table
+            && $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rate_table)) === $rate_table) {
             return;
         }
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -67,12 +71,69 @@ class SedRazavi_Legal_Intake_Appointments {
             KEY phone_status (phone,status),
             KEY status_created (status,created_at)
         ) {$charset};";
+        $intake_sql = "CREATE TABLE {$intake_table} (
+            id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            reference_code varchar(48) NOT NULL,
+            client_name varchar(191) NOT NULL,
+            phone varchar(20) NOT NULL,
+            topic varchar(191) NOT NULL DEFAULT 'general',
+            urgency varchar(16) NOT NULL DEFAULT 'normal',
+            status varchar(32) NOT NULL DEFAULT 'new',
+            assigned_to varchar(191) NOT NULL DEFAULT '',
+            consent_recorded tinyint(1) NOT NULL DEFAULT 0,
+            retention_expires datetime NOT NULL,
+            created_at datetime NOT NULL,
+            updated_at datetime NOT NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY reference_code (reference_code),
+            KEY phone_created (phone,created_at),
+            KEY status_created (status,created_at),
+            KEY retention_expires (retention_expires)
+        ) {$charset};";
+        $rate_sql = "CREATE TABLE {$rate_table} (
+            bucket_key char(64) NOT NULL,
+            window_started bigint(20) unsigned NOT NULL,
+            hits int(10) unsigned NOT NULL DEFAULT 0,
+            expires_at bigint(20) unsigned NOT NULL,
+            PRIMARY KEY  (bucket_key),
+            KEY expires_at (expires_at)
+        ) {$charset};";
         dbDelta($sql);
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
-            error_log('[SedRazavi] Appointment table migration failed; booking endpoint remains unavailable.');
-            return;
+        dbDelta($intake_sql);
+        dbDelta($rate_sql);
+        foreach ([$table, $intake_table, $rate_table] as $required_table) {
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $required_table)) !== $required_table) {
+                error_log('[SedRazavi] Legal schema migration failed; public intake/booking remains unavailable.');
+                return;
+            }
         }
         update_option('sedrazavi_appointments_schema_version', $version, false);
+
+        // Preserve the legacy option as a backup; import each record once by unique reference.
+        if (!get_option('sedrazavi_intake_legacy_imported')) {
+            $legacy_intake = get_option('sedrazavi_legal_intake_records', []);
+            if (is_array($legacy_intake)) {
+                foreach ($legacy_intake as $row) {
+                    if (!is_array($row) || empty($row['reference_code']) || empty($row['phone'])) {
+                        continue;
+                    }
+                    $wpdb->insert($intake_table, [
+                        'reference_code' => sanitize_text_field($row['reference_code']),
+                        'client_name' => sanitize_text_field($row['client_name'] ?? ''),
+                        'phone' => $this->normalize_iranian_phone($row['phone']),
+                        'topic' => sanitize_text_field($row['topic'] ?? 'general'),
+                        'urgency' => in_array(($row['urgency'] ?? 'normal'), ['normal','high','critical'], true) ? $row['urgency'] : 'normal',
+                        'status' => sanitize_key($row['status'] ?? 'new'),
+                        'assigned_to' => sanitize_text_field($row['assigned_to'] ?? ''),
+                        'consent_recorded' => !empty($row['consent_recorded']) ? 1 : 0,
+                        'retention_expires' => sanitize_text_field($row['retention_expires'] ?? gmdate('Y-m-d H:i:s', strtotime('+180 days'))),
+                        'created_at' => sanitize_text_field($row['created_at'] ?? current_time('mysql', true)),
+                        'updated_at' => current_time('mysql', true),
+                    ]);
+                }
+            }
+            update_option('sedrazavi_intake_legacy_imported', 1, false);
+        }
 
         // One-time, idempotent import of legacy option records. A slot conflict
         // is preserved in the old option for manual reconciliation, never duplicated.
