@@ -55,6 +55,8 @@ jobs:
             test -f "$file"
             php -l "$file"
           done
+      - name: Verify E2E shell syntax
+        run: bash -n scripts/wp-e2e-verify.sh
       - name: Verify product entry points
         run: |
           test -f standalone-themes/sedrazavi-lawyer-theme/style.css
