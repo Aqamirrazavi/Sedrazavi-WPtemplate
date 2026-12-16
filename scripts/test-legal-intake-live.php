@@ -62,6 +62,40 @@ for ($i = 0; $i < 5; $i++) {
 }
 sr_legal_e2e_assert(is_wp_error($blocked) && $blocked->get_error_code() === 'rate_limited', 'public intake rate limit blocks excess writes');
 
+// Digits login must never elevate a staff identity into a client role.
+if (function_exists('sedrazavi_normalize_iran_phone')) {
+    $staff_login = 'sr_digits_staff_' . strtolower(wp_generate_password(8, false, false));
+    $staff_id = wp_insert_user(array(
+        'user_login' => $staff_login,
+        'user_pass' => wp_generate_password(32, true, true),
+        'user_email' => $staff_login . '@example.test',
+        'role' => 'administrator',
+    ));
+    sr_legal_e2e_assert(!is_wp_error($staff_id) && $staff_id > 0, 'Digits role test staff identity is provisioned');
+    do_action('digits_after_login', (int) $staff_id);
+    $staff_after = get_user_by('id', $staff_id);
+    sr_legal_e2e_assert($staff_after && in_array('administrator', (array) $staff_after->roles, true)
+        && !in_array('sedrazavi_client', (array) $staff_after->roles, true)
+        && !in_array('sr_client', (array) $staff_after->roles, true),
+        'Digits login does not grant client role to administrator');
+    wp_delete_user((int) $staff_id);
+
+    $client_login = 'sr_digits_client_' . strtolower(wp_generate_password(8, false, false));
+    $client_id = wp_insert_user(array(
+        'user_login' => $client_login,
+        'user_pass' => wp_generate_password(32, true, true),
+        'user_email' => $client_login . '@example.test',
+        'role' => 'subscriber',
+    ));
+    sr_legal_e2e_assert(!is_wp_error($client_id) && $client_id > 0, 'Digits role test client identity is provisioned');
+    do_action('digits_after_login', (int) $client_id);
+    $client_after = get_user_by('id', $client_id);
+    sr_legal_e2e_assert($client_after && (in_array('sr_client', (array) $client_after->roles, true)
+        || in_array('sedrazavi_client', (array) $client_after->roles, true)),
+        'Digits login grants only a dedicated client role to subscriber identity');
+    wp_delete_user((int) $client_id);
+}
+
 // WordPress privacy callbacks must find a phone-linked client and remove both
 // canonical table rows and legacy migration snapshots.
 $privacy_email = 'legal-e2e-' . wp_generate_password(8, false, false) . '@example.test';
