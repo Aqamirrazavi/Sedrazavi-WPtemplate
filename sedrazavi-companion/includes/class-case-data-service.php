@@ -234,14 +234,14 @@ class SedRazavi_Case_Data_Service {
         }
 
         $pid = (int) $post->ID;
-        $post_author = (int) $post->post_author;
+        // Post authorship is not a legal authorization boundary. Only explicit
+        // staff privilege, client ownership or lawyer assignment grants access.
         $assigned_lawyer_id = (int) get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true);
         $client_uid_primary = (int) get_post_meta($pid, '_sedrazavi_client_user_id', true);
         $client_uid_legacy  = (int) get_post_meta($pid, '_client_user_id', true);
         $client_portal_id   = (string) get_post_meta($pid, '_sedrazavi_client_portal_id', true);
 
         if (
-            $post_author === $uid ||
             $assigned_lawyer_id === $uid ||
             $client_uid_primary === $uid ||
             $client_uid_legacy === $uid ||
