@@ -55,14 +55,15 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
                 $settings = $this->get_settings_for_display();
                 $cards = [];
                 foreach (preg_split('/\r\n|\r|\n/', (string) ($settings['items'] ?? '')) as $line) {
-                    $line = trim($line);
+                    $line = sanitize_text_field(trim($line));
+                    $line = str_replace(['"', "'", '[', ']'], '', $line);
                     if ($line !== '') {
                         $cards[] = str_replace(',', '،', $line);
                     }
                 }
                 $shortcode = sprintf(
                     '[sedrazavi_legal_services title="%s" items="%s"]',
-                    esc_attr((string) ($settings['title'] ?? '')),
+                    esc_attr(str_replace(['"', "'", '[', ']'], '', sanitize_text_field((string) ($settings['title'] ?? '')))),
                     esc_attr(implode(',', $cards))
                 );
                 echo do_shortcode($shortcode); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -98,7 +99,8 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
             protected function render() {
                 if (shortcode_exists('sedrazavi_case_portal')) {
                     $settings = $this->get_settings_for_display();
-                    $shortcode = sprintf('[sedrazavi_case_portal title="%s"]', esc_attr((string) ($settings['title'] ?? '')));
+                    $portal_title = str_replace(['"', "'", '[', ']'], '', sanitize_text_field((string) ($settings['title'] ?? '')));
+                    $shortcode = sprintf('[sedrazavi_case_portal title="%s"]', esc_attr($portal_title));
                     echo do_shortcode($shortcode); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                     return;
                 }
