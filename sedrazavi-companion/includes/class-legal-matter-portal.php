@@ -481,12 +481,13 @@ class SedRazavi_Legal_Matter_Portal {
                     ?: ('user_' . $client_uid);
 
                 $timeline = get_post_meta($pid, '_sedrazavi_milestones', true);
-                $documents = get_post_meta($pid, '_sedrazavi_documents', true);
+                // Legacy attachment metadata may contain public uploads URLs. Do not
+                // expose those records in the client portal before they are migrated
+                // into the off-webroot vault.
+                $documents = class_exists('SedRazavi_Legal_Private_Storage')
+                    ? SedRazavi_Legal_Private_Storage::get_instance()->list_matter_documents((string) $matter_id)
+                    : [];
                 $deadlines = get_post_meta($pid, '_sedrazavi_deadlines', true);
-                if (class_exists('SedRazavi_Legal_Private_Storage')) {
-                    $private_documents = SedRazavi_Legal_Private_Storage::get_instance()->list_matter_documents((string) $matter_id);
-                    $documents = array_merge(is_array($documents) ? $documents : [], $private_documents);
-                }
 
                 $matters[$matter_id] = [
                     'matter_id'          => (string) $matter_id,
