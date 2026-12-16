@@ -133,6 +133,11 @@ $case_id = wp_insert_post(array(
     'post_author' => (int) $case_author_id,
 ));
 sr_legal_e2e_assert(!is_wp_error($case_id) && $case_id > 0, 'confidential test case is created');
+update_post_meta($case_id, '_sedrazavi_documents', [[
+    'id' => 'legacy-public-file',
+    'name' => 'legacy-confidential.pdf',
+    'url' => 'https://example.test/wp-content/uploads/legacy-confidential.pdf',
+]]);
 sr_legal_e2e_assert(!SedRazavi_Case_Data_Service::can_user_access_case($case_id, (int) $case_author_id),
     'ordinary post authorship alone does not grant confidential case access');
 update_post_meta($case_id, '_sedrazavi_assigned_lawyer_id', (int) $case_lawyer_id);
@@ -164,6 +169,9 @@ wp_set_current_user((int) $case_client_id);
 $client_matter_result = $matter_portal->rest_get_case_details($matter_request);
 sr_legal_e2e_assert($client_matter_result instanceof WP_REST_Response,
     'matter portal allows explicitly bound client');
+$client_matter_data = $client_matter_result->get_data();
+sr_legal_e2e_assert(empty($client_matter_data['matter']['documents']),
+    'matter portal does not expose legacy public-upload document URLs');
 wp_set_current_user((int) $previous_user_id);
 wp_delete_post((int) $case_id, true);
 wp_delete_user((int) $case_author_id);
