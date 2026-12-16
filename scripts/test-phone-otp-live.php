@@ -17,12 +17,14 @@ function sr_phone_otp_assert($condition, $message) {
 
 $phone = '0912' . (string) random_int(1000000, 9999999);
 $captured_code = '';
-$capture = function($to, $pattern, $params) use (&$captured_code) {
+$capture = function($previous, $to, $pattern, $params) use (&$captured_code) {
     if (isset($params['code'])) {
         $captured_code = (string) $params['code'];
     }
+    // Simulate a provider-confirmed delivery without making a real SMS request.
+    return true;
 };
-add_action('sedrazavi_send_sms', $capture, 1, 3);
+add_filter('sedrazavi_send_sms_result', $capture, 1, 4);
 
 $send_request = new WP_REST_Request('POST', '/sedrazavi/v1/otp/send');
 $send_request->set_param('phone', $phone);
@@ -74,5 +76,5 @@ sr_phone_otp_assert(get_current_user_id() === 0, 'blocked privileged OTP does no
 require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user((int) $admin_user_id);
 
-remove_action('sedrazavi_send_sms', $capture, 1);
+remove_filter('sedrazavi_send_sms_result', $capture, 1);
 echo "Phone OTP live integration checks completed.\n";
