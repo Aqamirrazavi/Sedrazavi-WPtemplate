@@ -784,11 +784,9 @@ class SedRazavi_Legal_Intake_Appointments {
     }
 
     private function log_audit_event($action, $data = []) {
-        if (class_exists('SedRazavi_Audit_Logger')) {
-            $logger = SedRazavi_Audit_Logger::get_instance();
-            if (method_exists($logger, 'log')) {
-                $logger->log($action, 'legal_intake', $data);
-            }
+        if (class_exists('SedRazavi_Audit_Logger') && is_callable(['SedRazavi_Audit_Logger', 'log'])) {
+            // Signature: log(action, object_type, object_id, details).
+            SedRazavi_Audit_Logger::log($action, 'legal_intake', '', is_array($data) ? $data : []);
         }
     }
 }
