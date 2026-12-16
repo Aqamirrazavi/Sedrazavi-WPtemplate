@@ -102,3 +102,8 @@ Branch: `feature/lawyer-productization`
 - Changed the internal matter loader to retrieve eligible confidential CPT IDs with a prepared SQL query, then load each post and apply the canonical per-object authorization check before returning any matter data. This avoids WordPress's current-user private-post query filtering from hiding legitimately assigned matters while preserving the object-level access boundary.
 - Added WordPress runtime regression checks against the actual matter portal endpoint: author-only access is denied, explicit assigned-lawyer access succeeds, and explicit client binding succeeds.
 - No public endpoint returns the unfiltered matter collection; every response path continues to apply the matter-level authorization check.
+## Phase 13 — E2E environment compatibility
+- The runtime suite successfully passed the offline Phase 1, Phase 6 and Phase 2 harnesses, including instantiation, controls and render smoke checks for all 31 Elementor widgets.
+- The subsequent live WordPress bootstrap exposed an environment mismatch: the test image was WordPress 6.7.2 while the current Elementor package requires WordPress 6.8 or newer. This was a test-stack compatibility failure, not an application PHP fatal.
+- Updated the isolated Docker test image to WordPress 6.8 (PHP 8.2), aligned with Elementor's published minimum, and moved the WP-CLI cache to a writable `/tmp` directory.
+- The runtime suite must complete again on this updated stack. This does not authorize upgrading any customer production WordPress site automatically.
