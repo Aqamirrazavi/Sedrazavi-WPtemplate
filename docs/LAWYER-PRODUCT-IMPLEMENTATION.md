@@ -54,3 +54,11 @@ Branch: `feature/lawyer-productization`
 - Corrected the package-installer harness to mock the full plugin activation API; its partial mock previously collided with WordPress's real `plugin.php` declarations.
 - Updated the WordPress runtime suite to activate and request the actual `sedrazavi-lawyer-theme` directory, instead of a retired theme folder name.
 - PHP syntax/package integrity checks have passed on recent runs. The latest runtime suite must pass after the harness corrections before this increment can be accepted.
+
+
+## Phase 6 — native Elementor authoring adapters
+- Added a dedicated Companion-owned Elementor category, `اجزای حقوقی SedRazavi`.
+- Added native `sedrazavi_legal_services` widget controls for section title and service cards, delegating the final output to the same escaped canonical services shortcode.
+- Added native `sedrazavi_case_portal` widget with an editable heading; case data still flows through the canonical per-object authorization service.
+- Added PHP lint coverage and a WordPress runtime assertion for both widget registrations.
+- Elementor remains optional: the secured shortcodes continue to work in Gutenberg, the classic editor and Elementor's Shortcode widget when Elementor is absent or disabled.
