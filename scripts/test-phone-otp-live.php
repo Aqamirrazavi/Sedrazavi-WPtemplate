@@ -6,7 +6,7 @@ if (!defined('ABSPATH') || !function_exists('sedrazavi_api_handle_otp_send') || 
     fwrite(STDERR, "Phone OTP E2E: phone authentication module is not loaded.\n");
     exit(1);
 }
-
+// Buffer assertions until after wp_set_auth_cookie() so the CLI test does not emit output before headers.\nob_start();\n
 function sr_phone_otp_assert($condition, $message) {
     if (!$condition) {
         fwrite(STDERR, "FAIL: " . $message . "\n");
@@ -77,4 +77,5 @@ require_once ABSPATH . 'wp-admin/includes/user.php';
 wp_delete_user((int) $admin_user_id);
 
 remove_filter('sedrazavi_send_sms_result', $capture, 1);
+ob_end_flush();
 echo "Phone OTP live integration checks completed.\n";
