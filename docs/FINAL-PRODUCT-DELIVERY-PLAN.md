@@ -67,8 +67,9 @@
 ## Release-blocking defects already observed
 
 - The Elementor news ticker widget depended on WordPress `absint()` in an isolated render harness; changed to bounded integer casting.
-- The client portal widget used a login URL helper unavailable in the isolated harness and displayed fabricated sample metrics. It now has a safe login fallback and derives the visible case count from the scoped case query instead of hard-coded demo values.
-- OTP verification previously only returned `verified: true`; it now consumes the challenge once, resolves/creates a phone-bound client account and issues a WordPress session plus REST nonce. This is an implementation increment, not yet security-certified; atomic challenge storage, phone cooldown and full adversarial tests remain release gates.
+- The client portal widget used a login URL helper unavailable in the isolated harness and displayed fabricated sample metrics. It now has a safe login fallback, preserves the Universal Addon Suite CSS namespace and derives the visible case count from the scoped case query instead of hard-coded demo values.
+- Appointment booking has moved from option-array storage and transient-only slot locks to a dedicated indexed table with a unique active-slot constraint, server-side slot allow-list validation, staff queue/status endpoints and a one-time legacy import. The database uniqueness constraint, rather than a transient, is the final concurrency guard.
+- OTP verification previously only returned `verified: true`; it now consumes the challenge once using a unique WordPress option marker, resolves/creates a phone-bound client account and issues a WordPress session plus REST nonce. This is an implementation increment, not yet security-certified; a dedicated challenge table with atomic attempts/expiry, per-phone cooldown and full adversarial tests remain release gates.
 - Matter document endpoints intentionally return HTTP 501 until private storage and actual streaming are available.
 
 ## Definition of done
