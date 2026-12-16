@@ -218,12 +218,20 @@ class SedRazavi_Legal_Private_Storage {
 
     public function revoke_document($document_id, $matter_id) {
         global $wpdb;
+        $document_id = sanitize_text_field($document_id);
+        $matter_id = sanitize_text_field($matter_id);
         $updated = $wpdb->query($wpdb->prepare(
             "UPDATE {$this->documents_table()} SET revoked_at = UTC_TIMESTAMP() WHERE document_id = %s AND matter_id = %s AND revoked_at IS NULL",
-            sanitize_text_field($document_id),
-            sanitize_text_field($matter_id)
+            $document_id,
+            $matter_id
         ));
-        return $updated === 1;
+        if ($updated === 1) {
+            // Outstanding tokens are removed immediately; streaming also rechecks
+            // the active document row after token consumption.
+            $wpdb->delete($this->tokens_table(), array('document_id' => $document_id), array('%s'));
+            return true;
+        }
+        return false;
     }
 
     public function issue_download_token($document_id, $matter_id, $user_id) {
