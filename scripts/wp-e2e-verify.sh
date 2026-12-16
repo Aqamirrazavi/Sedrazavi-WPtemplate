@@ -164,19 +164,21 @@ wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --
 
 # Confirm Companion's legal presentation adapters are available in Elementor.
 wp eval '
-  if (!class_exists("Elementor\\\\Plugin")) {
-    fwrite(STDERR, "FAIL: Elementor runtime is not available.\\n");
+  if (!class_exists("Elementor\\Plugin")) {
+    fwrite(STDERR, "FAIL: Elementor runtime is not available.\n");
     exit(1);
   }
-  $manager = \\Elementor\\Plugin::$instance->widgets_manager;
+  $manager = \Elementor\Plugin::$instance->widgets_manager;
   $registered = $manager->get_widget_types();
   foreach (["sedrazavi_legal_services", "sedrazavi_case_portal"] as $slug) {
     if (!isset($registered[$slug])) {
-      fwrite(STDERR, "FAIL: Missing native legal Elementor widget: " . $slug . "\\n");
+      fwrite(STDERR, "FAIL: Missing native legal Elementor widget: " . $slug . "\n");
       exit(1);
     }
   }
-  echo "  PASS: Native legal services and case portal widgets are registered in Elementor.\\n";
+  echo "  PASS: Native legal services and case portal widgets are registered in Elementor.\n";
+' --allow-root
+
 ' --allow-root
 
 for route in \
