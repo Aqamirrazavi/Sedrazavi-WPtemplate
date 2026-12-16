@@ -18,6 +18,9 @@ final class SedRazavi_Legal_Frontend_Components {
      * canonical per-object authorization service before any case information is shown.
      */
     public static function render_case_portal($atts = []) {
+        $atts = shortcode_atts([
+            'title' => __('پرونده‌های مرتبط با حساب شما', 'sedrazavi-companion'),
+        ], $atts, 'sedrazavi_case_portal');
         if (!is_user_logged_in()) {
             return '<div class="sr-notice">' . esc_html__('برای مشاهده پرونده‌ها ابتدا وارد حساب کاربری خود شوید.', 'sedrazavi-companion') . '</div>';
         }
@@ -62,7 +65,7 @@ final class SedRazavi_Legal_Frontend_Components {
         ob_start();
         ?>
         <section class="sr-case-portal" aria-labelledby="sr-case-portal-title">
-            <h2 id="sr-case-portal-title"><?php esc_html_e('پرونده‌های مرتبط با حساب شما', 'sedrazavi-companion'); ?></h2>
+            <h2 id="sr-case-portal-title"><?php echo esc_html($atts['title']); ?></h2>
             <?php if (!$items) : ?>
                 <p class="sr-notice"><?php esc_html_e('در حال حاضر پرونده قابل نمایشی برای این حساب وجود ندارد.', 'sedrazavi-companion'); ?></p>
             <?php else : ?>
