@@ -69,6 +69,8 @@ jobs:
         run: docker compose -f docker-compose.test.yml up -d db wordpress
       - name: Run WP-CLI integration verifier
         run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
+      - name: Run legal intake, triage and booking regression tests
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'cd /var/www/html && wp eval-file /scripts/test-legal-intake-live.php --allow-root'
       - name: Tear down test stack
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
