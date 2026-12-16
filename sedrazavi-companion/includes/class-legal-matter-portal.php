@@ -109,6 +109,9 @@ class SedRazavi_Legal_Matter_Portal {
 
         // Validate CSRF nonce for logged-in requests
         $nonce = $request->get_header('x-wp-nonce');
+        if (!$nonce) {
+            $nonce = $request->get_param('_wpnonce');
+        }
         if ($nonce && !wp_verify_nonce($nonce, 'wp_rest')) {
             return new WP_Error(
                 'rest_invalid_nonce',
