@@ -35,3 +35,12 @@ Branch: `feature/lawyer-productization`
 - Disabled download-token issuance and the secure-file endpoint with HTTP 501 until a real private-storage adapter and byte-streaming implementation are installed. The previous endpoint could report successful authorization without actually delivering a file; that behavior is no longer presented as a working download.
 - An empty document manifest is no longer treated as proof that an arbitrary document identifier belongs to a matter. A document must have an explicit binding (or a verified attachment-parent relationship).
 - This is a security containment measure, not delivery of a completed document vault. Production acceptance still requires private storage outside public uploads, MIME and path validation, reauthorization, expiry/revocation, one-time token consumption, streaming headers, audit events and cross-client tests.
+
+
+## Phase 4 — durable legal intake and abuse controls
+- Added a dedicated indexed `wp_sedrazavi_legal_intake` table for consultation intake records, with unique reference codes and indexes for client phone, workflow status, creation date and retention expiry.
+- Added a database-backed atomic rate-limit ledger. Public intake and appointment writes now use an atomic upsert counter instead of race-prone transient read/modify/write sequences. Public writes fail closed if the rate-limit schema is unavailable.
+- Added an idempotent migration from the legacy `sedrazavi_legal_intake_records` option. The legacy option is retained during this implementation phase as a migration fallback; it must be reviewed and purged after staging reconciliation and backup verification.
+- Switched intake submission, staff triage listing and status/assignment updates to indexed SQL operations rather than rewriting a serialized options array.
+- Moved WordPress privacy export/erasure and the retention purge to the new intake/appointment tables. The privacy callbacks resolve the user's verified `_sedrazavi_phone` meta; an email address is never compared directly to a phone number.
+- Remaining acceptance work: staging migration rehearsal with duplicate and malformed legacy rows, DB failure injection, simultaneous rate-limit requests, privacy export/erasure checks, and confirmation of the applicable legal retention schedule before production.
