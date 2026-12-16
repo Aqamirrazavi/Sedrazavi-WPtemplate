@@ -84,7 +84,7 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
                 ]);
                 $this->add_control('title', [
                     'label' => __('عنوان پرتال', 'sedrazavi-companion'),
-                    'type' => \\Elementor\\Controls_Manager::TEXT,
+                    'type' => \Elementor\Controls_Manager::TEXT,
                     'default' => __('پرونده‌های مرتبط با حساب شما', 'sedrazavi-companion'),
                 ]);
                 $this->add_control('notice', [
