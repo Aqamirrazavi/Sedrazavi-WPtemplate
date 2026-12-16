@@ -63,6 +63,7 @@ $sedrazavi_companion_modules = [
     'includes/class-webhook-dispatcher.php',
     'includes/class-sedrazavi-library-engine.php',
     'includes/class-legal-intake-appointments.php',
+    'includes/class-legal-private-storage.php',
     'includes/class-legal-matter-portal.php',
     'includes/class-legal-frontend-components.php',
     'includes/class-elementor-legal-widgets.php',
