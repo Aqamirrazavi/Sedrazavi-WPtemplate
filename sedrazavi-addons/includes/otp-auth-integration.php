@@ -173,42 +173,110 @@ function sedrazavi_api_handle_otp_send($request) {
 function sedrazavi_api_handle_otp_verify($request) {
     $params    = $request->get_json_params() ?: $request->get_params();
     $otp_token = sanitize_text_field($params['otpToken'] ?? '');
-    $code      = sedrazavi_normalize_iran_phone($params['code'] ?? '');
+    $code      = preg_replace('/[^0-9]/', '', sedrazavi_normalize_iran_phone($params['code'] ?? ''));
     $phone     = sedrazavi_normalize_iran_phone($params['phone'] ?? '');
 
-    if (empty($otp_token) || !preg_match('/^[a-f0-9]{32}$/', $otp_token) || empty($code)) {
+    if (!preg_match('/^[a-f0-9]{32}$/', $otp_token) || !preg_match('/^[0-9]{6}$/', $code)) {
         return new WP_Error('invalid_otp_request', 'توکن یا کد تایید نامعتبر است.', array('status' => 400));
     }
-
-    $record = get_transient('sr_addons_otp_' . $otp_token);
-    if (!is_array($record) || empty($record['code_hash'])) {
-        return new WP_Error('expired_otp', 'کد تایید منقضی شده یا نامعتبر است.', array('status' => 400));
+    if (function_exists('sedrazavi_addons_rate_limit_check') && !sedrazavi_addons_rate_limit_check('addons_otp_verify', 12, 600)) {
+        return new WP_Error('rate_limited', 'تعداد تلاش‌های تایید بیش از حد مجاز است.', array('status' => 429));
     }
 
+    $transient_key = 'sr_addons_otp_' . $otp_token;
+    $record = get_transient($transient_key);
+    if (!is_array($record) || empty($record['code_hash']) || empty($record['phone'])) {
+        return new WP_Error('expired_otp', 'کد تایید منقضی شده یا نامعتبر است.', array('status' => 400));
+    }
     if (!empty($phone) && !hash_equals((string) $record['phone'], $phone)) {
         return new WP_Error('phone_mismatch', 'شماره موبایل با توکن تایید مطابقت ندارد.', array('status' => 403));
     }
 
     $attempts = (int) ($record['attempts'] ?? 0);
     if ($attempts >= 5) {
-        delete_transient('sr_addons_otp_' . $otp_token);
+        delete_transient($transient_key);
         return new WP_Error('otp_locked', 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود. کد باطل شد.', array('status' => 429));
     }
 
     $input_hash = hash('sha256', $code . wp_salt('auth'));
     if (!hash_equals((string) $record['code_hash'], $input_hash)) {
         $record['attempts'] = $attempts + 1;
-        set_transient('sr_addons_otp_' . $otp_token, $record, 180);
+        set_transient($transient_key, $record, 180);
         return new WP_Error('invalid_code', 'کد وارد شده صحیح نمی‌باشد.', array('status' => 401));
     }
 
-    delete_transient('sr_addons_otp_' . $otp_token);
+    // Atomic one-time consumption: add_option relies on the unique option_name index.
+    // Only the request that successfully inserts this marker may complete authentication.
+    $consumed_key = 'sr_otp_consumed_' . $otp_token;
+    if (!add_option($consumed_key, time(), '', false)) {
+        return new WP_Error('otp_already_used', 'این کد قبلاً استفاده شده است. کد تازه درخواست کنید.', array('status' => 409));
+    }
+    delete_transient($transient_key);
+
+    $verified_phone = (string) $record['phone'];
+    $matches = get_users(array(
+        'meta_key'     => '_sedrazavi_phone',
+        'meta_value'   => $verified_phone,
+        'number'       => 2,
+        'fields'       => 'ID',
+        'count_total'  => false,
+    ));
+
+    if (count($matches) > 1) {
+        do_action('sedrazavi_security_event', 'otp_duplicate_phone_identity', array('phone_hash' => hash('sha256', $verified_phone)));
+        return new WP_Error('identity_conflict', 'برای این شماره چند حساب کاربری وجود دارد؛ لطفاً با دفتر تماس بگیرید.', array('status' => 409));
+    }
+
+    if (!empty($matches)) {
+        $user_id = (int) $matches[0];
+    } else {
+        $base_login = 'srclient_' . substr($verified_phone, -10);
+        $user_login = $base_login;
+        if (username_exists($user_login)) {
+            $user_login .= '_' . wp_generate_password(5, false, false);
+        }
+        $role = get_role('sr_client') ? 'sr_client' : 'subscriber';
+        $user_id = wp_insert_user(array(
+            'user_login' => $user_login,
+            'user_pass'  => wp_generate_password(40, true, true),
+            'user_email' => '',
+            'display_name' => 'موکل ' . substr($verified_phone, -4),
+            'role'       => $role,
+        ));
+        if (is_wp_error($user_id) || !$user_id) {
+            do_action('sedrazavi_security_event', 'otp_account_provision_failed', array('phone_hash' => hash('sha256', $verified_phone)));
+            return new WP_Error('account_provision_failed', 'ایجاد حساب کاربری انجام نشد؛ لطفاً با دفتر تماس بگیرید.', array('status' => 500));
+        }
+        update_user_meta($user_id, '_sedrazavi_phone', $verified_phone);
+    }
+
+    $user = get_user_by('id', $user_id);
+    if (!$user || !($user instanceof WP_User)) {
+        return new WP_Error('account_unavailable', 'حساب کاربری قابل دسترسی نیست.', array('status' => 500));
+    }
+    if (!in_array('administrator', (array) $user->roles, true) && !in_array('sr_client', (array) $user->roles, true)) {
+        if (get_role('sr_client')) {
+            $user->add_role('sr_client');
+        }
+    }
+
+    // Rotate session tokens and establish a real WordPress authenticated session.
+    if (function_exists('wp_destroy_all_sessions')) {
+        WP_Session_Tokens::get_instance($user_id)->destroy_all();
+    }
+    wp_set_current_user($user_id);
+    wp_set_auth_cookie($user_id, true, is_ssl());
+    do_action('wp_login', $user->user_login, $user);
+    do_action('sedrazavi_otp_login_success', $user_id, $verified_phone);
 
     return rest_ensure_response(array(
-        'success' => true,
-        'verified'=> true,
-        'phone'   => $record['phone'],
-        'message' => 'شماره موبایل با موفقیت تایید شد.',
+        'success'   => true,
+        'verified'  => true,
+        'logged_in' => true,
+        'user_id'   => $user_id,
+        'phone'     => $verified_phone,
+        'nonce'     => wp_create_nonce('wp_rest'),
+        'message'   => 'شماره موبایل تایید شد و ورود امن به پرتال انجام شد.',
     ));
 }
 
