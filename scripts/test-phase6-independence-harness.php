@@ -154,6 +154,16 @@ namespace {
     function get_stylesheet_directory() { return '/var/www/html/wp-content/themes/hello-elementor'; }
 
     // Mock WordPress Core Functions
+    // WordPress core exposes post_type_exists() globally. This isolated harness does
+    // not bootstrap WordPress, so provide a deterministic mock for the public
+    // post types used by the Dynamic Query Engine's optional-type discovery.
+    if (!function_exists('post_type_exists')) {
+        function post_type_exists($post_type) {
+            return in_array((string) $post_type, [
+                'post', 'page', 'portfolio', 'services', 'service', 'product'
+            ], true);
+        }
+    }
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $options = 0, $depth = 512) { return json_encode($data, $options, $depth); } }
     if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
     $GLOBALS['mock_actions'] = [];
