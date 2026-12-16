@@ -44,3 +44,13 @@ Branch: `feature/lawyer-productization`
 - Switched intake submission, staff triage listing and status/assignment updates to indexed SQL operations rather than rewriting a serialized options array.
 - Moved WordPress privacy export/erasure and the retention purge to the new intake/appointment tables. The privacy callbacks resolve the user's verified `_sedrazavi_phone` meta; an email address is never compared directly to a phone number.
 - Remaining acceptance work: staging migration rehearsal with duplicate and malformed legacy rows, DB failure injection, simultaneous rate-limit requests, privacy export/erasure checks, and confirmation of the applicable legal retention schedule before production.
+
+
+## Phase 5 — OTP role boundary and runtime regression coverage
+- Restricted the public phone OTP login path to client-oriented WordPress roles (`sr_client`, `subscriber`, `customer`). Existing administrator, lawyer, editor and other staff/privileged identities are denied before a WordPress session is established; the existing one-time challenge consumption remains in force.
+- Added a disposable WordPress E2E regression case that creates a privileged test identity, verifies that its phone OTP cannot establish a client session, and deletes the test identity afterward.
+- Added live WordPress checks for the legal intake schema, durable submission, staff triage retrieval, status/assignment persistence, atomic rate-limit exhaustion, available slot retrieval, booking persistence and duplicate-slot rejection.
+- Corrected the Elementor test harness to mock WordPress transient functions and to compare imported template counts against the actual package manifest rather than stale hard-coded counts.
+- Corrected the package-installer harness to mock the full plugin activation API; its partial mock previously collided with WordPress's real `plugin.php` declarations.
+- Updated the WordPress runtime suite to activate and request the actual `sedrazavi-lawyer-theme` directory, instead of a retired theme folder name.
+- PHP syntax/package integrity checks have passed on recent runs. The latest runtime suite must pass after the harness corrections before this increment can be accepted.
