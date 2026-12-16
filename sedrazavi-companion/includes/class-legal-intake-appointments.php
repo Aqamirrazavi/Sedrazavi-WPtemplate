@@ -167,6 +167,42 @@ class SedRazavi_Legal_Intake_Appointments {
         return $wpdb->prefix . $this->table_appointments;
     }
 
+    private function get_intake_table() {
+        global $wpdb;
+        return $wpdb->prefix . $this->table_intake;
+    }
+
+    /**
+     * Atomic database-backed rate limiter. If the schema is unavailable, deny
+     * the public write rather than silently disabling abuse protection.
+     */
+    private function consume_rate_limit($scope, $limit, $window_seconds) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
+        $now = time();
+        $expires = $now + absint($window_seconds);
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $bucket = hash('sha256', wp_salt('auth') . '|' . sanitize_key($scope) . '|' . $ip);
+        $sql = $wpdb->prepare(
+            "INSERT INTO {$table} (bucket_key, window_started, hits, expires_at)
+             VALUES (%s, %d, 1, %d)
+             ON DUPLICATE KEY UPDATE
+             hits = IF(expires_at <= %d, 1, hits + 1),
+             window_started = IF(expires_at <= %d, VALUES(window_started), window_started),
+             expires_at = IF(expires_at <= %d, VALUES(expires_at), expires_at)",
+            $bucket, $now, $expires, $now, $now, $now
+        );
+        if ($wpdb->query($sql) === false) {
+            error_log('[SedRazavi] Atomic legal rate limiter unavailable: ' . $wpdb->last_error);
+            return false;
+        }
+        $hits = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT hits FROM {$table} WHERE bucket_key = %s LIMIT 1",
+            $bucket
+        ));
+        return $hits > 0 && $hits <= absint($limit);
+    }
+
     private function get_valid_slot_ids() {
         $timezone = new DateTimeZone('Asia/Tehran');
         $today = new DateTimeImmutable('today', $timezone);
@@ -283,14 +319,10 @@ class SedRazavi_Legal_Intake_Appointments {
             return new WP_Error('spam_detected', 'درخواست شما مسدود شد.', ['status' => 403]);
         }
 
-        // 2. Rate Limiting Check
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-        $rate_key = 'sr_intake_rate_' . md5($ip . wp_salt('auth'));
-        $attempts = (int) get_transient($rate_key);
-        if ($attempts >= 5) {
+        // 2. Atomic rate limiting (database-backed, safe under concurrent requests).
+        if (!$this->consume_rate_limit('intake_submit', 5, 10 * MINUTE_IN_SECONDS)) {
             return new WP_Error('rate_limited', 'تعداد تلاش‌های شما بیش از حد مجاز است. لطفاً ۱۰ دقیقه بعد مجدداً تلاش نمایید.', ['status' => 429]);
         }
-        set_transient($rate_key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
 
         // 3. Input Sanitization & Iranian Mobile Normalization
         $name    = sanitize_text_field($request->get_param('name') ?: '');
@@ -482,13 +514,9 @@ class SedRazavi_Legal_Intake_Appointments {
             return new WP_Error('spam_detected', 'درخواست نامعتبر تشخیص داده شد.', ['status' => 403]);
         }
 
-        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-        $rate_key = 'sr_book_rate_' . md5($ip . wp_salt('auth'));
-        $attempts = (int) get_transient($rate_key);
-        if ($attempts >= 5) {
+        if (!$this->consume_rate_limit('appointment_book', 5, 10 * MINUTE_IN_SECONDS)) {
             return new WP_Error('rate_limited', 'تعداد درخواست‌های رزرو نوبت بیش از حد مجاز است. لطفاً ۱۰ دقیقه بعد مجدداً تلاش نمایید.', ['status' => 429]);
         }
-        set_transient($rate_key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
 
         $slot_id = sanitize_text_field($request->get_param('slot_id') ?: '');
         $name = sanitize_text_field($request->get_param('name') ?: '');
