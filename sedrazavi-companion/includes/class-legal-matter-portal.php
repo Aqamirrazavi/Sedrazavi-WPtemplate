@@ -75,7 +75,7 @@ class SedRazavi_Legal_Matter_Portal {
         register_rest_route('sedrazavi/v1', '/matters/secure-file', [
             'methods'  => 'GET',
             'callback' => [$this, 'rest_stream_secure_file'],
-            'permission_callback' => '__return_true', // Validated via HMAC signed token
+            'permission_callback' => [$this, 'check_authenticated_client'], // Cookie session and REST nonce required
         ]);
 
         // Judicial Deadlines endpoint
@@ -304,7 +304,10 @@ class SedRazavi_Legal_Matter_Portal {
             return $token;
         }
         $download_url = add_query_arg(
-            ['token' => $token],
+            [
+                'token' => $token,
+                '_wpnonce' => wp_create_nonce('wp_rest'),
+            ],
             rest_url('sedrazavi/v1/matters/secure-file')
         );
         $this->log_matter_access('document_token_generated', [
@@ -392,6 +395,7 @@ class SedRazavi_Legal_Matter_Portal {
             header('Content-Length: ' . (string) filesize($path));
             header('Content-Disposition: attachment; filename="' . rawurlencode($filename) . '"');
             header('X-Content-Type-Options: nosniff');
+            header('Referrer-Policy: no-referrer');
             header('Cache-Control: private, no-store, max-age=0');
         }
         readfile($path);
