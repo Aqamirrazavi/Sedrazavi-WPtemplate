@@ -64,89 +64,24 @@ class SedRazavi_SMS_Gateway_Adapter {
         ]);
     }
 
+    /**
+     * Compatibility route: delegate to the canonical client OTP service.
+     */
     public function rest_send_otp($request) {
-        $params = $request->get_json_params();
-        $phone  = isset($params['phone']) ? sanitize_text_field($params['phone']) : '';
-
-        // Normalize phone number (09xxxxxxxxx)
-        $phone = preg_replace('/[^0-9]/', '', $phone);
-        if (strpos($phone, '989') === 0) {
-            $phone = '0' . substr($phone, 2);
+        if (!function_exists('sedrazavi_api_handle_otp_send')) {
+            return new WP_Error('otp_service_unavailable', 'سرویس ورود یکپارچه در دسترس نیست.', ['status' => 503]);
         }
-        if (strlen($phone) === 10 && strpos($phone, '9') === 0) {
-            $phone = '0' . $phone;
-        }
-
-        if (!preg_match('/^09[0-9]{9}$/', $phone)) {
-            return new WP_Error('invalid_phone', 'شماره موبایل وارد شده نامعتبر است (فرمت: ۰۹۱۲۳۴۵۶۷۸۹).', ['status' => 400]);
-        }
-
-        // Rate limit: max 3 OTPs per 10 minutes per phone
-        $rate_key = 'sr_otp_rate_' . md5($phone);
-        $attempts = (int) get_transient($rate_key);
-        if ($attempts >= 3) {
-            return new WP_Error('rate_limit', 'شما به سقف ارسال کد رسیده‌اید. لطفاً ۱۰ دقیقه بعد مجدداً تلاش فرمایید.', ['status' => 429]);
-        }
-        set_transient($rate_key, $attempts + 1, 600);
-
-        // Generate CSPRNG 5-digit OTP and store only salted SHA-256 hash
-        $otp = str_pad((string) random_int(10000, 99999), 5, '0', STR_PAD_LEFT);
-        $otp_token = bin2hex(random_bytes(16));
-        set_transient('sr_otp_' . $otp_token, [
-            'phone'     => $phone,
-            'otp_hash'  => hash('sha256', $otp . wp_salt('auth')),
-            'attempts'  => 0,
-        ], 180); // 3 minutes
-
-        // Dispatch SMS via Hook or Adapter
-        $pattern_code = get_option('sedrazavi_sms_otp_pattern', 'otp-auth');
-        $params_sms   = ['code' => $otp];
-
-        $this->dispatch_sms($phone, $pattern_code, $params_sms);
-
-        return rest_ensure_response([
-            'success'         => true,
-            'message'         => 'کد تایید یکبار مصرف پیامک شد.',
-            'otpToken'        => $otp_token,
-            'expiresIn'       => 180,
-            'digitsDelegated' => $this->is_digits_active(),
-        ]);
+        return sedrazavi_api_handle_otp_send($request);
     }
 
+    /**
+     * Compatibility route: delegate to the canonical client OTP verification flow.
+     */
     public function rest_verify_otp($request) {
-        $params    = $request->get_json_params() ?: [];
-        $otp_token = isset($params['otpToken']) ? sanitize_text_field($params['otpToken']) : '';
-        $code      = isset($params['code']) ? preg_replace('/\D/', '', sanitize_text_field($params['code'])) : '';
-
-        if (empty($otp_token) || empty($code)) {
-            return new WP_Error('invalid_request', 'توکن و کد تایید الزامی است.', ['status' => 400]);
+        if (!function_exists('sedrazavi_api_handle_otp_verify')) {
+            return new WP_Error('otp_service_unavailable', 'سرویس ورود یکپارچه در دسترس نیست.', ['status' => 503]);
         }
-
-        $stored = get_transient('sr_otp_' . $otp_token);
-        if (!is_array($stored) || empty($stored['otp_hash'])) {
-            return new WP_Error('expired_otp', 'کد تایید منقضی شده یا نامعتبر است.', ['status' => 400]);
-        }
-
-        $attempts = (int) ($stored['attempts'] ?? 0);
-        if ($attempts >= 5) {
-            delete_transient('sr_otp_' . $otp_token);
-            return new WP_Error('otp_locked', 'تعداد خطاهای مجاز به پایان رسید. لطفاً کد جدید درخواست دهید.', ['status' => 429]);
-        }
-
-        $input_hash = hash('sha256', $code . wp_salt('auth'));
-        if (!hash_equals((string) $stored['otp_hash'], $input_hash)) {
-            $stored['attempts'] = $attempts + 1;
-            set_transient('sr_otp_' . $otp_token, $stored, 180);
-            return new WP_Error('invalid_code', 'کد وارد شده صحیح نمی‌باشد.', ['status' => 401]);
-        }
-
-        delete_transient('sr_otp_' . $otp_token);
-
-        return rest_ensure_response([
-            'success' => true,
-            'message' => 'احراز هویت پیامکی با موفقیت تایید گردید.',
-            'phone'   => $stored['phone'],
-        ]);
+        return sedrazavi_api_handle_otp_verify($request);
     }
 
     public function dispatch_sms($phone, $pattern_code, $params = []) {
@@ -210,4 +145,5 @@ class SedRazavi_SMS_Gateway_Adapter {
         }
 
         return true;
-    }}
+    }
+}
