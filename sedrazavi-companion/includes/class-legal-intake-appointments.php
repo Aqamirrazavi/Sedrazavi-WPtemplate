@@ -485,8 +485,9 @@ class SedRazavi_Legal_Intake_Appointments {
 
     public function rest_get_appointment_queue($request) {
         global $wpdb;
+        $table = $this->get_appointment_table();
         $rows = $wpdb->get_results(
-            "SELECT booking_id, slot_id, client_name, phone, meeting_type, status, timezone, created_at FROM {$this->get_appointment_table()} ORDER BY created_at DESC LIMIT 200",
+            "SELECT booking_id, slot_id, client_name, phone, meeting_type, status, timezone, created_at FROM {$table} ORDER BY created_at DESC LIMIT 200",
             ARRAY_A
         );
         return rest_ensure_response([
