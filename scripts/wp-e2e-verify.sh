@@ -78,24 +78,7 @@ wp eval-file /scripts/test-email-otp-live.php --allow-root
 wp eval-file /scripts/test-phone-otp-live.php --allow-root
 
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
-KIT_ZIP_PATH=$(wp eval '
-  $mgr = \UniversalElementorSuite\Package_Manager::instance();
-  $res = $mgr->build_custom_project_bundle([
-    "project_name"       => "E2E Legal Sovereign Kit",
-    "project_slug"       => "e2e-legal-sovereign-kit",
-    "selected_widgets"   => ["hero", "pricing_switcher", "case_timeline"],
-    "selected_templates" => ["hero-legal-luxury"],
-    "selected_blocks"    => ["sovereign-section", "sovereign-badge"],
-    "selected_cpts"      => ["portfolio", "services"],
-    "design_tokens"      => ["primary_color" => "#D4AF37", "secondary_color" => "#0B132B", "font_family" => "Vazirmatn"],
-    "niche"              => "legal"
-  ]);
-  if (empty($res["success"]) || empty($res["zip_path"]) || !file_exists($res["zip_path"])) {
-    fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\\n");
-    exit(1);
-  }
-  echo $res["zip_path"];
-' --allow-root)
+KIT_ZIP_PATH=$(wp eval-file /scripts/build-e2e-custom-kit.php --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
 sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
