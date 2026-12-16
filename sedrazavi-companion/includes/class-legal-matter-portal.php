@@ -202,7 +202,7 @@ class SedRazavi_Legal_Matter_Portal {
      * Only privileged legal staff may upload documents.
      */
     public function rest_upload_private_document($request) {
-        if (!$this->is_staff_user($request)) {
+        if (!$this->can_manage_legal_documents()) {
             return new WP_Error('forbidden_upload', 'فقط کارکنان مجاز حقوقی می‌توانند سند بارگذاری کنند.', ['status' => 403]);
         }
         if (!class_exists('SedRazavi_Legal_Private_Storage')) {
@@ -244,7 +244,7 @@ class SedRazavi_Legal_Matter_Portal {
      * Revoke a private document. Existing tokens cannot stream a revoked document.
      */
     public function rest_revoke_private_document($request) {
-        if (!$this->is_staff_user($request)) {
+        if (!$this->can_manage_legal_documents()) {
             return new WP_Error('forbidden_revoke', 'فقط کارکنان مجاز حقوقی می‌توانند دسترسی سند را لغو کنند.', ['status' => 403]);
         }
         if (!class_exists('SedRazavi_Legal_Private_Storage')) {
@@ -625,6 +625,19 @@ class SedRazavi_Legal_Matter_Portal {
 
         // An empty or absent document manifest is never proof of ownership.
         return false;
+    }
+
+    /**
+     * Document mutation is stricter than read-all access: only legal managers,
+     * case creators and administrators may upload or revoke private files.
+     */
+    private function can_manage_legal_documents() {
+        if (class_exists('SedRazavi_Case_Data_Service')) {
+            return SedRazavi_Case_Data_Service::can_create_or_manage_cases();
+        }
+        return current_user_can('manage_options')
+            || current_user_can('sedrazavi_manage_cases')
+            || current_user_can('sedrazavi_create_cases');
     }
 
     private function is_staff_user($request) {
