@@ -270,6 +270,10 @@ namespace {
     if (!function_exists('is_wp_error')) { function is_wp_error($thing) { return false; } }
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $opts = 0) { return json_encode($data, $opts); } }
     if (!function_exists('is_plugin_active')) { function is_plugin_active($plugin) { return false; } }
+    // Package_Installer may call WordPress activation helpers. Stub the complete
+    // API surface so it does not load plugin.php over a partial is_plugin_active mock.
+    if (!function_exists('activate_plugin')) { function activate_plugin($plugin, $redirect = '', $network_wide = false, $silent = false) { return null; } }
+    if (!function_exists('deactivate_plugins')) { function deactivate_plugins($plugins, $silent = false, $network_wide = null) { return true; } }
     if (!function_exists('admin_url')) { function admin_url($p = '') { return 'http://example.com/wp-admin/' . ltrim((string) $p, '/'); } }
     if (!function_exists('wp_create_nonce')) { function wp_create_nonce($act = -1) { return 'mock-nonce'; } }
     if (!function_exists('wp_register_style')) { function wp_register_style($h, $src = '', $deps = [], $v = false) {} }
