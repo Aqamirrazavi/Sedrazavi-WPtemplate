@@ -68,6 +68,10 @@ class SedRazavi_Legal_Intake_Appointments {
             KEY status_created (status,created_at)
         ) {$charset};";
         dbDelta($sql);
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) {
+            error_log('[SedRazavi] Appointment table migration failed; booking endpoint remains unavailable.');
+            return;
+        }
         update_option('sedrazavi_appointments_schema_version', $version, false);
 
         // One-time, idempotent import of legacy option records. A slot conflict
