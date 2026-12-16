@@ -812,6 +812,24 @@ class SedRazavi_Legal_Intake_Appointments {
         ));
         $rate_table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
         $wpdb->query($wpdb->prepare("DELETE FROM {$rate_table} WHERE expires_at < %d", time()));
+
+        // Apply the same expiry policy to the retained migration snapshot.
+        $legacy_rows = get_option('sedrazavi_legal_intake_records', []);
+        if (is_array($legacy_rows)) {
+            $legacy_filtered = [];
+            $legacy_purged = 0;
+            foreach ($legacy_rows as $legacy_row) {
+                if (!empty($legacy_row['retention_expires']) && $legacy_row['retention_expires'] < $now) {
+                    $legacy_purged++;
+                    continue;
+                }
+                $legacy_filtered[] = $legacy_row;
+            }
+            if ($legacy_purged > 0) {
+                update_option('sedrazavi_legal_intake_records', $legacy_filtered, false);
+                $purged_count = (int) $purged_count + $legacy_purged;
+            }
+        }
         if ($purged_count === false) {
             error_log('[SedRazavi] Legal intake retention purge failed: ' . $wpdb->last_error);
             return;
