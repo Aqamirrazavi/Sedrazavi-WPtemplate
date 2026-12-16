@@ -30,6 +30,10 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
+      - name: Verify Committed v31.0.0 Release Checksums
+        run: sha256sum -c artifacts/evidence/v31.0.0/checksums.sha256
+
+
       - name: TypeScript Check
         run: bun run lint
 
@@ -63,14 +67,16 @@ jobs:
           node scripts/pack-theme-zips.cjs
           cp -f public/*.zip release-artifacts/
           cp -f public/themes/*.zip release-artifacts/themes/
+          sha256sum public/*.zip public/themes/*.zip > release-artifacts/checksums.sha256
+          echo "RELEASE_CHECKSUMS_FILE=release-artifacts/checksums.sha256" >> "$GITHUB_ENV"
           ls -la release-artifacts/
           echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
 
       - name: Run Complete Test Suite (Validating Fresh Built ZIPs)
         run: bun run test:all
 
-      - name: Verify Distribution Checksums
-        run: sha256sum -c artifacts/evidence/v31.0.0/checksums.sha256
+      - name: Verify Fresh Distribution Checksums
+        run: sha256sum -c release-artifacts/checksums.sha256
 
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
