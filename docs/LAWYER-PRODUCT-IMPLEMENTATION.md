@@ -74,3 +74,11 @@ Branch: `feature/lawyer-productization`
 - Added live regression coverage proving author-only access is denied while explicit assigned-lawyer and client bindings are accepted.
 - Qualified WordPress global translation, escaping and URL helpers explicitly in the namespaced Before/After Elementor widget to avoid namespace-resolution failures in isolated runtime checks.
 - Added the modified widget to PHP syntax validation. Full runtime acceptance remains pending; the test must be rerun against this commit before the release gate can be marked green.
+
+## Phase 9 — OTP delivery, abuse controls and appointment lifecycle
+- Added a dedicated indexed Addons rate-limit table with atomic upsert counters. OTP send is limited by caller IP and normalized phone; verification is limited by caller IP and token hash. Missing limiter schema/database errors fail closed.
+- The OTP send endpoint now requires an explicit SMS delivery result. The Companion SMS adapter checks provider credentials, transport errors and HTTP 2xx responses; unknown providers and unconfirmed Digits delegation are rejected instead of being reported as successful delivery.
+- The legacy `/sms/send-otp` and `/sms/verify-otp` compatibility routes now delegate to the canonical client OTP/session flow rather than maintaining a weaker parallel five-digit OTP store that did not authenticate the user.
+- Added staff-controlled appointment rescheduling. Cancelled appointments can be reactivated at a valid future slot; the unique active-slot database constraint remains the concurrency guard.
+- Added disposable runtime regression coverage for rate-limit thresholds, missing SMS credentials, mocked 2xx provider acceptance, appointment cancellation/rescheduling and duplicate active-slot rejection.
+- This increment does not constitute SMS provider certification: live credentials, real provider account configuration, delivery receipts, resend UX, phone ownership review and concurrent stress tests remain staging acceptance items.
