@@ -1,0 +1,88 @@
+<?php
+/**
+ * Live legal intake, triage and booking persistence checks for disposable WordPress CI.
+ */
+if (!defined('ABSPATH') || !class_exists('SedRazavi_Legal_Intake_Appointments')) {
+    fwrite(STDERR, "Legal intake E2E: companion module is not loaded.\n");
+    exit(1);
+}
+function sr_legal_e2e_assert($condition, $message) {
+    if (!$condition) {
+        fwrite(STDERR, "FAIL: " . $message . "\n");
+        exit(1);
+    }
+    echo "PASS: " . $message . "\n";
+}
+global $wpdb;
+$engine = SedRazavi_Legal_Intake_Appointments::get_instance();
+$engine->maybe_install_schema();
+$intake_table = $wpdb->prefix . 'sedrazavi_legal_intake';
+$appointment_table = $wpdb->prefix . 'sedrazavi_legal_appointments';
+$rate_table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
+foreach ([$intake_table, $appointment_table, $rate_table] as $table) {
+    $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table));
+    sr_legal_e2e_assert($found === $table, 'legal schema exists: ' . $table);
+}
+$_SERVER['REMOTE_ADDR'] = '203.0.113.77';
+$phone = '0912' . (string) random_int(1000000, 9999999);
+$intake_request = new WP_REST_Request('POST', '/sedrazavi/v1/intake/submit');
+$intake_request->set_param('name', 'موکل آزمایشی');
+$intake_request->set_param('phone', $phone);
+$intake_request->set_param('topic', 'e2e-legal-intake');
+$intake_request->set_param('urgency', 'normal');
+$intake_request->set_param('privacy_consent', true);
+$intake = $engine->rest_submit_intake($intake_request);
+$intake_data = $intake instanceof WP_REST_Response ? $intake->get_data() : [];
+sr_legal_e2e_assert($intake instanceof WP_REST_Response && !empty($intake_data['reference_code']), 'intake submission persists and returns a tracking reference');
+$reference = sanitize_text_field($intake_data['reference_code']);
+$stored = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$intake_table} WHERE reference_code = %s", $reference), ARRAY_A);
+sr_legal_e2e_assert(is_array($stored) && $stored['phone'] === $phone, 'intake is stored in the indexed database table');
+$queue = $engine->rest_get_triage_queue(new WP_REST_Request('GET', '/sedrazavi/v1/intake/queue'));
+$queue_data = $queue instanceof WP_REST_Response ? $queue->get_data() : [];
+sr_legal_e2e_assert(!empty($queue_data['records']) && $queue_data['records'][0]['reference_code'] === $reference, 'staff triage reads from durable intake table');
+$update = new WP_REST_Request('POST', '/sedrazavi/v1/intake/update-status');
+$update->set_param('reference_code', $reference);
+$update->set_param('status', 'under_review');
+$update->set_param('assigned_to', 'E2E reviewer');
+$updated = $engine->rest_update_intake_status($update);
+sr_legal_e2e_assert($updated instanceof WP_REST_Response, 'triage status and assignment update succeeds');
+$stored = $wpdb->get_row($wpdb->prepare("SELECT status, assigned_to FROM {$intake_table} WHERE reference_code = %s", $reference), ARRAY_A);
+sr_legal_e2e_assert($stored && $stored['status'] === 'under_review' && $stored['assigned_to'] === 'E2E reviewer', 'triage mutation is persisted');
+$blocked = null;
+for ($i = 0; $i < 5; $i++) {
+    $rate_request = new WP_REST_Request('POST', '/sedrazavi/v1/intake/submit');
+    $rate_request->set_param('name', 'موکل آزمایشی');
+    $rate_request->set_param('phone', $phone);
+    $rate_request->set_param('privacy_consent', true);
+    $rate_result = $engine->rest_submit_intake($rate_request);
+    if (is_wp_error($rate_result) && $rate_result->get_error_code() === 'rate_limited') {
+        $blocked = $rate_result;
+        break;
+    }
+}
+sr_legal_e2e_assert(is_wp_error($blocked) && $blocked->get_error_code() === 'rate_limited', 'public intake rate limit blocks excess writes');
+$slots = $engine->rest_get_available_slots(new WP_REST_Request('GET', '/sedrazavi/v1/appointments/slots'));
+$slot_data = $slots instanceof WP_REST_Response ? $slots->get_data() : [];
+$slot_id = '';
+foreach (($slot_data['days'] ?? []) as $day) {
+    foreach (($day['windows'] ?? []) as $window) {
+        if (($window['status'] ?? '') === 'available') {
+            $slot_id = (string) $window['slot_id'];
+            break 2;
+        }
+    }
+}
+sr_legal_e2e_assert($slot_id !== '', 'an available future appointment slot is exposed');
+$booking = new WP_REST_Request('POST', '/sedrazavi/v1/appointments/book');
+$booking->set_param('slot_id', $slot_id);
+$booking->set_param('name', 'موکل آزمایشی');
+$booking->set_param('phone', $phone);
+$booking->set_param('meeting_type', 'phone');
+$booked = $engine->rest_book_appointment($booking);
+$booking_data = $booked instanceof WP_REST_Response ? $booked->get_data() : [];
+sr_legal_e2e_assert($booked instanceof WP_REST_Response && !empty($booking_data['booking_id']), 'appointment booking is persisted');
+$duplicate = $engine->rest_book_appointment($booking);
+sr_legal_e2e_assert(is_wp_error($duplicate) && $duplicate->get_error_code() === 'slot_taken', 'unique active-slot constraint prevents duplicate booking');
+$wpdb->delete($intake_table, ['phone' => $phone], ['%s']);
+$wpdb->delete($appointment_table, ['phone' => $phone], ['%s']);
+echo "Legal intake live integration checks completed.\n";
