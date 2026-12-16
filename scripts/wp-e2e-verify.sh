@@ -161,6 +161,24 @@ echo "  PASS: Confidential CPTs return HTTP 404 on REST API."
 
 # Unauthenticated protected staff/admin routes must return 401/403
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
+
+# Confirm Companion's legal presentation adapters are available in Elementor.
+wp eval '
+  if (!class_exists("Elementor\\\\Plugin")) {
+    fwrite(STDERR, "FAIL: Elementor runtime is not available.\\n");
+    exit(1);
+  }
+  $manager = \\Elementor\\Plugin::$instance->widgets_manager;
+  $registered = $manager->get_widget_types();
+  foreach (["sedrazavi_legal_services", "sedrazavi_case_portal"] as $slug) {
+    if (!isset($registered[$slug])) {
+      fwrite(STDERR, "FAIL: Missing native legal Elementor widget: " . $slug . "\\n");
+      exit(1);
+    }
+  }
+  echo "  PASS: Native legal services and case portal widgets are registered in Elementor.\\n";
+' --allow-root
+
 for route in \
   "/wp-json/sedrazavi/v1/portal/summary" \
   "/wp-json/sedrazavi/v1/github/status" \
