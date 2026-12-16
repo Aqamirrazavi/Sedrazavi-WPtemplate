@@ -14,6 +14,15 @@ function sr_legal_e2e_assert($condition, $message) {
     echo "PASS: " . $message . "\n";
 }
 global $wpdb;
+// Atomic Addons limiter must count independently by scope and caller IP.
+$rate_scope = 'e2e_atomic_' . strtolower(wp_generate_password(8, false, false));
+sr_legal_e2e_assert(sedrazavi_addons_rate_limit_check($rate_scope, 2, 600),
+    'Addons rate limiter accepts the first request in a fresh bucket');
+sr_legal_e2e_assert(sedrazavi_addons_rate_limit_check($rate_scope, 2, 600),
+    'Addons rate limiter accepts requests up to the configured threshold');
+sr_legal_e2e_assert(!sedrazavi_addons_rate_limit_check($rate_scope, 2, 600),
+    'Addons rate limiter blocks requests beyond the configured threshold');
+
 // Case access must come from an explicit client binding or lawyer assignment,
 // never merely from WordPress post authorship.
 $case_author_login = 'sr_case_author_' . strtolower(wp_generate_password(8, false, false));
