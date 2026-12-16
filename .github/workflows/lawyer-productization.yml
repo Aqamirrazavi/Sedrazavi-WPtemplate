@@ -40,6 +40,11 @@ jobs:
             sedrazavi-companion/includes/class-case-data-service.php
             sedrazavi-companion/includes/class-legal-frontend-components.php
             sedrazavi-companion/includes/class-legal-matter-portal.php
+            sedrazavi-companion/includes/class-legal-intake-appointments.php
+            sedrazavi-companion/includes/class-sms-gateway-adapter.php
+            sedrazavi-addons/includes/otp-auth-integration.php
+            elementor-addon-suite/includes/widgets/class-widget-news-ticker.php
+            elementor-addon-suite/includes/widgets/class-widget-client-portal.php
           )
           for file in "${files[@]}"; do
             test -f "$file"
