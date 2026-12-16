@@ -14,6 +14,56 @@ function sr_legal_e2e_assert($condition, $message) {
     echo "PASS: " . $message . "\n";
 }
 global $wpdb;
+// Private vault schema and one-time token semantics must work even when the
+// operator has not configured the off-webroot directory yet.
+sr_legal_e2e_assert(class_exists('SedRazavi_Legal_Private_Storage'), 'private legal storage adapter is loaded');
+$vault = SedRazavi_Legal_Private_Storage::get_instance();
+$vault->maybe_install_schema();
+$vault_documents_table = $vault->documents_table();
+$vault_tokens_table = $vault->tokens_table();
+foreach ([$vault_documents_table, $vault_tokens_table] as $vault_table) {
+    $vault_found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $vault_table));
+    sr_legal_e2e_assert($vault_found === $vault_table, 'private vault schema exists: ' . $vault_table);
+}
+if (!defined('SEDRAZAVI_PRIVATE_VAULT_DIR')) {
+    sr_legal_e2e_assert(is_wp_error($vault->storage_root()), 'vault fails closed when no off-webroot directory is configured');
+}
+$vault_user_id = get_current_user_id();
+if ($vault_user_id <= 0) {
+    $vault_user_login = 'sr_vault_token_' . strtolower(wp_generate_password(8, false, false));
+    $vault_user_id = wp_insert_user([
+        'user_login' => $vault_user_login,
+        'user_pass' => wp_generate_password(32, true, true),
+        'user_email' => $vault_user_login . '@example.test',
+        'role' => 'subscriber',
+    ]);
+}
+sr_legal_e2e_assert(!is_wp_error($vault_user_id) && $vault_user_id > 0, 'vault token test identity is available');
+$vault_document_id = wp_generate_uuid4();
+$vault_matter_id = 'VAULT-E2E-' . wp_generate_password(8, false, false);
+$vault_inserted = $wpdb->insert($vault_documents_table, [
+    'document_id' => $vault_document_id,
+    'matter_id' => $vault_matter_id,
+    'storage_key' => str_repeat('a', 48) . '.pdf',
+    'original_name' => 'e2e-document.pdf',
+    'mime_type' => 'application/pdf',
+    'file_size' => 123,
+    'sha256' => str_repeat('b', 64),
+    'created_by' => (int) $vault_user_id,
+    'created_at' => current_time('mysql', true),
+], ['%s', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s']);
+sr_legal_e2e_assert($vault_inserted === 1, 'vault test document metadata can be persisted');
+$vault_token = $vault->issue_download_token($vault_document_id, $vault_matter_id, (int) $vault_user_id);
+sr_legal_e2e_assert(is_string($vault_token) && strlen($vault_token) === 64, 'vault issues a high-entropy one-time download token');
+$wrong_user_consume = $vault->consume_download_token($vault_token, (int) $vault_user_id + 10000);
+sr_legal_e2e_assert(is_wp_error($wrong_user_consume), 'vault download token is bound to its issuing user');
+$correct_consume = $vault->consume_download_token($vault_token, (int) $vault_user_id);
+sr_legal_e2e_assert(is_array($correct_consume) && $correct_consume['document_id'] === $vault_document_id, 'vault token can be consumed by its issuing user');
+$replay_consume = $vault->consume_download_token($vault_token, (int) $vault_user_id);
+sr_legal_e2e_assert(is_wp_error($replay_consume), 'vault rejects token replay after first consumption');
+$wpdb->delete($vault_tokens_table, ['document_id' => $vault_document_id], ['%s']);
+$wpdb->delete($vault_documents_table, ['document_id' => $vault_document_id], ['%s']);
+
 // Atomic Addons limiter must count independently by scope and caller IP.
 $rate_scope = 'e2e_atomic_' . strtolower(wp_generate_password(8, false, false));
 sr_legal_e2e_assert(sedrazavi_addons_rate_limit_check($rate_scope, 2, 600),
