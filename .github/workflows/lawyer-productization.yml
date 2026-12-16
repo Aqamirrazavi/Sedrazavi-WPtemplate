@@ -38,6 +38,7 @@ jobs:
             standalone-themes/sedrazavi-lawyer-theme/archive.php
             sedrazavi-companion/sedrazavi-companion.php
             sedrazavi-companion/includes/class-case-data-service.php
+            sedrazavi-companion/includes/class-demo-importer.php
             sedrazavi-companion/includes/class-legal-frontend-components.php
             sedrazavi-companion/includes/class-elementor-legal-widgets.php
             sedrazavi-companion/includes/class-legal-matter-portal.php
