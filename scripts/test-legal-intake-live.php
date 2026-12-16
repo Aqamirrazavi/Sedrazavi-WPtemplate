@@ -7,7 +7,6 @@ if (!defined('ABSPATH') || !class_exists('SedRazavi_Legal_Intake_Appointments'))
     exit(1);
 }
 require_once ABSPATH . 'wp-admin/includes/user.php';
-require ABSPATH . 'wp-content/plugins/sedrazavi-companion/includes/class-demo-importer.php';
 function sr_legal_e2e_assert($condition, $message) {
     if (!$condition) {
         fwrite(STDERR, "FAIL: " . $message . "\n");
@@ -15,6 +14,8 @@ function sr_legal_e2e_assert($condition, $message) {
     }
     echo "PASS: " . $message . "\n";
 }
+sr_legal_e2e_assert(class_exists('SedRazavi_Demo_Importer', false), 'Companion bootstrap loads the demo importer class');
+require ABSPATH . 'wp-content/plugins/sedrazavi-companion/includes/class-demo-importer.php';
 sr_legal_e2e_assert(class_exists('SedRazavi_Demo_Importer', false), 'demo importer remains load-safe after a repeated include');
 global $wpdb;
 // Private vault schema and one-time token semantics must work even when the
