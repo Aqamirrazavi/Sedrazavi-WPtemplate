@@ -118,11 +118,11 @@ class SedRazavi_Legal_Private_Storage {
         if (!is_dir($files) && !wp_mkdir_p($files)) {
             return new WP_Error('vault_files_directory_unavailable', 'Private vault files directory is unavailable.', array('status' => 503));
         }
-        @chmod($files, 0700);
         $real_files = realpath($files);
         if (!$real_files || strpos($real_files . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) !== 0) {
             return new WP_Error('vault_path_invalid', 'Private vault files path is invalid.', array('status' => 503));
         }
+        @chmod($real_files, 0700);
         return $real_files;
     }
 
