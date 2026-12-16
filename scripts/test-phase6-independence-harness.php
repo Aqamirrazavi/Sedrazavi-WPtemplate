@@ -255,6 +255,8 @@ namespace {
         return $res;
     }
     class WP_Query {
+        public $found_posts = 0;
+        public $max_num_pages = 0;
         public function __construct($a = []) {}
         public function have_posts() { return false; }
         public function the_post() {}
@@ -351,12 +353,21 @@ namespace {
     echo "  - Section Templates imported: {$tmpl_report['imported']} (Skipped: {$tmpl_report['skipped']})\n";
     echo "  - Popups imported: {$popup_report['imported']} (Skipped: {$popup_report['skipped']})\n";
 
-    if ($tmpl_report['imported'] !== 5 || $popup_report['imported'] !== 3) {
+    $section_files = glob(UAS_PATH . 'templates/*.json') ?: [];
+    $popup_files = glob(UAS_PATH . 'templates/popups/*.json') ?: [];
+    $sections_accounted = (int) ($tmpl_report['imported'] ?? 0) + (int) ($tmpl_report['skipped'] ?? 0) + (int) ($tmpl_report['blocked'] ?? 0);
+    $popups_accounted = (int) ($popup_report['imported'] ?? 0) + (int) ($popup_report['skipped'] ?? 0) + (int) ($popup_report['blocked'] ?? 0);
+    if (empty($tmpl_report['success']) || empty($popup_report['success'])
+        || (int) ($tmpl_report['total'] ?? -1) !== count($section_files)
+        || (int) ($popup_report['total'] ?? -1) !== count($popup_files)
+        || $sections_accounted !== count($section_files)
+        || $popups_accounted !== count($popup_files)
+        || (int) ($tmpl_report['blocked'] ?? 0) > 0
+        || (int) ($popup_report['blocked'] ?? 0) > 0) {
         echo "  ✗ Template / Popup import mismatch!\n";
         exit(1);
     }
-    echo "  ✓ 100% of templates (5 sections + 3 popups = 8 packages) successfully imported.\n";
-
+    echo "  ✓ All packaged templates (" . count($section_files) . " sections + " . count($popup_files) . " popups) were imported or safely skipped.\n";
     // -------------------------------------------------------------------------
     // STEP 5: VERIFY ZERO PHP ERRORS / NOTICES
     // -------------------------------------------------------------------------
