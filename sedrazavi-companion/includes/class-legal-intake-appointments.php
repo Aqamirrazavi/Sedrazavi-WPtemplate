@@ -760,8 +760,33 @@ class SedRazavi_Legal_Intake_Appointments {
                 'done' => false,
             ];
         }
+
+        // Legacy option snapshots remain during migration reconciliation; erase
+        // matching PII there as well so a backup copy cannot defeat a privacy request.
+        $legacy_removed = 0;
+        foreach ([
+            'sedrazavi_legal_intake_records',
+            'sedrazavi_legal_appointments_records',
+        ] as $legacy_option) {
+            $legacy_rows = get_option($legacy_option, []);
+            if (!is_array($legacy_rows)) {
+                continue;
+            }
+            $filtered_rows = [];
+            foreach ($legacy_rows as $legacy_row) {
+                $legacy_phone = is_array($legacy_row) ? $this->normalize_iranian_phone($legacy_row['phone'] ?? '') : '';
+                if ($legacy_phone !== '' && hash_equals($phone, $legacy_phone)) {
+                    $legacy_removed++;
+                    continue;
+                }
+                $filtered_rows[] = $legacy_row;
+            }
+            if (count($filtered_rows) !== count($legacy_rows)) {
+                update_option($legacy_option, array_values($filtered_rows), false);
+            }
+        }
         return [
-            'items_removed' => (int) $removed_intakes + (int) $removed_appointments,
+            'items_removed' => (int) $removed_intakes + (int) $removed_appointments + $legacy_removed,
             'items_retained' => false,
             'messages' => [__('داده‌های مشاوره و نوبت‌های مرتبط با حساب کاربر حذف گردید.', 'sedrazavi-companion')],
             'done' => true,
