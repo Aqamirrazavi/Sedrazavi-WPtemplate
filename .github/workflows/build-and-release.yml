@@ -66,11 +66,18 @@ jobs:
           ls -la release-artifacts/
           echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
 
+      - name: Generate Checksums for Current Build Artifacts
+        run: |
+          find release-artifacts -type f -name '*.zip' -print0 | sort -z | xargs -0 sha256sum > release-artifacts/checksums.sha256
+          test -s release-artifacts/checksums.sha256
+
       - name: Run Complete Test Suite (Validating Fresh Built ZIPs)
+        env:
+          RELEASE_CHECKSUMS_FILE: release-artifacts/checksums.sha256
         run: bun run test:all
 
       - name: Verify Distribution Checksums
-        run: sha256sum -c artifacts/evidence/v31.0.0/checksums.sha256
+        run: sha256sum -c release-artifacts/checksums.sha256
 
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4

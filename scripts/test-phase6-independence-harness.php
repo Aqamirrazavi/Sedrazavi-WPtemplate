@@ -169,6 +169,13 @@ namespace {
     function wp_slash($s) { return $s; }
     function is_wp_error($s) { return false; }
     function taxonomy_exists($t) { return true; }
+    // Model the public post types available in this isolated harness.
+    // WordPress provides post_type_exists(); this stub is only for the
+    // standalone test double and must never be loaded in a real WP runtime.
+    $GLOBALS['mock_post_types'] = ['post', 'page', 'portfolio', 'services', 'service', 'product'];
+    function post_type_exists($post_type) {
+        return in_array((string) $post_type, $GLOBALS['mock_post_types'], true);
+    }
     function wp_set_object_terms($id, $terms, $tax) { $GLOBALS['mock_terms'][$id][$tax] = $terms; return true; }
     function wp_insert_post($args) {
         $id = ++$GLOBALS['auto_id'];

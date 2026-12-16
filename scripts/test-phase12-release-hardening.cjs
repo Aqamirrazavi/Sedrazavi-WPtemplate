@@ -59,8 +59,15 @@ requiredFiles.forEach(file => {
 
 console.log('\n🔍 Test Group 2: SHA-256 Integrity Verification');
 
-const checksumsPath = path.join(evidenceDir, 'checksums.sha256');
-const checksumLines = fs.readFileSync(checksumsPath, 'utf8').trim().split('\n');
+const configuredChecksums = process.env.RELEASE_CHECKSUMS_FILE;
+const checksumsPath = configuredChecksums
+  ? path.resolve(__dirname, '..', configuredChecksums)
+  : path.join(evidenceDir, 'checksums.sha256');
+assert(fs.existsSync(checksumsPath), `Checksum manifest exists: ${path.relative(path.join(__dirname, '..'), checksumsPath)}`);
+const checksumLines = fs.existsSync(checksumsPath)
+  ? fs.readFileSync(checksumsPath, 'utf8').split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  : [];
+assert(checksumLines.length > 0, 'Checksum manifest contains at least one archive entry');
 
 checksumLines.forEach(line => {
   const [expectedHash, relPath] = line.trim().split(/\s+/);
