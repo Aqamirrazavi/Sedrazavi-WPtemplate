@@ -10,7 +10,7 @@ if (!defined('ABSPATH') || !class_exists('\\UniversalElementorSuite\\Package_Man
     exit(1);
 }
 
-$manager = \\UniversalElementorSuite\\Package_Manager::instance();
+$manager = \UniversalElementorSuite\Package_Manager::instance();
 $result = $manager->build_custom_project_bundle(array(
     'project_name'       => 'E2E Legal Sovereign Kit',
     'project_slug'       => 'e2e-legal-sovereign-kit',
