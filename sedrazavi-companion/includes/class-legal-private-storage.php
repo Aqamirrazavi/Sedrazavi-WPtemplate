@@ -218,13 +218,11 @@ class SedRazavi_Legal_Private_Storage {
 
     public function revoke_document($document_id, $matter_id) {
         global $wpdb;
-        $updated = $wpdb->update(
-            $this->documents_table(),
-            array('revoked_at' => current_time('mysql', true)),
-            array('document_id' => sanitize_text_field($document_id), 'matter_id' => sanitize_text_field($matter_id), 'revoked_at' => null),
-            array('%s'),
-            array('%s', '%s', '%s')
-        );
+        $updated = $wpdb->query($wpdb->prepare(
+            "UPDATE {$this->documents_table()} SET revoked_at = UTC_TIMESTAMP() WHERE document_id = %s AND matter_id = %s AND revoked_at IS NULL",
+            sanitize_text_field($document_id),
+            sanitize_text_field($matter_id)
+        ));
         return $updated === 1;
     }
 
