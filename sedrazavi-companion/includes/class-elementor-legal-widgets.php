@@ -21,12 +21,12 @@ add_action('elementor/elements/categories_registered', function ($elements_manag
 });
 
 add_action('elementor/widgets/register', function ($widgets_manager) {
-    if (!class_exists('\\Elementor\\Widget_Base') || !class_exists('\\Elementor\\Controls_Manager')) {
+    if (!class_exists('\Elementor\Widget_Base') || !class_exists('\Elementor\Controls_Manager')) {
         return;
     }
 
     if (!class_exists('SedRazavi_Elementor_Legal_Services_Widget')) {
-        class SedRazavi_Elementor_Legal_Services_Widget extends \\Elementor\\Widget_Base {
+        class SedRazavi_Elementor_Legal_Services_Widget extends \Elementor\Widget_Base {
             public function get_name() { return 'sedrazavi_legal_services'; }
             public function get_title() { return __('کارت‌های خدمات حقوقی', 'sedrazavi-companion'); }
             public function get_icon() { return 'eicon-posts-grid'; }
@@ -35,16 +35,16 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
             protected function register_controls() {
                 $this->start_controls_section('content_section', [
                     'label' => __('محتوا', 'sedrazavi-companion'),
-                    'tab' => \\Elementor\\Controls_Manager::TAB_CONTENT,
+                    'tab' => \Elementor\Controls_Manager::TAB_CONTENT,
                 ]);
                 $this->add_control('title', [
                     'label' => __('عنوان بخش', 'sedrazavi-companion'),
-                    'type' => \\Elementor\\Controls_Manager::TEXT,
+                    'type' => \Elementor\Controls_Manager::TEXT,
                     'default' => __('خدمات حقوقی', 'sedrazavi-companion'),
                 ]);
                 $this->add_control('items', [
                     'label' => __('خدمات (هر خط: عنوان | توضیح)', 'sedrazavi-companion'),
-                    'type' => \\Elementor\\Controls_Manager::TEXTAREA,
+                    'type' => \Elementor\Controls_Manager::TEXTAREA,
                     'default' => "مشاوره حقوقی | بررسی و ارزیابی مسئله حقوقی\nامور قراردادها | تنظیم و بازبینی قراردادها\nدعاوی ملکی | پیگیری اختلافات ملکی",
                     'rows' => 6,
                 ]);
@@ -54,7 +54,7 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
             protected function render() {
                 $settings = $this->get_settings_for_display();
                 $cards = [];
-                foreach (preg_split('/\\r\\n|\\r|\\n/', (string) ($settings['items'] ?? '')) as $line) {
+                foreach (preg_split('/\r\n|\r|\n/', (string) ($settings['items'] ?? '')) as $line) {
                     $line = trim($line);
                     if ($line !== '') {
                         $cards[] = str_replace(',', '،', $line);
@@ -71,7 +71,7 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
     }
 
     if (!class_exists('SedRazavi_Elementor_Case_Portal_Widget')) {
-        class SedRazavi_Elementor_Case_Portal_Widget extends \\Elementor\\Widget_Base {
+        class SedRazavi_Elementor_Case_Portal_Widget extends \Elementor\Widget_Base {
             public function get_name() { return 'sedrazavi_case_portal'; }
             public function get_title() { return __('پرتال پرونده‌های موکل', 'sedrazavi-companion'); }
             public function get_icon() { return 'eicon-lock-user'; }
@@ -80,10 +80,10 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
             protected function register_controls() {
                 $this->start_controls_section('content_section', [
                     'label' => __('نمایش پرتال', 'sedrazavi-companion'),
-                    'tab' => \\Elementor\\Controls_Manager::TAB_CONTENT,
+                    'tab' => \Elementor\Controls_Manager::TAB_CONTENT,
                 ]);
                 $this->add_control('notice', [
-                    'type' => \\Elementor\\Controls_Manager::RAW_HTML,
+                    'type' => \Elementor\Controls_Manager::RAW_HTML,
                     'raw' => __('این ویجت فقط پرونده‌هایی را نمایش می‌دهد که سرویس مرکزی Companion دسترسی کاربر جاری را برای آن‌ها تأیید کند.', 'sedrazavi-companion'),
                     'content_classes' => 'elementor-panel-alert elementor-panel-alert-info',
                 ]);
