@@ -46,6 +46,7 @@ jobs:
             sedrazavi-companion/includes/class-legal-intake-appointments.php
             sedrazavi-companion/includes/class-sms-gateway-adapter.php
             sedrazavi-addons/includes/otp-auth-integration.php
+            scripts/build-e2e-custom-kit.php
             elementor-addon-suite/includes/widgets/class-widget-news-ticker.php
             elementor-addon-suite/includes/widgets/class-widget-before-after.php
             elementor-addon-suite/includes/widgets/class-widget-client-portal.php
