@@ -59,20 +59,44 @@ requiredFiles.forEach(file => {
 
 console.log('\n🔍 Test Group 2: SHA-256 Integrity Verification');
 
-const checksumsPath = path.join(evidenceDir, 'checksums.sha256');
-const checksumLines = fs.readFileSync(checksumsPath, 'utf8').trim().split('\n');
+// Historical v31 checksums remain immutable evidence. CI may supply a separate
+// checksum manifest generated from the ZIPs produced by the current build.
+const configuredChecksums = process.env.RELEASE_CHECKSUMS_FILE;
+const checksumsPath = configuredChecksums
+  ? path.resolve(process.cwd(), configuredChecksums)
+  : path.join(evidenceDir, 'checksums.sha256');
+assert(fs.existsSync(checksumsPath), `Checksum manifest exists: ${path.relative(process.cwd(), checksumsPath)}`);
 
-checksumLines.forEach(line => {
-  const [expectedHash, relPath] = line.trim().split(/\s+/);
-  const fullPath = path.join(__dirname, '..', relPath);
-  assert(fs.existsSync(fullPath), `Target archive exists for checksum: ${relPath}`);
+if (fs.existsSync(checksumsPath)) {
+  const checksumLines = fs.readFileSync(checksumsPath, 'utf8')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+  assert(checksumLines.length > 0, 'Checksum manifest contains at least one package entry');
 
-  if (fs.existsSync(fullPath)) {
-    const fileBuf = fs.readFileSync(fullPath);
-    const actualHash = crypto.createHash('sha256').update(fileBuf).digest('hex');
-    assert(actualHash === expectedHash, `SHA-256 matches for ${relPath} (${actualHash.substring(0, 16)}...)`);
-  }
-});
+  const seenPaths = new Set();
+  checksumLines.forEach((line, index) => {
+    const match = line.match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
+    assert(Boolean(match), `Checksum entry ${index + 1} has valid SHA-256 format`);
+    if (!match) return;
+
+    const [, expectedHash, relPath] = match;
+    assert(!seenPaths.has(relPath), `Checksum path is unique: ${relPath}`);
+    seenPaths.add(relPath);
+
+    const fullPath = path.resolve(process.cwd(), relPath);
+    const relativeToRoot = path.relative(path.join(__dirname, '..'), fullPath);
+    assert(!relativeToRoot.startsWith('..') && !path.isAbsolute(relativeToRoot), `Checksum target stays inside repository: ${relPath}`);
+    if (relativeToRoot.startsWith('..') || path.isAbsolute(relativeToRoot)) return;
+
+    assert(fs.existsSync(fullPath), `Target archive exists for checksum: ${relPath}`);
+    if (fs.existsSync(fullPath)) {
+      const fileBuf = fs.readFileSync(fullPath);
+      const actualHash = crypto.createHash('sha256').update(fileBuf).digest('hex');
+      assert(actualHash === expectedHash, `SHA-256 matches for ${relPath} (${actualHash.substring(0, 16)}...)`);
+    }
+  });
+}
 
 console.log('\n🔍 Test Group 3: Traceability & SBOM Compliance');
 
