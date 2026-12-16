@@ -107,10 +107,12 @@ class SedRazavi_Legal_Private_Storage {
         if (!$root || ($root === $web_root) || strpos($root . DIRECTORY_SEPARATOR, $web_prefix) === 0 || !is_writable($root)) {
             return new WP_Error('vault_must_be_off_webroot', 'Private vault must be writable and outside the WordPress web root.', array('status' => 503));
         }
+        @chmod($root, 0700);
         $files = $root . DIRECTORY_SEPARATOR . 'files';
         if (!is_dir($files) && !wp_mkdir_p($files)) {
             return new WP_Error('vault_files_directory_unavailable', 'Private vault files directory is unavailable.', array('status' => 503));
         }
+        @chmod($files, 0700);
         $real_files = realpath($files);
         if (!$real_files || strpos($real_files . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) !== 0) {
             return new WP_Error('vault_path_invalid', 'Private vault files path is invalid.', array('status' => 503));
@@ -132,6 +134,9 @@ class SedRazavi_Legal_Private_Storage {
             return new WP_Error('file_size_rejected', 'File size must be between 1 byte and 20 MiB.', array('status' => 413));
         }
         $extension = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!function_exists('finfo_open')) {
+            return new WP_Error('mime_detection_unavailable', 'Server-side file type verification is unavailable.', array('status' => 503));
+        }
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
         if ($finfo) {
