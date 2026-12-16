@@ -41,6 +41,7 @@ jobs:
             sedrazavi-companion/includes/class-legal-frontend-components.php
             sedrazavi-companion/includes/class-elementor-legal-widgets.php
             sedrazavi-companion/includes/class-legal-matter-portal.php
+            sedrazavi-companion/includes/class-legal-private-storage.php
             sedrazavi-companion/includes/class-legal-intake-appointments.php
             sedrazavi-companion/includes/class-sms-gateway-adapter.php
             sedrazavi-addons/includes/otp-auth-integration.php
