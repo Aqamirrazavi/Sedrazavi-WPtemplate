@@ -260,10 +260,7 @@ function sedrazavi_api_handle_otp_verify($request) {
         }
     }
 
-    // Rotate session tokens and establish a real WordPress authenticated session.
-    if (function_exists('wp_destroy_all_sessions')) {
-        WP_Session_Tokens::get_instance($user_id)->destroy_all();
-    }
+    // Establish a WordPress authenticated session without invalidating the user's other devices.
     wp_set_current_user($user_id);
     wp_set_auth_cookie($user_id, true, is_ssl());
     do_action('wp_login', $user->user_login, $user);
