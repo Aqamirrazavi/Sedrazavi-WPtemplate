@@ -122,7 +122,9 @@ class SedRazavi_Legal_Private_Storage {
         if (!$real_files || strpos($real_files . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) !== 0) {
             return new WP_Error('vault_path_invalid', 'Private vault files path is invalid.', array('status' => 503));
         }
-        @chmod($real_files, 0700);
+        if (!@chmod($real_files, 0700) || !is_writable($real_files)) {
+            return new WP_Error('vault_permissions_invalid', 'Private vault file directory permissions are not secure.', array('status' => 503));
+        }
         return $real_files;
     }
 
@@ -135,9 +137,13 @@ class SedRazavi_Legal_Private_Storage {
         if (empty($file['tmp_name']) || !isset($file['error']) || (int) $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
             return new WP_Error('invalid_upload', 'Uploaded file is missing or invalid.', array('status' => 400));
         }
-        $size = isset($file['size']) ? (int) $file['size'] : (int) filesize($file['tmp_name']);
+        $size = (int) filesize($file['tmp_name']);
         if ($size <= 0 || $size > self::MAX_FILE_SIZE) {
             return new WP_Error('file_size_rejected', 'File size must be between 1 byte and 20 MiB.', array('status' => 413));
+        }
+        $matter_id = sanitize_text_field($matter_id);
+        if ($matter_id === '' || strlen($matter_id) > 191) {
+            return new WP_Error('invalid_matter_id', 'Matter identifier is invalid.', array('status' => 400));
         }
         $extension = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
         if (!function_exists('finfo_open')) {
@@ -163,8 +169,15 @@ class SedRazavi_Legal_Private_Storage {
         if (!move_uploaded_file($file['tmp_name'], $destination)) {
             return new WP_Error('vault_write_failed', 'Private document could not be stored.', array('status' => 500));
         }
-        @chmod($destination, 0600);
+        if (!@chmod($destination, 0600)) {
+            @unlink($destination);
+            return new WP_Error('vault_permissions_invalid', 'Private document permissions could not be secured.', array('status' => 500));
+        }
         $sha256 = hash_file('sha256', $destination);
+        if (!is_string($sha256) || strlen($sha256) !== 64) {
+            @unlink($destination);
+            return new WP_Error('vault_integrity_failed', 'Private document integrity digest could not be generated.', array('status' => 500));
+        }
         $table = $this->documents_table();
         $inserted = $wpdb->insert($table, array(
             'document_id' => $document_id,
