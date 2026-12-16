@@ -66,10 +66,11 @@ jobs:
           ls -la release-artifacts/
           echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
 
-      - name: Generate Checksums for Current Build Artifacts
+      - name: Generate Checksums for Fresh Build Artifacts
         run: |
           find release-artifacts -type f -name '*.zip' -print0 | sort -z | xargs -0 sha256sum > release-artifacts/checksums.sha256
           test -s release-artifacts/checksums.sha256
+          echo "Generated checksum manifest for $(wc -l < release-artifacts/checksums.sha256) ZIP packages."
 
       - name: Run Complete Test Suite (Validating Fresh Built ZIPs)
         env:
