@@ -126,6 +126,7 @@ function sedrazavi_companion_init() {
         'SedRazavi_Webhook_Dispatcher',
         'SedRazavi_Library_Engine',
         'SedRazavi_Legal_Intake_Appointments',
+        'SedRazavi_Legal_Private_Storage',
         'SedRazavi_Legal_Matter_Portal',
         'SedRazavi_Diagnostics_Doctor',
         'SedRazavi_Ecosystem_Publisher',
