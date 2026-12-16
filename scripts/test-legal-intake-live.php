@@ -140,6 +140,30 @@ sr_legal_e2e_assert(SedRazavi_Case_Data_Service::can_user_access_case($case_id, 
 update_post_meta($case_id, '_sedrazavi_client_user_id', (int) $case_client_id);
 sr_legal_e2e_assert(SedRazavi_Case_Data_Service::can_user_access_case($case_id, (int) $case_client_id),
     'explicit client binding grants access to the confidential case');
+
+// Exercise the matter portal's own data projection and access check. Post authorship
+// must not silently become a client binding when the canonical meta is absent.
+delete_post_meta($case_id, '_sedrazavi_client_user_id');
+delete_post_meta($case_id, '_sedrazavi_assigned_lawyer_id');
+$previous_user_id = get_current_user_id();
+wp_set_current_user((int) $case_author_id);
+$matter_portal = SedRazavi_Legal_Matter_Portal::get_instance();
+$matter_request = new WP_REST_Request('GET', '/sedrazavi/v1/matters/case-details');
+$matter_request->set_param('matter_id', 'CASE-' . (int) $case_id);
+$author_matter_result = $matter_portal->rest_get_case_details($matter_request);
+sr_legal_e2e_assert(is_wp_error($author_matter_result) && $author_matter_result->get_error_code() === 'forbidden_access',
+    'matter portal does not infer client ownership from post authorship');
+update_post_meta($case_id, '_sedrazavi_assigned_lawyer_id', (int) $case_lawyer_id);
+wp_set_current_user((int) $case_lawyer_id);
+$lawyer_matter_result = $matter_portal->rest_get_case_details($matter_request);
+sr_legal_e2e_assert($lawyer_matter_result instanceof WP_REST_Response,
+    'matter portal allows explicitly assigned legal counsel');
+update_post_meta($case_id, '_sedrazavi_client_user_id', (int) $case_client_id);
+wp_set_current_user((int) $case_client_id);
+$client_matter_result = $matter_portal->rest_get_case_details($matter_request);
+sr_legal_e2e_assert($client_matter_result instanceof WP_REST_Response,
+    'matter portal allows explicitly bound client');
+wp_set_current_user((int) $previous_user_id);
 wp_delete_post((int) $case_id, true);
 wp_delete_user((int) $case_author_id);
 wp_delete_user((int) $case_lawyer_id);
