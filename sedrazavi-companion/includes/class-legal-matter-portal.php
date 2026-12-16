@@ -57,6 +57,13 @@ class SedRazavi_Legal_Matter_Portal {
             'permission_callback' => [$this, 'check_authenticated_client'],
         ]);
 
+        // Staff-only revocation immediately blocks future token issuance and streams.
+        register_rest_route('sedrazavi/v1', '/matters/revoke-document', [
+            'methods'  => 'POST',
+            'callback' => [$this, 'rest_revoke_private_document'],
+            'permission_callback' => [$this, 'check_authenticated_client'],
+        ]);
+
         // Generate one-time download token for a private document
         register_rest_route('sedrazavi/v1', '/matters/download-token', [
             'methods'  => 'POST',
@@ -228,6 +235,33 @@ class SedRazavi_Legal_Matter_Portal {
             'created_by' => get_current_user_id(),
         ]);
         return rest_ensure_response(['status' => 'success', 'document' => $document]);
+    }
+
+    /**
+     * Revoke a private document. Existing tokens cannot stream a revoked document.
+     */
+    public function rest_revoke_private_document($request) {
+        if (!$this->is_staff_user($request)) {
+            return new WP_Error('forbidden_revoke', 'فقط کارکنان مجاز حقوقی می‌توانند دسترسی سند را لغو کنند.', ['status' => 403]);
+        }
+        if (!class_exists('SedRazavi_Legal_Private_Storage')) {
+            return new WP_Error('vault_adapter_missing', 'سرویس مخزن خصوصی در دسترس نیست.', ['status' => 503]);
+        }
+        $document_id = sanitize_text_field($request->get_param('document_id') ?: '');
+        $matter_id = sanitize_text_field($request->get_param('matter_id') ?: '');
+        if ($document_id === '' || $matter_id === '') {
+            return new WP_Error('missing_params', 'شناسه سند و پرونده الزامی است.', ['status' => 400]);
+        }
+        $storage = SedRazavi_Legal_Private_Storage::get_instance();
+        if (!$storage->revoke_document($document_id, $matter_id)) {
+            return new WP_Error('document_not_found', 'سند فعال برای لغو دسترسی یافت نشد.', ['status' => 404]);
+        }
+        $this->log_matter_access('private_document_revoked', [
+            'document_id' => $document_id,
+            'matter_id' => $matter_id,
+            'revoked_by' => get_current_user_id(),
+        ]);
+        return rest_ensure_response(['status' => 'success', 'revoked' => true]);
     }
 
     /**
