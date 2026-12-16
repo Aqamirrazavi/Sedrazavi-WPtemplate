@@ -157,7 +157,17 @@ function sedrazavi_api_handle_otp_send($request) {
         'attempts'  => 0,
     ), 180);
 
-    do_action('sedrazavi_send_sms', $phone, get_option('sedrazavi_sms_otp_pattern', 'otp-auth'), array('code' => $code));
+    // Do not report OTP success unless a configured provider confirms a 2xx response.
+    $pattern = get_option('sedrazavi_sms_otp_pattern', 'otp-auth');
+    $delivery = apply_filters('sedrazavi_send_sms_result', null, $phone, $pattern, array('code' => $code));
+    if (is_wp_error($delivery) || $delivery !== true) {
+        delete_transient('sr_addons_otp_' . $otp_token);
+        do_action('sedrazavi_security_event', 'otp_sms_delivery_failed', array(
+            'phone_hash' => hash('sha256', $phone),
+            'error_code' => is_wp_error($delivery) ? $delivery->get_error_code() : 'delivery_unconfirmed',
+        ));
+        return new WP_Error('otp_delivery_failed', 'ارسال پیامک تأیید نشد؛ لطفاً بعداً دوباره تلاش کنید.', array('status' => 503));
+    }
 
     return rest_ensure_response(array(
         'success'   => true,
