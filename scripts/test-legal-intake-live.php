@@ -59,6 +59,39 @@ wp_delete_user((int) $case_author_id);
 wp_delete_user((int) $case_lawyer_id);
 wp_delete_user((int) $case_client_id);
 
+// SMS adapter must fail closed without credentials and accept only a confirmed
+// provider response. The success path is preempted locally; no external SMS is sent.
+if (class_exists('SedRazavi_SMS_Gateway_Adapter')) {
+    $sms_adapter = SedRazavi_SMS_Gateway_Adapter::get_instance();
+    $old_sms_provider = get_option('sedrazavi_sms_provider', null);
+    $old_sms_key = get_option('sedrazavi_sms_api_key', null);
+    update_option('sedrazavi_sms_provider', 'ippanel');
+    update_option('sedrazavi_sms_api_key', '');
+    $missing_key_result = $sms_adapter->dispatch_sms('09120000000', 'e2e-test', ['code' => '000000']);
+    sr_legal_e2e_assert(is_wp_error($missing_key_result) && $missing_key_result->get_error_code() === 'sms_provider_not_configured',
+        'SMS adapter refuses to report delivery without provider credentials');
+
+    update_option('sedrazavi_sms_api_key', 'e2e-dummy-key');
+    $mock_sms_http = function ($preempt, $args, $url) {
+        return [
+            'headers' => [],
+            'body' => '{"status":"accepted"}',
+            'response' => ['code' => 202, 'message' => 'Accepted'],
+            'cookies' => [],
+            'filename' => null,
+        ];
+    };
+    add_filter('pre_http_request', $mock_sms_http, 10, 3);
+    $accepted_result = $sms_adapter->dispatch_sms('09120000000', 'e2e-test', ['code' => '000000']);
+    remove_filter('pre_http_request', $mock_sms_http, 10);
+    sr_legal_e2e_assert($accepted_result === true, 'SMS adapter accepts a confirmed 2xx provider response');
+
+    if ($old_sms_provider === null) { delete_option('sedrazavi_sms_provider'); }
+    else { update_option('sedrazavi_sms_provider', $old_sms_provider); }
+    if ($old_sms_key === null) { delete_option('sedrazavi_sms_api_key'); }
+    else { update_option('sedrazavi_sms_api_key', $old_sms_key); }
+}
+
 $engine = SedRazavi_Legal_Intake_Appointments::get_instance();
 $engine->maybe_install_schema();
 $intake_table = $wpdb->prefix . 'sedrazavi_legal_intake';
