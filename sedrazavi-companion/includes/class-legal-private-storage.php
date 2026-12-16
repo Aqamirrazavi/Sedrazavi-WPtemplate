@@ -111,7 +111,7 @@ class SedRazavi_Legal_Private_Storage {
         }
         $root = realpath($candidate);
         $web_prefix = rtrim($web_root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-        if (!$root || ($root === $web_root) || strpos($root . DIRECTORY_SEPARATOR, $web_prefix) === 0 || !is_writable($root)) {
+        if (!$root || ($root === $web_root) || strpos($root . DIRECTORY_SEPARATOR, $web_prefix) === 0) {
             return new WP_Error('vault_must_be_off_webroot', 'Private vault must be writable and outside the WordPress web root.', array('status' => 503));
         }
         $files = $root . DIRECTORY_SEPARATOR . 'files';
