@@ -539,6 +539,11 @@ class SedRazavi_Legal_Intake_Appointments {
         if ($updated === false) {
             return new WP_Error('intake_update_failed', 'به‌روزرسانی درخواست انجام نشد.', ['status' => 500]);
         }
+        $this->log_audit_event('intake_triage_updated', [
+            'reference_code' => $ref_code,
+            'status' => $new_status,
+            'assignment_changed' => ($assigned !== ''),
+        ]);
 
         return rest_ensure_response([
             'status'  => 'success',
