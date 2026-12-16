@@ -64,7 +64,7 @@ class Universal_News_Ticker_Widget extends Universal_Widget_Base {
     protected function render() {
         $settings = $this->get_settings_for_display();
         $badge = !empty($settings['ticker_badge']) ? $settings['ticker_badge'] : esc_html__('خبر فوری', 'universal-elementor-suite');
-        $count = !empty($settings['posts_count']) ? absint($settings['posts_count']) : 5;
+        $count = !empty($settings['posts_count']) ? max(1, min(15, (int) $settings['posts_count'])) : 5;
 
         if (shortcode_exists('sedrazavi_breaking_news')) {
             echo do_shortcode(sprintf(
