@@ -27,7 +27,16 @@ foreach ([$vault_documents_table, $vault_tokens_table] as $vault_table) {
 }
 if (!defined('SEDRAZAVI_PRIVATE_VAULT_DIR')) {
     sr_legal_e2e_assert(is_wp_error($vault->storage_root()), 'vault fails closed when no off-webroot directory is configured');
+    $vault_test_root = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'sedrazavi-vault-e2e-' . strtolower(wp_generate_password(10, false, false));
+    define('SEDRAZAVI_PRIVATE_VAULT_DIR', $vault_test_root);
 }
+$vault_root_result = $vault->storage_root();
+sr_legal_e2e_assert(is_string($vault_root_result) && is_dir($vault_root_result), 'vault accepts an explicitly configured off-webroot directory');
+$vault_web_root = realpath(ABSPATH);
+sr_legal_e2e_assert(!$vault_web_root || strpos($vault_root_result . DIRECTORY_SEPARATOR, rtrim($vault_web_root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) !== 0,
+    'vault storage resolves outside the public WordPress root');
+$unsafe_path = $vault->absolute_file_path(['storage_key' => '../../etc/passwd']);
+sr_legal_e2e_assert(is_wp_error($unsafe_path), 'vault rejects path traversal storage keys');
 $vault_user_id = get_current_user_id();
 $vault_created_user_id = 0;
 if ($vault_user_id <= 0) {
@@ -76,6 +85,10 @@ $wpdb->delete($vault_documents_table, ['document_id' => $vault_document_id], ['%
 if ($vault_created_user_id > 0) {
     require_once ABSPATH . 'wp-admin/includes/user.php';
     wp_delete_user($vault_created_user_id);
+}
+if (!empty($vault_test_root) && is_dir($vault_test_root . DIRECTORY_SEPARATOR . 'files')) {
+    @rmdir($vault_test_root . DIRECTORY_SEPARATOR . 'files');
+    @rmdir($vault_test_root);
 }
 
 // Atomic Addons limiter must count independently by scope and caller IP.
