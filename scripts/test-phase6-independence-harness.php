@@ -168,6 +168,7 @@ namespace {
     if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_options'] = [];
+    $GLOBALS['mock_transients'] = [];
     $GLOBALS['mock_posts'] = [];
     $GLOBALS['mock_post_meta'] = [];
     $GLOBALS['mock_terms'] = [];
@@ -204,6 +205,11 @@ namespace {
     function get_option($k, $def = false) { return $GLOBALS['mock_options'][$k] ?? $def; }
     function update_option($k, $v) { $GLOBALS['mock_options'][$k] = $v; return true; }
     function delete_option($k) { unset($GLOBALS['mock_options'][$k]); return true; }
+    // The dynamic query engine uses the WordPress transient API for cached
+    // widget queries. Model its miss/store/read lifecycle in this isolated harness.
+    function get_transient($key) { return $GLOBALS['mock_transients'][$key] ?? false; }
+    function set_transient($key, $value, $expiration = 0) { $GLOBALS['mock_transients'][$key] = $value; return true; }
+    function delete_transient($key) { unset($GLOBALS['mock_transients'][$key]); return true; }
     function wp_register_style($h, $src, $deps = [], $ver = false) {}
     function wp_register_script($h, $src, $deps = [], $ver = false, $f = false) {}
     function wp_enqueue_style($h, $src = '', $deps = [], $ver = false) {}
