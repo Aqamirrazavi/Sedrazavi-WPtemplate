@@ -6,6 +6,7 @@ if (!defined('ABSPATH') || !class_exists('SedRazavi_Legal_Intake_Appointments'))
     fwrite(STDERR, "Legal intake E2E: companion module is not loaded.\n");
     exit(1);
 }
+require_once ABSPATH . 'wp-admin/includes/user.php';
 function sr_legal_e2e_assert($condition, $message) {
     if (!$condition) {
         fwrite(STDERR, "FAIL: " . $message . "\n");
