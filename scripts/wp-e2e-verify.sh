@@ -103,11 +103,26 @@ sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-# Copy & activate a standalone theme from standalone-themes pool to prove zero parent dependency
-if [ -d "${STANDALONE_POOL}/sedrazavi-legal-theme" ]; then
-  rm -rf "${THEME_ROOT}/sedrazavi-legal-theme"
-  cp -r "${STANDALONE_POOL}/sedrazavi-legal-theme" "${THEME_ROOT}/sedrazavi-legal-theme"
-  wp theme activate sedrazavi-legal-theme --allow-root
+# Copy & activate the actual standalone lawyer theme to prove its independent
+# install path (the old sedrazavi-legal-theme directory name no longer exists).
+if [ -d "${STANDALONE_POOL}/sedrazavi-lawyer-theme" ]; then
+  rm -rf "${THEME_ROOT}/sedrazavi-lawyer-theme"
+  cp -r "${STANDALONE_POOL}/sedrazavi-lawyer-theme" "${THEME_ROOT}/sedrazavi-lawyer-theme"
+  wp theme activate sedrazavi-lawyer-theme --allow-root
+  ACTIVE_THEME=$(wp option get stylesheet --allow-root)
+  if [ "${ACTIVE_THEME}" != "sedrazavi-lawyer-theme" ]; then
+    echo "FAIL: Standalone lawyer theme did not become active (active: ${ACTIVE_THEME})"
+    exit 1
+  fi
+  FRONT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}/")
+  if [ "${FRONT_STATUS}" != "200" ]; then
+    echo "FAIL: Standalone lawyer theme front page returned HTTP ${FRONT_STATUS}"
+    exit 1
+  fi
+  echo "  PASS: Standalone lawyer theme activated and front page returned HTTP 200."
+else
+  echo "FAIL: Standalone lawyer theme package is missing from standalone-themes pool."
+  exit 1
 fi
 
 # Install custom kit ZIP onto clean Site B plugins folder and activate
