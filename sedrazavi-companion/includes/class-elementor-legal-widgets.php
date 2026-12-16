@@ -82,6 +82,11 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
                     'label' => __('نمایش پرتال', 'sedrazavi-companion'),
                     'tab' => \Elementor\Controls_Manager::TAB_CONTENT,
                 ]);
+                $this->add_control('title', [
+                    'label' => __('عنوان پرتال', 'sedrazavi-companion'),
+                    'type' => \\Elementor\\Controls_Manager::TEXT,
+                    'default' => __('پرونده‌های مرتبط با حساب شما', 'sedrazavi-companion'),
+                ]);
                 $this->add_control('notice', [
                     'type' => \Elementor\Controls_Manager::RAW_HTML,
                     'raw' => __('این ویجت فقط پرونده‌هایی را نمایش می‌دهد که سرویس مرکزی Companion دسترسی کاربر جاری را برای آن‌ها تأیید کند.', 'sedrazavi-companion'),
@@ -92,7 +97,9 @@ add_action('elementor/widgets/register', function ($widgets_manager) {
 
             protected function render() {
                 if (shortcode_exists('sedrazavi_case_portal')) {
-                    echo do_shortcode('[sedrazavi_case_portal]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    $settings = $this->get_settings_for_display();
+                    $shortcode = sprintf('[sedrazavi_case_portal title="%s"]', esc_attr((string) ($settings['title'] ?? '')));
+                    echo do_shortcode($shortcode); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                     return;
                 }
                 echo '<div class="sr-notice">' . esc_html__('ماژول پرتال پرونده در دسترس نیست.', 'sedrazavi-companion') . '</div>';
