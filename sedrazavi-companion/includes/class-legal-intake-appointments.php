@@ -294,6 +294,14 @@ class SedRazavi_Legal_Intake_Appointments {
             'permission_callback' => [$this, 'check_staff_permission'],
         ]);
 
+        // Staff-controlled rescheduling uses the unique active-slot constraint
+        // to prevent concurrent double booking.
+        register_rest_route('sedrazavi/v1', '/appointments/reschedule', [
+            'methods' => 'POST',
+            'callback' => [$this, 'rest_reschedule_appointment'],
+            'permission_callback' => [$this, 'check_staff_permission'],
+        ]);
+
         // Public Appointment Booking Execution (Honeypot + Rate-Limited + Mobile Validated)
         register_rest_route('sedrazavi/v1', '/appointments/book', [
             'methods'  => 'POST',
@@ -668,6 +676,59 @@ class SedRazavi_Legal_Intake_Appointments {
         }
         $this->log_audit_event('appointment_status_changed', ['booking_id' => $booking_id, 'status' => $status]);
         return rest_ensure_response(['status' => 'success', 'booking_id' => $booking_id, 'appointment_status' => $status]);
+    }
+
+    /**
+     * Reschedule an active or cancelled appointment to a valid future slot.
+     * The unique slot_active index is the final concurrency guard.
+     */
+    public function rest_reschedule_appointment($request) {
+        global $wpdb;
+        $booking_id = sanitize_text_field($request->get_param('booking_id') ?: '');
+        $new_slot_id = sanitize_text_field($request->get_param('new_slot_id') ?: '');
+        if ($booking_id === '' || !in_array($new_slot_id, $this->get_valid_slot_ids(), true)) {
+            return new WP_Error('invalid_reschedule', 'شناسه نوبت یا زمان جدید معتبر نیست.', ['status' => 400]);
+        }
+
+        $table = $this->get_appointment_table();
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT booking_id, status FROM {$table} WHERE booking_id = %s LIMIT 1",
+            $booking_id
+        ), ARRAY_A);
+        if (!$row) {
+            return new WP_Error('appointment_not_found', 'نوبت مورد نظر یافت نشد.', ['status' => 404]);
+        }
+        if (!in_array($row['status'], ['scheduled', 'cancelled'], true)) {
+            return new WP_Error('appointment_not_reschedulable', 'وضعیت فعلی این نوبت اجازه تغییر زمان را نمی‌دهد.', ['status' => 409]);
+        }
+
+        $updated = $wpdb->update($table, [
+            'slot_id' => $new_slot_id,
+            'slot_active' => $new_slot_id,
+            'status' => 'scheduled',
+            'updated_at' => current_time('mysql'),
+        ], ['booking_id' => $booking_id], ['%s', '%s', '%s', '%s'], ['%s']);
+
+        if ($updated === false) {
+            if (stripos((string) $wpdb->last_error, 'duplicate') !== false) {
+                return new WP_Error('slot_taken', 'زمان انتخاب‌شده قبلاً رزرو شده است.', ['status' => 409]);
+            }
+            error_log('[SedRazavi] Appointment reschedule failed: ' . $wpdb->last_error);
+            return new WP_Error('appointment_reschedule_failed', 'تغییر زمان نوبت انجام نشد.', ['status' => 500]);
+        }
+
+        $this->log_audit_event('appointment_rescheduled', [
+            'booking_id' => $booking_id,
+            'new_slot_id' => $new_slot_id,
+        ]);
+        do_action('sedrazavi_appointment_rescheduled', $booking_id, $new_slot_id);
+
+        return rest_ensure_response([
+            'status' => 'success',
+            'booking_id' => $booking_id,
+            'slot_id' => $new_slot_id,
+            'timezone' => 'Asia/Tehran',
+        ]);
     }
 
     /**
