@@ -810,6 +810,10 @@ class SedRazavi_Legal_Intake_Appointments {
             "DELETE FROM {$intake_table} WHERE retention_expires < %s",
             $now
         ));
+        if ($purged_count === false) {
+            error_log('[SedRazavi] Legal intake retention purge failed: ' . $wpdb->last_error);
+            return;
+        }
         $rate_table = $wpdb->prefix . 'sedrazavi_legal_rate_limits';
         $wpdb->query($wpdb->prepare("DELETE FROM {$rate_table} WHERE expires_at < %d", time()));
 
@@ -829,10 +833,6 @@ class SedRazavi_Legal_Intake_Appointments {
                 update_option('sedrazavi_legal_intake_records', $legacy_filtered, false);
                 $purged_count = (int) $purged_count + $legacy_purged;
             }
-        }
-        if ($purged_count === false) {
-            error_log('[SedRazavi] Legal intake retention purge failed: ' . $wpdb->last_error);
-            return;
         }
         if ($purged_count > 0) {
             $this->log_audit_event('intake_retention_purge', ['purged_count' => (int) $purged_count]);
