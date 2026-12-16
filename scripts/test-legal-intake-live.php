@@ -61,6 +61,39 @@ for ($i = 0; $i < 5; $i++) {
     }
 }
 sr_legal_e2e_assert(is_wp_error($blocked) && $blocked->get_error_code() === 'rate_limited', 'public intake rate limit blocks excess writes');
+
+// WordPress privacy callbacks must find a phone-linked client and remove both
+// canonical table rows and legacy migration snapshots.
+$privacy_email = 'legal-e2e-' . wp_generate_password(8, false, false) . '@example.test';
+$privacy_user_id = wp_insert_user(array(
+    'user_login' => 'legal_e2e_' . wp_generate_password(8, false, false),
+    'user_pass' => wp_generate_password(32, true, true),
+    'user_email' => $privacy_email,
+    'role' => 'subscriber',
+));
+sr_legal_e2e_assert(!is_wp_error($privacy_user_id) && $privacy_user_id > 0, 'privacy test client identity is provisioned');
+update_user_meta($privacy_user_id, '_sedrazavi_phone', $phone);
+$export = $engine->export_user_personal_data($privacy_email);
+sr_legal_e2e_assert(!empty($export['data']) && $export['done'] === true, 'privacy export resolves the verified phone-linked account');
+update_option('sedrazavi_legal_intake_records', [[
+    'reference_code' => 'LEGACY-E2E-' . wp_generate_password(5, false, false),
+    'phone' => $phone,
+    'retention_expires' => gmdate('Y-m-d H:i:s', time() + DAY_IN_SECONDS),
+]]);
+update_option('sedrazavi_legal_appointments_records', [[
+    'booking_id' => 'APT-LEGACY-E2E-' . wp_generate_password(5, false, false),
+    'phone' => $phone,
+]]);
+$erase = $engine->erase_user_personal_data($privacy_email);
+sr_legal_e2e_assert($erase['done'] === true && $erase['items_retained'] === false, 'privacy erasure completes across canonical and legacy stores');
+$remaining_intakes = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$intake_table} WHERE phone = %s", $phone));
+$legacy_intakes = get_option('sedrazavi_legal_intake_records', []);
+$legacy_appointments = get_option('sedrazavi_legal_appointments_records', []);
+sr_legal_e2e_assert($remaining_intakes === 0, 'privacy erasure removes canonical intake records');
+sr_legal_e2e_assert(empty($legacy_intakes) && empty($legacy_appointments), 'privacy erasure removes legacy snapshot copies');
+require_once ABSPATH . 'wp-admin/includes/user.php';
+wp_delete_user((int) $privacy_user_id);
+
 $slots = $engine->rest_get_available_slots(new WP_REST_Request('GET', '/sedrazavi/v1/appointments/slots'));
 $slot_data = $slots instanceof WP_REST_Response ? $slots->get_data() : [];
 $slot_id = '';
