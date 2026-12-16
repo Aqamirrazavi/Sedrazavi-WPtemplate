@@ -47,6 +47,32 @@ sr_phone_otp_assert($user && in_array('sr_client', (array) $user->roles, true), 
 $replay = sedrazavi_api_handle_otp_verify($verify_request);
 sr_phone_otp_assert(is_wp_error($replay) && $replay->get_error_code() === 'expired_otp', 'consumed OTP challenge cannot be replayed');
 wp_logout();
-remove_action('sedrazavi_send_sms', $capture, 1);
 
+// A verified phone number attached to a privileged account must never grant
+// access through the client-facing OTP endpoint.
+$admin_phone = '0912' . (string) random_int(1000000, 9999999);
+$admin_user_id = wp_insert_user(array(
+    'user_login' => 'sr_otp_admin_' . wp_generate_password(6, false, false),
+    'user_pass' => wp_generate_password(32, true, true),
+    'user_email' => 'otp-admin-' . wp_generate_password(8, false, false) . '@example.test',
+    'role' => 'administrator',
+));
+sr_phone_otp_assert(!is_wp_error($admin_user_id) && $admin_user_id > 0, 'privileged test identity is provisioned');
+update_user_meta($admin_user_id, '_sedrazavi_phone', $admin_phone);
+$admin_send_request = new WP_REST_Request('POST', '/sedrazavi/v1/otp/send');
+$admin_send_request->set_param('phone', $admin_phone);
+$admin_send = sedrazavi_api_handle_otp_send($admin_send_request);
+$admin_send_data = $admin_send instanceof WP_REST_Response ? $admin_send->get_data() : [];
+sr_phone_otp_assert($admin_send instanceof WP_REST_Response && !empty($admin_send_data['otpToken']) && preg_match('/^[0-9]{6}$/', $captured_code), 'privileged phone receives challenge but not authentication');
+$admin_verify_request = new WP_REST_Request('POST', '/sedrazavi/v1/otp/verify');
+$admin_verify_request->set_param('phone', $admin_phone);
+$admin_verify_request->set_param('otpToken', $admin_send_data['otpToken']);
+$admin_verify_request->set_param('code', $captured_code);
+$admin_verify = sedrazavi_api_handle_otp_verify($admin_verify_request);
+sr_phone_otp_assert(is_wp_error($admin_verify) && $admin_verify->get_error_code() === 'otp_client_login_only', 'administrator OTP login is blocked');
+sr_phone_otp_assert(get_current_user_id() === 0, 'blocked privileged OTP does not establish a session');
+require_once ABSPATH . 'wp-admin/includes/user.php';
+wp_delete_user((int) $admin_user_id);
+
+remove_action('sedrazavi_send_sms', $capture, 1);
 echo "Phone OTP live integration checks completed.\n";
