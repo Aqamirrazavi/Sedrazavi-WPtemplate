@@ -348,27 +348,27 @@ class SedRazavi_Legal_Intake_Appointments {
         // 4. Cryptographic Reference Token Generation (Non-leaking ID)
         $ref_code = 'LEG-' . strtoupper(wp_generate_password(6, false, false)) . '-' . gmdate('d');
 
-        // 5. Store Intake in DB
-        $intake_record = [
-            'reference_code'     => $ref_code,
-            'client_name'        => $name,
-            'phone'              => $phone,
-            'topic'              => $topic,
-            'urgency'            => in_array($urgency, ['normal', 'high', 'critical']) ? $urgency : 'normal',
-            'status'             => 'new',
-            'assigned_to'        => 'دکتر سیده مریم رضوی',
-            'consent_recorded'   => 1,
-            'retention_expires'  => gmdate('Y-m-d H:i:s', strtotime('+180 days')),
-            'created_at'         => gmdate('Y-m-d H:i:s'),
-        ];
-
-        $intake_list = get_option('sedrazavi_legal_intake_records', []);
-        $intake_list[] = $intake_record;
-        // Keep max 200 records in demo option store
-        if (count($intake_list) > 200) {
-            $intake_list = array_slice($intake_list, -200);
+        // 5. Persist the intake in its indexed table (never in a serialized options blob).
+        global $wpdb;
+        $intake_table = $this->get_intake_table();
+        $created_at = current_time('mysql', true);
+        $inserted = $wpdb->insert($intake_table, [
+            'reference_code' => $ref_code,
+            'client_name' => $name,
+            'phone' => $phone,
+            'topic' => $topic,
+            'urgency' => in_array($urgency, ['normal', 'high', 'critical'], true) ? $urgency : 'normal',
+            'status' => 'new',
+            'assigned_to' => '',
+            'consent_recorded' => 1,
+            'retention_expires' => gmdate('Y-m-d H:i:s', time() + (180 * DAY_IN_SECONDS)),
+            'created_at' => $created_at,
+            'updated_at' => $created_at,
+        ], ['%s','%s','%s','%s','%s','%s','%s','%d','%s','%s','%s']);
+        if ($inserted !== 1) {
+            error_log('[SedRazavi] Legal intake insert failed: ' . $wpdb->last_error);
+            return new WP_Error('intake_storage_error', 'ثبت درخواست در حال حاضر امکان‌پذیر نیست؛ لطفاً کمی بعد تلاش کنید.', ['status' => 500]);
         }
-        update_option('sedrazavi_legal_intake_records', $intake_list);
 
         // 6. Log Audit Event (Without PII in body) & notify workflow listeners
         $this->log_audit_event('intake_received', [
@@ -443,15 +443,20 @@ class SedRazavi_Legal_Intake_Appointments {
      * REST: Get Triage Queue (Section 4.1 & Level B Workflow)
      */
     public function rest_get_triage_queue($request) {
-        $records = get_option('sedrazavi_legal_intake_records', []);
+        global $wpdb;
+        $table = $this->get_intake_table();
+        $records = $wpdb->get_results(
+            "SELECT reference_code, client_name, phone, topic, urgency, status, assigned_to, consent_recorded, retention_expires, created_at
+             FROM {$table} ORDER BY created_at DESC LIMIT 200",
+            ARRAY_A
+        );
         if (!is_array($records)) {
-            $records = [];
+            return new WP_Error('intake_queue_unavailable', 'صف درخواست‌ها در حال حاضر در دسترس نیست.', ['status' => 500]);
         }
-
         return rest_ensure_response([
-            'status'  => 'success',
-            'count'   => count($records),
-            'records' => array_reverse($records),
+            'status' => 'success',
+            'count' => count($records),
+            'records' => $records,
         ]);
     }
 
@@ -472,31 +477,32 @@ class SedRazavi_Legal_Intake_Appointments {
             );
         }
 
-        $records = get_option('sedrazavi_legal_intake_records', []);
-        if (!is_array($records)) {
-            $records = [];
+        if ($ref_code === '' || ($new_status === '' && $assigned === '')) {
+            return new WP_Error('missing_update', 'کد رهگیری و حداقل یک تغییر معتبر الزامی است.', ['status' => 400]);
         }
-        $updated = false;
-
-        foreach ($records as &$rec) {
-            if (isset($rec['reference_code']) && $rec['reference_code'] === $ref_code) {
-                if ($new_status !== '') {
-                    $rec['status'] = $new_status;
-                }
-                if ($assigned !== '') {
-                    $rec['assigned_to'] = $assigned;
-                }
-                $updated = true;
-                break;
-            }
+        global $wpdb;
+        $table = $this->get_intake_table();
+        $exists = $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM {$table} WHERE reference_code = %s LIMIT 1",
+            $ref_code
+        ));
+        if (!$exists) {
+            return new WP_Error('not_found', 'درخواست با این کد رهگیری یافت نشد.', ['status' => 404]);
         }
-        unset($rec);
-
-        if (!$updated) {
-            return new WP_Error('not_found', 'پرونده با این کد رهگیری یافت نشد.', ['status' => 404]);
+        $data = ['updated_at' => current_time('mysql', true)];
+        $formats = ['%s'];
+        if ($new_status !== '') {
+            $data['status'] = $new_status;
+            $formats[] = '%s';
         }
-
-        update_option('sedrazavi_legal_intake_records', $records);
+        if ($assigned !== '') {
+            $data['assigned_to'] = $assigned;
+            $formats[] = '%s';
+        }
+        $updated = $wpdb->update($table, $data, ['reference_code' => $ref_code], $formats, ['%s']);
+        if ($updated === false) {
+            return new WP_Error('intake_update_failed', 'به‌روزرسانی درخواست انجام نشد.', ['status' => 500]);
+        }
 
         return rest_ensure_response([
             'status'  => 'success',
