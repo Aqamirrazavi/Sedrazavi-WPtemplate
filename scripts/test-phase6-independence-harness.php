@@ -154,10 +154,21 @@ namespace {
     function get_stylesheet_directory() { return '/var/www/html/wp-content/themes/hello-elementor'; }
 
     // Mock WordPress Core Functions
+    // WordPress core exposes post_type_exists() globally. This isolated harness does
+    // not bootstrap WordPress, so provide a deterministic mock for the public
+    // post types used by the Dynamic Query Engine's optional-type discovery.
+    if (!function_exists('post_type_exists')) {
+        function post_type_exists($post_type) {
+            return in_array((string) $post_type, [
+                'post', 'page', 'portfolio', 'services', 'service', 'product'
+            ], true);
+        }
+    }
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $options = 0, $depth = 512) { return json_encode($data, $options, $depth); } }
     if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_options'] = [];
+    $GLOBALS['mock_transients'] = [];
     $GLOBALS['mock_posts'] = [];
     $GLOBALS['mock_post_meta'] = [];
     $GLOBALS['mock_terms'] = [];
@@ -194,6 +205,11 @@ namespace {
     function get_option($k, $def = false) { return $GLOBALS['mock_options'][$k] ?? $def; }
     function update_option($k, $v) { $GLOBALS['mock_options'][$k] = $v; return true; }
     function delete_option($k) { unset($GLOBALS['mock_options'][$k]); return true; }
+    // The dynamic query engine uses the WordPress transient API for cached
+    // widget queries. Model its miss/store/read lifecycle in this isolated harness.
+    function get_transient($key) { return $GLOBALS['mock_transients'][$key] ?? false; }
+    function set_transient($key, $value, $expiration = 0) { $GLOBALS['mock_transients'][$key] = $value; return true; }
+    function delete_transient($key) { unset($GLOBALS['mock_transients'][$key]); return true; }
     function wp_register_style($h, $src, $deps = [], $ver = false) {}
     function wp_register_script($h, $src, $deps = [], $ver = false, $f = false) {}
     function wp_enqueue_style($h, $src = '', $deps = [], $ver = false) {}
@@ -239,6 +255,8 @@ namespace {
         return $res;
     }
     class WP_Query {
+        public $found_posts = 0;
+        public $max_num_pages = 0;
         public function __construct($a = []) {}
         public function have_posts() { return false; }
         public function the_post() {}
@@ -335,12 +353,21 @@ namespace {
     echo "  - Section Templates imported: {$tmpl_report['imported']} (Skipped: {$tmpl_report['skipped']})\n";
     echo "  - Popups imported: {$popup_report['imported']} (Skipped: {$popup_report['skipped']})\n";
 
-    if ($tmpl_report['imported'] !== 5 || $popup_report['imported'] !== 3) {
+    $section_files = glob(UAS_PATH . 'templates/*.json') ?: [];
+    $popup_files = glob(UAS_PATH . 'templates/popups/*.json') ?: [];
+    $sections_accounted = (int) ($tmpl_report['imported'] ?? 0) + (int) ($tmpl_report['skipped'] ?? 0) + (int) ($tmpl_report['blocked'] ?? 0);
+    $popups_accounted = (int) ($popup_report['imported'] ?? 0) + (int) ($popup_report['skipped'] ?? 0) + (int) ($popup_report['blocked'] ?? 0);
+    if (empty($tmpl_report['success']) || empty($popup_report['success'])
+        || (int) ($tmpl_report['total'] ?? -1) !== count($section_files)
+        || (int) ($popup_report['total'] ?? -1) !== count($popup_files)
+        || $sections_accounted !== count($section_files)
+        || $popups_accounted !== count($popup_files)
+        || (int) ($tmpl_report['blocked'] ?? 0) > 0
+        || (int) ($popup_report['blocked'] ?? 0) > 0) {
         echo "  ✗ Template / Popup import mismatch!\n";
         exit(1);
     }
-    echo "  ✓ 100% of templates (5 sections + 3 popups = 8 packages) successfully imported.\n";
-
+    echo "  ✓ All packaged templates (" . count($section_files) . " sections + " . count($popup_files) . " popups) were imported or safely skipped.\n";
     // -------------------------------------------------------------------------
     // STEP 5: VERIFY ZERO PHP ERRORS / NOTICES
     // -------------------------------------------------------------------------

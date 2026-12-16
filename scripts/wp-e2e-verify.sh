@@ -73,8 +73,9 @@ fi
 wp theme activate sedrazavi-theme --allow-root
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-echo "  Running live email OTP authentication checks..."
+echo "  Running live email and phone OTP authentication checks..."
 wp eval-file /scripts/test-email-otp-live.php --allow-root
+wp eval-file /scripts/test-phone-otp-live.php --allow-root
 
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
 KIT_ZIP_PATH=$(wp eval '
@@ -102,11 +103,26 @@ sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-# Copy & activate a standalone theme from standalone-themes pool to prove zero parent dependency
-if [ -d "${STANDALONE_POOL}/sedrazavi-legal-theme" ]; then
-  rm -rf "${THEME_ROOT}/sedrazavi-legal-theme"
-  cp -r "${STANDALONE_POOL}/sedrazavi-legal-theme" "${THEME_ROOT}/sedrazavi-legal-theme"
-  wp theme activate sedrazavi-legal-theme --allow-root
+# Copy & activate the actual standalone lawyer theme to prove its independent
+# install path (the old sedrazavi-legal-theme directory name no longer exists).
+if [ -d "${STANDALONE_POOL}/sedrazavi-lawyer-theme" ]; then
+  rm -rf "${THEME_ROOT}/sedrazavi-lawyer-theme"
+  cp -r "${STANDALONE_POOL}/sedrazavi-lawyer-theme" "${THEME_ROOT}/sedrazavi-lawyer-theme"
+  wp theme activate sedrazavi-lawyer-theme --allow-root
+  ACTIVE_THEME=$(wp option get stylesheet --allow-root)
+  if [ "${ACTIVE_THEME}" != "sedrazavi-lawyer-theme" ]; then
+    echo "FAIL: Standalone lawyer theme did not become active (active: ${ACTIVE_THEME})"
+    exit 1
+  fi
+  FRONT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}/")
+  if [ "${FRONT_STATUS}" != "200" ]; then
+    echo "FAIL: Standalone lawyer theme front page returned HTTP ${FRONT_STATUS}"
+    exit 1
+  fi
+  echo "  PASS: Standalone lawyer theme activated and front page returned HTTP 200."
+else
+  echo "FAIL: Standalone lawyer theme package is missing from standalone-themes pool."
+  exit 1
 fi
 
 # Install custom kit ZIP onto clean Site B plugins folder and activate
@@ -145,6 +161,26 @@ echo "  PASS: Confidential CPTs return HTTP 404 on REST API."
 
 # Unauthenticated protected staff/admin routes must return 401/403
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
+
+# Confirm Companion's legal presentation adapters are available in Elementor.
+wp eval '
+  if (!class_exists("Elementor\\Plugin")) {
+    fwrite(STDERR, "FAIL: Elementor runtime is not available.\n");
+    exit(1);
+  }
+  $manager = \Elementor\Plugin::$instance->widgets_manager;
+  $registered = $manager->get_widget_types();
+  foreach (["sedrazavi_legal_services", "sedrazavi_case_portal"] as $slug) {
+    if (!isset($registered[$slug])) {
+      fwrite(STDERR, "FAIL: Missing native legal Elementor widget: " . $slug . "\n");
+      exit(1);
+    }
+  }
+  echo "  PASS: Native legal services and case portal widgets are registered in Elementor.\n";
+' --allow-root
+
+' --allow-root
+
 for route in \
   "/wp-json/sedrazavi/v1/portal/summary" \
   "/wp-json/sedrazavi/v1/github/status" \

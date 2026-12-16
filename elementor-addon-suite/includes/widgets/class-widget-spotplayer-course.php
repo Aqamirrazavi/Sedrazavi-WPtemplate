@@ -165,7 +165,7 @@ class Universal_SpotPlayer_Course_Widget extends Universal_Widget_Base {
                     $watermark ? 'yes' : 'no'
                 ));
             } else {
-                $user_label = is_user_logged_in() ? wp_get_current_user()->user_login : 'Protected-Stream';
+                $user_label = \is_user_logged_in() ? \wp_get_current_user()->user_login : 'Protected-Stream';
                 ?>
                 <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div>

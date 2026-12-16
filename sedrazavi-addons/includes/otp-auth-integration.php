@@ -36,6 +36,17 @@ function sedrazavi_create_callbacks_table() {
 
     require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
     dbDelta($sql);
+
+    $rate_table = $wpdb->prefix . 'sedrazavi_addons_rate_limits';
+    $rate_sql = "CREATE TABLE {$rate_table} (
+        bucket_key char(64) NOT NULL,
+        window_started bigint(20) unsigned NOT NULL,
+        hits int(10) unsigned NOT NULL DEFAULT 0,
+        expires_at bigint(20) unsigned NOT NULL,
+        PRIMARY KEY  (bucket_key),
+        KEY expires_at (expires_at)
+    ) $charset_collate;";
+    dbDelta($rate_sql);
 }
 add_action('after_setup_theme', 'sedrazavi_create_callbacks_table');
 
@@ -75,6 +86,40 @@ function sedrazavi_normalize_iran_phone($raw_phone) {
         $digits = '0' . $digits;
     }
     return $digits;
+}
+
+/**
+ * Atomic IP/scope rate limiter for public Addons endpoints.
+ * Returns false on both limit exhaustion and database failure (fail closed).
+ */
+if (!function_exists('sedrazavi_addons_rate_limit_check')) {
+    function sedrazavi_addons_rate_limit_check($scope, $limit, $window_seconds) {
+        global $wpdb;
+        $table = $wpdb->prefix . 'sedrazavi_addons_rate_limits';
+        $now = time();
+        $window = max(1, absint($window_seconds));
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $bucket = hash_hmac('sha256', sanitize_key($scope) . '|' . $ip, wp_salt('auth'));
+        $expires = $now + $window;
+        $sql = $wpdb->prepare(
+            "INSERT INTO {$table} (bucket_key, window_started, hits, expires_at)
+             VALUES (%s, %d, 1, %d)
+             ON DUPLICATE KEY UPDATE
+             hits = IF(expires_at <= %d, 1, hits + 1),
+             window_started = IF(expires_at <= %d, VALUES(window_started), window_started),
+             expires_at = IF(expires_at <= %d, VALUES(expires_at), expires_at)",
+            $bucket, $now, $expires, $now, $now, $now
+        );
+        if ($wpdb->query($sql) === false) {
+            error_log('[SedRazavi Addons] Atomic rate limiter failed: ' . $wpdb->last_error);
+            return false;
+        }
+        $hits = $wpdb->get_var($wpdb->prepare(
+            "SELECT hits FROM {$table} WHERE bucket_key = %s LIMIT 1",
+            $bucket
+        ));
+        return $hits !== null && (int) $hits > 0 && (int) $hits <= absint($limit);
+    }
 }
 
 /**
@@ -137,8 +182,12 @@ function sedrazavi_api_handle_quick_callback($request) {
  * اندپوینت ارسال امن کد OTP پیامکی (بدون افشای کد در پاسخ و با رمزنگاری SHA-256)
  */
 function sedrazavi_api_handle_otp_send($request) {
-    if (function_exists('sedrazavi_addons_rate_limit_check') && !sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)) {
-        return new WP_Error('rate_limited', 'سقف ارسال کد تایید تکمیل شده است. لطفاً ۱۰ دقیقه صبر کنید.', array('status' => 429));
+    if (!function_exists('sedrazavi_addons_rate_limit_check')) {
+        return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت ارسال کد در دسترس نیست.', array('status' => 503));
+    }
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_send', 4, 600)
+        || !sedrazavi_addons_rate_limit_check('addons_otp_phone_' . hash('sha256', $phone), 3, 600)) {
+        return new WP_Error('rate_limited', 'سقف ارسال کد تایید برای این مبدأ یا شماره تکمیل شده است.', array('status' => 429));
     }
 
     $params = $request->get_json_params() ?: $request->get_params();
@@ -157,7 +206,17 @@ function sedrazavi_api_handle_otp_send($request) {
         'attempts'  => 0,
     ), 180);
 
-    do_action('sedrazavi_send_sms', $phone, get_option('sedrazavi_sms_otp_pattern', 'otp-auth'), array('code' => $code));
+    // Do not report OTP success unless a configured provider confirms a 2xx response.
+    $pattern = get_option('sedrazavi_sms_otp_pattern', 'otp-auth');
+    $delivery = apply_filters('sedrazavi_send_sms_result', null, $phone, $pattern, array('code' => $code));
+    if (is_wp_error($delivery) || $delivery !== true) {
+        delete_transient('sr_addons_otp_' . $otp_token);
+        do_action('sedrazavi_security_event', 'otp_sms_delivery_failed', array(
+            'phone_hash' => hash('sha256', $phone),
+            'error_code' => is_wp_error($delivery) ? $delivery->get_error_code() : 'delivery_unconfirmed',
+        ));
+        return new WP_Error('otp_delivery_failed', 'ارسال پیامک تأیید نشد؛ لطفاً بعداً دوباره تلاش کنید.', array('status' => 503));
+    }
 
     return rest_ensure_response(array(
         'success'   => true,
@@ -173,42 +232,125 @@ function sedrazavi_api_handle_otp_send($request) {
 function sedrazavi_api_handle_otp_verify($request) {
     $params    = $request->get_json_params() ?: $request->get_params();
     $otp_token = sanitize_text_field($params['otpToken'] ?? '');
-    $code      = sedrazavi_normalize_iran_phone($params['code'] ?? '');
+    $code      = preg_replace('/[^0-9]/', '', sedrazavi_normalize_iran_phone($params['code'] ?? ''));
     $phone     = sedrazavi_normalize_iran_phone($params['phone'] ?? '');
 
-    if (empty($otp_token) || !preg_match('/^[a-f0-9]{32}$/', $otp_token) || empty($code)) {
+    if (!preg_match('/^[a-f0-9]{32}$/', $otp_token) || !preg_match('/^[0-9]{6}$/', $code)) {
         return new WP_Error('invalid_otp_request', 'توکن یا کد تایید نامعتبر است.', array('status' => 400));
     }
-
-    $record = get_transient('sr_addons_otp_' . $otp_token);
-    if (!is_array($record) || empty($record['code_hash'])) {
-        return new WP_Error('expired_otp', 'کد تایید منقضی شده یا نامعتبر است.', array('status' => 400));
+    if (!function_exists('sedrazavi_addons_rate_limit_check')) {
+        return new WP_Error('rate_limit_unavailable', 'سرویس محدودیت تلاش‌های تایید در دسترس نیست.', array('status' => 503));
+    }
+    if (!sedrazavi_addons_rate_limit_check('addons_otp_verify', 12, 600)
+        || !sedrazavi_addons_rate_limit_check('addons_otp_token_' . hash('sha256', $otp_token), 5, 180)) {
+        return new WP_Error('rate_limited', 'تعداد تلاش‌های تایید بیش از حد مجاز است.', array('status' => 429));
     }
 
+    $transient_key = 'sr_addons_otp_' . $otp_token;
+    $record = get_transient($transient_key);
+    if (!is_array($record) || empty($record['code_hash']) || empty($record['phone'])) {
+        return new WP_Error('expired_otp', 'کد تایید منقضی شده یا نامعتبر است.', array('status' => 400));
+    }
     if (!empty($phone) && !hash_equals((string) $record['phone'], $phone)) {
         return new WP_Error('phone_mismatch', 'شماره موبایل با توکن تایید مطابقت ندارد.', array('status' => 403));
     }
 
     $attempts = (int) ($record['attempts'] ?? 0);
     if ($attempts >= 5) {
-        delete_transient('sr_addons_otp_' . $otp_token);
+        delete_transient($transient_key);
         return new WP_Error('otp_locked', 'تعداد تلاش‌های اشتباه بیش از حد مجاز بود. کد باطل شد.', array('status' => 429));
     }
 
     $input_hash = hash('sha256', $code . wp_salt('auth'));
     if (!hash_equals((string) $record['code_hash'], $input_hash)) {
         $record['attempts'] = $attempts + 1;
-        set_transient('sr_addons_otp_' . $otp_token, $record, 180);
+        set_transient($transient_key, $record, 180);
         return new WP_Error('invalid_code', 'کد وارد شده صحیح نمی‌باشد.', array('status' => 401));
     }
 
-    delete_transient('sr_addons_otp_' . $otp_token);
+    // Atomic one-time consumption: add_option relies on the unique option_name index.
+    // Only the request that successfully inserts this marker may complete authentication.
+    $consumed_key = 'sr_otp_consumed_' . $otp_token;
+    if (!add_option($consumed_key, time(), '', false)) {
+        return new WP_Error('otp_already_used', 'این کد قبلاً استفاده شده است. کد تازه درخواست کنید.', array('status' => 409));
+    }
+    delete_transient($transient_key);
+
+    $verified_phone = (string) $record['phone'];
+    $matches = get_users(array(
+        'meta_key'     => '_sedrazavi_phone',
+        'meta_value'   => $verified_phone,
+        'number'       => 2,
+        'fields'       => 'ID',
+        'count_total'  => false,
+    ));
+
+    if (count($matches) > 1) {
+        do_action('sedrazavi_security_event', 'otp_duplicate_phone_identity', array('phone_hash' => hash('sha256', $verified_phone)));
+        return new WP_Error('identity_conflict', 'برای این شماره چند حساب کاربری وجود دارد؛ لطفاً با دفتر تماس بگیرید.', array('status' => 409));
+    }
+
+    if (!empty($matches)) {
+        $user_id = (int) $matches[0];
+    } else {
+        $base_login = 'srclient_' . substr($verified_phone, -10);
+        $user_login = $base_login;
+        if (username_exists($user_login)) {
+            $user_login .= '_' . wp_generate_password(5, false, false);
+        }
+        $role = get_role('sr_client') ? 'sr_client' : 'subscriber';
+        $user_id = wp_insert_user(array(
+            'user_login' => $user_login,
+            'user_pass'  => wp_generate_password(40, true, true),
+            'user_email' => '',
+            'display_name' => 'موکل ' . substr($verified_phone, -4),
+            'role'       => $role,
+        ));
+        if (is_wp_error($user_id) || !$user_id) {
+            do_action('sedrazavi_security_event', 'otp_account_provision_failed', array('phone_hash' => hash('sha256', $verified_phone)));
+            return new WP_Error('account_provision_failed', 'ایجاد حساب کاربری انجام نشد؛ لطفاً با دفتر تماس بگیرید.', array('status' => 500));
+        }
+        update_user_meta($user_id, '_sedrazavi_phone', $verified_phone);
+    }
+
+    $user = get_user_by('id', $user_id);
+    if (!$user || !($user instanceof WP_User)) {
+        return new WP_Error('account_unavailable', 'حساب کاربری قابل دسترسی نیست.', array('status' => 500));
+    }
+    // OTP is a client sign-in method, never a fallback authentication path for
+    // administrators, lawyers, editors or other privileged/staff accounts.
+    $allowed_client_roles = array('sr_client', 'subscriber', 'customer');
+    $user_roles = array_values(array_intersect((array) $user->roles, $allowed_client_roles));
+    $has_disallowed_role = count(array_diff((array) $user->roles, $allowed_client_roles)) > 0;
+    if ($has_disallowed_role || empty($user_roles)) {
+        do_action('sedrazavi_security_event', 'otp_staff_or_privileged_account_blocked', array(
+            'user_id' => (int) $user_id,
+            'phone_hash' => hash('sha256', $verified_phone),
+        ));
+        return new WP_Error(
+            'otp_client_login_only',
+            'ورود پیامکی فقط برای حساب موکلان فعال است. اعضای دفتر باید از مسیر ورود سازمانی استفاده کنند.',
+            array('status' => 403)
+        );
+    }
+    if (!in_array('sr_client', (array) $user->roles, true) && get_role('sr_client')) {
+        $user->add_role('sr_client');
+    }
+
+    // Establish a WordPress authenticated session without invalidating the user's other devices.
+    wp_set_current_user($user_id);
+    wp_set_auth_cookie($user_id, true, is_ssl());
+    do_action('wp_login', $user->user_login, $user);
+    do_action('sedrazavi_otp_login_success', $user_id, $verified_phone);
 
     return rest_ensure_response(array(
-        'success' => true,
-        'verified'=> true,
-        'phone'   => $record['phone'],
-        'message' => 'شماره موبایل با موفقیت تایید شد.',
+        'success'   => true,
+        'verified'  => true,
+        'logged_in' => true,
+        'user_id'   => $user_id,
+        'phone'     => $verified_phone,
+        'nonce'     => wp_create_nonce('wp_rest'),
+        'message'   => 'شماره موبایل تایید شد و ورود امن به پرتال انجام شد.',
     ));
 }
 
@@ -234,10 +376,30 @@ function sedrazavi_send_admin_sms_alert($client_phone, $client_name, $topic, $tr
  * ۳. همگام‌سازی عمیق با افزونه محبوب ورود پیامکی Digits
  */
 add_action('digits_after_login', function ($user_id) {
-    // اعطای نقش پیش‌فرض "موکل حقوقی" و ایجاد سابقه لاگ
-    $user = get_user_by('ID', $user_id);
-    if ($user && !in_array('administrator', (array)$user->roles)) {
-        $user->add_role('sedrazavi_client');
+    // A verified phone is not permission to turn an arbitrary staff account into a client.
+    $user = get_user_by('id', absint($user_id));
+    if (!$user instanceof WP_User) {
+        return;
+    }
+
+    $client_roles = array('subscriber', 'customer', 'sr_client', 'sedrazavi_client');
+    $current_roles = array_values(array_filter((array) $user->roles));
+    $unexpected_roles = array_diff($current_roles, $client_roles);
+    if (!empty($unexpected_roles)) {
+        do_action('sedrazavi_security_event', 'digits_staff_role_elevation_blocked', array(
+            'user_id' => (int) $user->ID,
+            'roles'   => array_values($unexpected_roles),
+        ));
+        return;
+    }
+
+    // Preserve an existing client role; otherwise grant only the dedicated client role.
+    if (!array_intersect($current_roles, array('sr_client', 'sedrazavi_client'))) {
+        if (get_role('sr_client')) {
+            $user->add_role('sr_client');
+        } elseif (get_role('sedrazavi_client')) {
+            $user->add_role('sedrazavi_client');
+        }
     }
 }, 10, 1);
 
