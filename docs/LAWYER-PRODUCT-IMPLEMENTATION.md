@@ -107,3 +107,8 @@ Branch: `feature/lawyer-productization`
 - The subsequent live WordPress bootstrap exposed an environment mismatch: the test image was WordPress 6.7.2 while the current Elementor package requires WordPress 6.8 or newer. This was a test-stack compatibility failure, not an application PHP fatal.
 - Updated the isolated Docker test image to WordPress 6.8 (PHP 8.2), aligned with Elementor's published minimum, and moved the WP-CLI cache to a writable `/tmp` directory.
 - The runtime suite must complete again on this updated stack. This does not authorize upgrading any customer production WordPress site automatically.
+## Phase 14 — Companion duplicate class-load guard
+- The WordPress runtime verifier exposed a fatal duplicate declaration of `SedRazavi_Demo_Importer` during Companion activation.
+- Wrapped the importer class declaration in a non-autoloading `class_exists` guard so an alternate/legacy include path cannot redeclare the class.
+- Added a disposable runtime regression that deliberately includes the importer file again and asserts the class remains available without a fatal error.
+- Added the importer file to targeted PHP lint coverage. The next full runtime run must pass beyond plugin activation before the guard is accepted.
