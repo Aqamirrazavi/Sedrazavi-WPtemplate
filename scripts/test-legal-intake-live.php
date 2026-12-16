@@ -61,6 +61,12 @@ $correct_consume = $vault->consume_download_token($vault_token, (int) $vault_use
 sr_legal_e2e_assert(is_array($correct_consume) && $correct_consume['document_id'] === $vault_document_id, 'vault token can be consumed by its issuing user');
 $replay_consume = $vault->consume_download_token($vault_token, (int) $vault_user_id);
 sr_legal_e2e_assert(is_wp_error($replay_consume), 'vault rejects token replay after first consumption');
+$revocation_token = $vault->issue_download_token($vault_document_id, $vault_matter_id, (int) $vault_user_id);
+sr_legal_e2e_assert(is_string($revocation_token), 'vault can issue a second token before revocation');
+sr_legal_e2e_assert($vault->revoke_document($vault_document_id, $vault_matter_id), 'staff revocation marks the private document inactive');
+sr_legal_e2e_assert(!$vault->get_document($vault_document_id, $vault_matter_id), 'revoked document is no longer retrievable');
+$revoked_token_consume = $vault->consume_download_token($revocation_token, (int) $vault_user_id);
+sr_legal_e2e_assert(is_wp_error($revoked_token_consume), 'document revocation invalidates outstanding download tokens');
 $wpdb->delete($vault_tokens_table, ['document_id' => $vault_document_id], ['%s']);
 $wpdb->delete($vault_documents_table, ['document_id' => $vault_document_id], ['%s']);
 
