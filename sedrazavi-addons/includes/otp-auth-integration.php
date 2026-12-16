@@ -254,10 +254,24 @@ function sedrazavi_api_handle_otp_verify($request) {
     if (!$user || !($user instanceof WP_User)) {
         return new WP_Error('account_unavailable', 'حساب کاربری قابل دسترسی نیست.', array('status' => 500));
     }
-    if (!in_array('administrator', (array) $user->roles, true) && !in_array('sr_client', (array) $user->roles, true)) {
-        if (get_role('sr_client')) {
-            $user->add_role('sr_client');
-        }
+    // OTP is a client sign-in method, never a fallback authentication path for
+    // administrators, lawyers, editors or other privileged/staff accounts.
+    $allowed_client_roles = array('sr_client', 'subscriber', 'customer');
+    $user_roles = array_values(array_intersect((array) $user->roles, $allowed_client_roles));
+    $has_disallowed_role = count(array_diff((array) $user->roles, $allowed_client_roles)) > 0;
+    if ($has_disallowed_role || empty($user_roles)) {
+        do_action('sedrazavi_security_event', 'otp_staff_or_privileged_account_blocked', array(
+            'user_id' => (int) $user_id,
+            'phone_hash' => hash('sha256', $verified_phone),
+        ));
+        return new WP_Error(
+            'otp_client_login_only',
+            'ورود پیامکی فقط برای حساب موکلان فعال است. اعضای دفتر باید از مسیر ورود سازمانی استفاده کنند.',
+            array('status' => 403)
+        );
+    }
+    if (!in_array('sr_client', (array) $user->roles, true) && get_role('sr_client')) {
+        $user->add_role('sr_client');
     }
 
     // Establish a WordPress authenticated session without invalidating the user's other devices.
