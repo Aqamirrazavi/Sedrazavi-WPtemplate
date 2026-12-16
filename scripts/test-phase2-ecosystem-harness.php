@@ -165,13 +165,13 @@ namespace Elementor\Core\Kits\Documents\Tabs {
     }
 }
 
-namespace UniversalElementorSuite\\Widgets {
+namespace UniversalElementorSuite\Widgets {
     // The offline harness does not load WordPress core. Bridge the translation
     // helper used by namespaced widget renderers without changing production code.
-    if (!function_exists(__NAMESPACE__ . '\\\\esc_html_e')) {
+    if (!function_exists(__NAMESPACE__ . '\\esc_html_e')) {
         function esc_html_e($text, $domain = null) {
-            if (\\function_exists('esc_html_e')) {
-                \\esc_html_e($text, $domain);
+            if (\function_exists('esc_html_e')) {
+                \esc_html_e($text, $domain);
                 return;
             }
             echo htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
