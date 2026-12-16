@@ -451,16 +451,25 @@ class SedRazavi_Legal_Matter_Portal {
                 ? SedRazavi_Case_Data_Service::get_case_post_types()
                 : ['sedrazavi_case', 'case', 'arbitration_case', 'sedrazavi_dashboard'];
 
-            $case_posts = get_posts([
-                'post_type'      => $case_post_types,
-                'post_status'    => ['publish', 'private'],
-                'posts_per_page' => 100,
-                'orderby'        => 'date',
-                'order'          => 'DESC',
-            ]);
+            global $wpdb;
+            $case_post_types = array_values(array_filter(array_map('sanitize_key', (array) $case_post_types)));
+            if (empty($case_post_types)) {
+                return array_values($matters);
+            }
+            $type_placeholders = implode(', ', array_fill(0, count($case_post_types), '%s'));
+            $case_sql = "SELECT ID FROM {$wpdb->posts}
+                WHERE post_type IN ({$type_placeholders})
+                AND post_status IN ('publish', 'private')
+                ORDER BY post_date DESC
+                LIMIT 100";
+            $case_ids = $wpdb->get_col($wpdb->prepare($case_sql, $case_post_types));
 
-            foreach ($case_posts as $post) {
-                $pid = $post->ID;
+            foreach ((array) $case_ids as $case_post_id) {
+                $post = get_post((int) $case_post_id);
+                if (!$post) {
+                    continue;
+                }
+                $pid = (int) $post->ID;
                 $matter_id = get_post_meta($pid, '_sedrazavi_case_number', true)
                     ?: get_post_meta($pid, '_case_number', true)
                     ?: ('CASE-' . $pid);
