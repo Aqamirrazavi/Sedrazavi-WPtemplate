@@ -571,7 +571,7 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $query_code = $has_query ? "if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
     require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-        \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+        call_user_func(array('UniversalElementorSuite\\\\Dynamic_Query_Engine', 'instance'));
     }
 }" : "";
 
