@@ -171,11 +171,17 @@ for route in \
   "/wp-json/sedrazavi/v1/github/status" \
   "/wp-json/sedrazavi-companion/v1/license/status" \
   "/wp-json/sedrazavi-companion/v1/demo/list"; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}${route}")
+  RESPONSE_FILE=$(mktemp)
+  STATUS=$(curl -sS -o "${RESPONSE_FILE}" -w "%{http_code}" "${WP_URL}${route}")
   if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
     echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
+    echo "Response body (first 2000 bytes):"
+    head -c 2000 "${RESPONSE_FILE}" || true
+    echo
+    rm -f "${RESPONSE_FILE}"
     exit 1
   fi
+  rm -f "${RESPONSE_FILE}"
 done
 echo "  PASS: Protected REST routes reject anonymous access with 401/403."
 
