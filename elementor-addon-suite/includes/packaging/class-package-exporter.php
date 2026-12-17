@@ -492,7 +492,7 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
     if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
         require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
         if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-            \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+            call_user_func(array('UniversalElementorSuite\\\\Dynamic_Query_Engine', 'instance'));
         }
     }
 
@@ -564,7 +564,7 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $bridge_code = $has_bridge ? "if (file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
     require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
-        \\\\UniversalElementorSuite\\\\Theme_Builder_Bridge::instance();
+        call_user_func(array('UniversalElementorSuite\\\\Theme_Builder_Bridge', 'instance'));
     }
 }" : "";
 
@@ -578,7 +578,7 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $gutenberg_code = $has_gutenberg ? "if (file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
     require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
-        \\\\UniversalElementorSuite\\\\Gutenberg_Blocks::instance();
+        call_user_func(array('UniversalElementorSuite\\\\Gutenberg_Blocks', 'instance'));
     }
 }" : "";
 
