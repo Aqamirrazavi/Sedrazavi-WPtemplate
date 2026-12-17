@@ -21,14 +21,27 @@ for attempt in $(seq 1 60); do
 done
 
 if ! docker compose -f docker-compose.test.yml run --rm wpcli wp core is-installed --allow-root >/dev/null 2>&1; then
+  if [ -n "${WP_STAGING_ADMIN_PASSWORD:-}" ]; then
+    ADMIN_PASSWORD="$WP_STAGING_ADMIN_PASSWORD"
+  else
+    ADMIN_PASSWORD="$(openssl rand -hex 24)"
+    printf '%s' "$ADMIN_PASSWORD" > "$HOME/.sedrazavi-staging-password"
+    chmod 600 "$HOME/.sedrazavi-staging-password"
+  fi
+
   docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
     --url="http://localhost:8088" \
     --title="SedRazavi Codespaces Staging" \
     --admin_user="staging_admin" \
-    --admin_password="${WP_STAGING_ADMIN_PASSWORD:-ChangeThis-OnlyFor-Local-Staging-2026!}" \
+    --admin_password="$ADMIN_PASSWORD" \
     --admin_email="staging@example.invalid" \
     --skip-email \
     --allow-root
+
+  echo
+  echo "Temporary staging admin password: $ADMIN_PASSWORD"
+  echo "It is randomly generated. Store it securely; it is also saved with mode 600 in ~/.sedrazavi-staging-password."
+  unset ADMIN_PASSWORD
 fi
 
 docker compose -f docker-compose.test.yml run --rm wpcli wp option update blogdescription "Disposable development and QA environment" --allow-root
@@ -36,5 +49,4 @@ docker compose -f docker-compose.test.yml run --rm wpcli wp option update blogde
 echo
 echo "WordPress staging is ready: forwarded port 8088"
 echo "Login user: staging_admin"
-echo "For any shared/public Codespace, set WP_STAGING_ADMIN_PASSWORD as a Codespaces secret before starting."
-echo "Do not reuse this staging password on production."
+echo "Do not reuse staging credentials on production."
