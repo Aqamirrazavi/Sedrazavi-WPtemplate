@@ -1,0 +1,37 @@
+name: Codespaces Staging Config
+
+on:
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - "docker-compose.test.yml"
+      - "CODESPACES-WORDPRESS.md"
+      - ".github/workflows/codespaces-staging-config.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".devcontainer/**"
+      - "docker-compose.test.yml"
+      - ".github/workflows/codespaces-staging-config.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate devcontainer JSON
+        run: |
+          python -m json.tool .devcontainer/devcontainer.json >/dev/null
+      - name: Validate startup script syntax
+        run: bash -n .devcontainer/start-wordpress.sh
+      - name: Validate Compose configuration
+        run: docker compose -f docker-compose.test.yml config --quiet
+      - name: Verify expected staging services and ports
+        run: |
+          docker compose -f docker-compose.test.yml config --services | grep -Fx db
+          docker compose -f docker-compose.test.yml config --services | grep -Fx wordpress
+          docker compose -f docker-compose.test.yml config --services | grep -Fx wpcli
+          grep -q '"8088:80"' docker-compose.test.yml
