@@ -4,6 +4,14 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Codespaces exposes forwarded ports on a stable HTTPS hostname. Fall back to
+# localhost only for local Docker-based development outside Codespaces.
+if [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
+  WP_PUBLIC_URL="https://${CODESPACE_NAME}-8088.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+else
+  WP_PUBLIC_URL="${WP_STAGING_PUBLIC_URL:-http://localhost:8088}"
+fi
+
 echo "Starting isolated SedRazavi WordPress staging stack..."
 docker compose -f docker-compose.test.yml up -d db wordpress
 
@@ -30,7 +38,7 @@ if ! docker compose -f docker-compose.test.yml run --rm wpcli wp core is-install
   fi
 
   docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
-    --url="http://localhost:8088" \
+    --url="$WP_PUBLIC_URL" \
     --title="SedRazavi Codespaces Staging" \
     --admin_user="staging_admin" \
     --admin_password="$ADMIN_PASSWORD" \
@@ -38,15 +46,18 @@ if ! docker compose -f docker-compose.test.yml run --rm wpcli wp core is-install
     --skip-email \
     --allow-root
 
-  echo
-  echo "Temporary staging admin password: $ADMIN_PASSWORD"
-  echo "It is randomly generated. Store it securely; it is also saved with mode 600 in ~/.sedrazavi-staging-password."
   unset ADMIN_PASSWORD
 fi
 
+# Keep WordPress canonical URLs aligned with the externally forwarded HTTPS URL.
+docker compose -f docker-compose.test.yml run --rm wpcli wp option update home "$WP_PUBLIC_URL" --allow-root
+docker compose -f docker-compose.test.yml run --rm wpcli wp option update siteurl "$WP_PUBLIC_URL" --allow-root
 docker compose -f docker-compose.test.yml run --rm wpcli wp option update blogdescription "Disposable development and QA environment" --allow-root
 
 echo
-echo "WordPress staging is ready: forwarded port 8088"
+echo "WordPress staging is ready: $WP_PUBLIC_URL"
 echo "Login user: staging_admin"
+if [ -f "$HOME/.sedrazavi-staging-password" ]; then
+  echo "Generated password saved in $HOME/.sedrazavi-staging-password (mode 600); it is not printed to logs."
+fi
 echo "Do not reuse staging credentials on production."
