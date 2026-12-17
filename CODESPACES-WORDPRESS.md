@@ -17,7 +17,7 @@ is for disposable local staging only and must never be reused on production.
 
 ## Stack
 
-- WordPress 6.7 / PHP 8.2 Apache
+- WordPress 6.8 / PHP 8.2 Apache
 - MariaDB 10.11
 - WP-CLI 2.11
 - Elementor Free installed by the E2E verifier
