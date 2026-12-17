@@ -149,7 +149,7 @@ class SedRazavi_Design_Tokens {
             return;
         }
 
-        $kit = \\Elementor\\Plugin::$instance->kits_manager->get_active_kit();
+        $kit = \Elementor\Plugin::$instance->kits_manager->get_active_kit();
         if (!$kit || !method_exists($kit, 'get_id')) {
             return;
         }
