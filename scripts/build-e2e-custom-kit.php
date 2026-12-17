@@ -5,7 +5,7 @@
  * @package SedRazavi_E2E
  */
 
-if (!defined('ABSPATH') || !class_exists('\\UniversalElementorSuite\\Package_Manager')) {
+if (!defined('ABSPATH') || !class_exists('UniversalElementorSuite' . chr(92) . 'Package_Manager')) {
     fwrite(STDERR, "Site A custom bundle build failed: package manager is unavailable.\n");
     exit(1);
 }
