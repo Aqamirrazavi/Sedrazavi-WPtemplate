@@ -178,6 +178,12 @@ for route in \
     echo "Response body (first 2000 bytes):"
     head -c 2000 "${RESPONSE_FILE}" || true
     echo
+    echo "WordPress debug log tail (last 120 lines):"
+    if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+      tail -n 120 "${WP_PATH}/wp-content/debug.log" || true
+    else
+      echo "No wp-content/debug.log found."
+    fi
     rm -f "${RESPONSE_FILE}"
     exit 1
   fi
