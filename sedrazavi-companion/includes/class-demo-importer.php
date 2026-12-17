@@ -17,6 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!class_exists('SedRazavi_Demo_Importer', false)) {
 class SedRazavi_Demo_Importer {
 
     private static $instance = null;
@@ -606,4 +607,5 @@ class SedRazavi_Demo_Importer {
             \Elementor\Plugin::$instance->files_manager->clear_cache();
         }
     }
+}
 }
