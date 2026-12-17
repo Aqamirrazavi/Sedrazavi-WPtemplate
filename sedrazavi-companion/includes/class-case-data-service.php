@@ -234,14 +234,14 @@ class SedRazavi_Case_Data_Service {
         }
 
         $pid = (int) $post->ID;
-        $post_author = (int) $post->post_author;
+        // Post authorship is not a legal authorization boundary. Only explicit
+        // staff privilege, client ownership or lawyer assignment grants access.
         $assigned_lawyer_id = (int) get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true);
         $client_uid_primary = (int) get_post_meta($pid, '_sedrazavi_client_user_id', true);
         $client_uid_legacy  = (int) get_post_meta($pid, '_client_user_id', true);
         $client_portal_id   = (string) get_post_meta($pid, '_sedrazavi_client_portal_id', true);
 
         if (
-            $post_author === $uid ||
             $assigned_lawyer_id === $uid ||
             $client_uid_primary === $uid ||
             $client_uid_legacy === $uid ||
@@ -318,7 +318,21 @@ class SedRazavi_Case_Data_Service {
             'order'          => 'DESC',
         );
 
-        return array_merge($defaults, $extra_args);
+        // Caller options may tune presentation, but must never replace the
+        // ownership predicate for non-privileged users.
+        $args = array_merge($defaults, $extra_args);
+        if (!$is_privileged) {
+            $args['meta_query'] = array(
+                'relation' => 'OR',
+                array('key' => '_sedrazavi_client_user_id', 'value' => $uid, 'compare' => '='),
+                array('key' => '_client_user_id', 'value' => $uid, 'compare' => '='),
+                array('key' => '_sedrazavi_assigned_lawyer_id', 'value' => $uid, 'compare' => '='),
+                array('key' => '_sedrazavi_client_portal_id', 'value' => 'user_' . $uid, 'compare' => '='),
+            );
+            $args['posts_per_page'] = min(100, max(1, absint($args['posts_per_page'])));
+        }
+
+        return $args;
     }
 
     /**

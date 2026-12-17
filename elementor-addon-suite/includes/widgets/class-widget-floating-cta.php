@@ -229,44 +229,44 @@ class Universal_Floating_CTA_Widget extends Universal_Widget_Base {
 
     protected function render() {
         $settings = $this->get_settings_for_display();
-        $position = esc_attr($settings['dock_position'] ?? 'bottom');
+        $position = \esc_attr($settings['dock_position'] ?? 'bottom');
         $trigger  = intval($settings['scroll_trigger'] ?? 150);
-        $primary_url = !empty($settings['primary_btn_url']['url']) ? esc_url($settings['primary_btn_url']['url']) : '#';
+        $primary_url = !empty($settings['primary_btn_url']['url']) ? \esc_url($settings['primary_btn_url']['url']) : '#';
         $phone_raw = preg_replace('/[^0-9+]/', '', $settings['phone_number'] ?? '');
         $wa_raw    = preg_replace('/[^0-9]/', '', $settings['whatsapp_number'] ?? '');
         ?>
-        <div class="uas-floating-cta-dock uas-pos-<?php echo $position; ?>" data-trigger="<?php echo esc_attr($trigger); ?>" dir="rtl">
+        <div class="uas-floating-cta-dock uas-pos-<?php echo $position; ?>" data-trigger="<?php echo \esc_attr($trigger); ?>" dir="rtl">
             <div class="uas-floating-cta-inner">
                 <div class="uas-floating-cta-text-wrap">
                     <span class="uas-floating-cta-pulse-badge"></span>
                     <div>
-                        <div class="uas-floating-cta-title"><?php echo esc_html($settings['cta_headline']); ?></div>
+                        <div class="uas-floating-cta-title"><?php echo \esc_html($settings['cta_headline']); ?></div>
                         <?php if (!empty($settings['cta_subtext'])) : ?>
-                            <div class="uas-floating-cta-sub"><?php echo esc_html($settings['cta_subtext']); ?></div>
+                            <div class="uas-floating-cta-sub"><?php echo \esc_html($settings['cta_subtext']); ?></div>
                         <?php endif; ?>
                     </div>
                 </div>
 
                 <div class="uas-floating-cta-actions">
                     <?php if ($settings['show_phone_btn'] === 'yes' && !empty($phone_raw)) : ?>
-                        <a href="tel:<?php echo esc_attr($phone_raw); ?>" class="uas-floating-btn uas-btn-call" title="<?php esc_attr_e('تماس تلفنی مستقیم', 'universal-elementor-suite'); ?>">
-                            📞 <span class="uas-hide-sm"><?php esc_html_e('تماس', 'universal-elementor-suite'); ?></span>
+                        <a href="tel:<?php echo \esc_attr($phone_raw); ?>" class="uas-floating-btn uas-btn-call" title="<?php \esc_attr_e('تماس تلفنی مستقیم', 'universal-elementor-suite'); ?>">
+                            📞 <span class="uas-hide-sm"><?php echo \esc_html__('تماس', 'universal-elementor-suite'); ?></span>
                         </a>
                     <?php endif; ?>
 
                     <?php if ($settings['show_whatsapp_btn'] === 'yes' && !empty($wa_raw)) : ?>
-                        <a href="https://wa.me/<?php echo esc_attr($wa_raw); ?>" target="_blank" rel="noopener noreferrer" class="uas-floating-btn uas-btn-whatsapp" title="<?php esc_attr_e('پشتیبانی واتساپ', 'universal-elementor-suite'); ?>">
-                            💬 <span class="uas-hide-sm"><?php esc_html_e('واتساپ', 'universal-elementor-suite'); ?></span>
+                        <a href="https://wa.me/<?php echo \esc_attr($wa_raw); ?>" target="_blank" rel="noopener noreferrer" class="uas-floating-btn uas-btn-whatsapp" title="<?php \esc_attr_e('پشتیبانی واتساپ', 'universal-elementor-suite'); ?>">
+                            💬 <span class="uas-hide-sm"><?php echo \esc_html__('واتساپ', 'universal-elementor-suite'); ?></span>
                         </a>
                     <?php endif; ?>
 
                     <?php if (!empty($settings['primary_btn_text'])) : ?>
                         <a href="<?php echo $primary_url; ?>" class="uas-floating-btn uas-floating-primary-btn">
-                            <?php echo esc_html($settings['primary_btn_text']); ?> ⚡
+                            <?php echo \esc_html($settings['primary_btn_text']); ?> ⚡
                         </a>
                     <?php endif; ?>
 
-                    <button type="button" class="uas-floating-dismiss" aria-label="<?php esc_attr_e('بستن نوار شناور', 'universal-elementor-suite'); ?>">✕</button>
+                    <button type="button" class="uas-floating-dismiss" aria-label="<?php \esc_attr_e('بستن نوار شناور', 'universal-elementor-suite'); ?>">✕</button>
                 </div>
             </div>
         </div>

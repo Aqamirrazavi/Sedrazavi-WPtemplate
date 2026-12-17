@@ -73,28 +73,12 @@ fi
 wp theme activate sedrazavi-theme --allow-root
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-echo "  Running live email OTP authentication checks..."
+echo "  Running live email and phone OTP authentication checks..."
 wp eval-file /scripts/test-email-otp-live.php --allow-root
+wp eval-file /scripts/test-phone-otp-live.php --allow-root
 
 echo "[STEP 4/7] Compiling Custom Project Kit ZIP on Site A (Widgets + Templates + Gutenberg + CPTs)..."
-KIT_ZIP_PATH=$(wp eval '
-  $mgr = \\UniversalElementorSuite\\Package_Manager::instance();
-  $res = $mgr->build_custom_project_bundle([
-    "project_name"       => "E2E Legal Sovereign Kit",
-    "project_slug"       => "e2e-legal-sovereign-kit",
-    "selected_widgets"   => ["hero", "pricing_switcher", "case_timeline"],
-    "selected_templates" => ["hero-legal-luxury"],
-    "selected_blocks"    => ["sovereign-section", "sovereign-badge"],
-    "selected_cpts"      => ["portfolio", "services"],
-    "design_tokens"      => ["primary_color" => "#D4AF37", "secondary_color" => "#0B132B", "font_family" => "Vazirmatn"],
-    "niche"              => "legal"
-  ]);
-  if (empty($res["success"]) || empty($res["zip_path"]) || !file_exists($res["zip_path"])) {
-    fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\\n");
-    exit(1);
-  }
-  echo $res["zip_path"];
-' --allow-root)
+KIT_ZIP_PATH=$(wp eval-file /scripts/build-e2e-custom-kit.php --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
 sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
@@ -102,11 +86,26 @@ sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-# Copy & activate a standalone theme from standalone-themes pool to prove zero parent dependency
-if [ -d "${STANDALONE_POOL}/sedrazavi-legal-theme" ]; then
-  rm -rf "${THEME_ROOT}/sedrazavi-legal-theme"
-  cp -r "${STANDALONE_POOL}/sedrazavi-legal-theme" "${THEME_ROOT}/sedrazavi-legal-theme"
-  wp theme activate sedrazavi-legal-theme --allow-root
+# Copy & activate the actual standalone lawyer theme to prove its independent
+# install path (the old sedrazavi-legal-theme directory name no longer exists).
+if [ -d "${STANDALONE_POOL}/sedrazavi-lawyer-theme" ]; then
+  rm -rf "${THEME_ROOT}/sedrazavi-lawyer-theme"
+  cp -r "${STANDALONE_POOL}/sedrazavi-lawyer-theme" "${THEME_ROOT}/sedrazavi-lawyer-theme"
+  wp theme activate sedrazavi-lawyer-theme --allow-root
+  ACTIVE_THEME=$(wp option get stylesheet --allow-root)
+  if [ "${ACTIVE_THEME}" != "sedrazavi-lawyer-theme" ]; then
+    echo "FAIL: Standalone lawyer theme did not become active (active: ${ACTIVE_THEME})"
+    exit 1
+  fi
+  FRONT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}/")
+  if [ "${FRONT_STATUS}" != "200" ]; then
+    echo "FAIL: Standalone lawyer theme front page returned HTTP ${FRONT_STATUS}"
+    exit 1
+  fi
+  echo "  PASS: Standalone lawyer theme activated and front page returned HTTP 200."
+else
+  echo "FAIL: Standalone lawyer theme package is missing from standalone-themes pool."
+  exit 1
 fi
 
 # Install custom kit ZIP onto clean Site B plugins folder and activate
@@ -132,6 +131,10 @@ wp eval '
   echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\\n";
 ' --allow-root
 
+# The standalone kit owns UAS_PATH while active; deactivate it before reloading
+# the parent suite so its bootstrap can define its own canonical plugin path.
+wp plugin deactivate e2e-legal-sovereign-kit --allow-root
+
 echo "[STEP 6/7] Running Live HTTP Security & Confidentiality Assertions..."
 # Unauthenticated confidential CPT endpoints must return 404 (show_in_rest => false)
 for cpt in sedrazavi_case sedrazavi_appointment sedrazavi_booking arbitration_case; do
@@ -145,21 +148,62 @@ echo "  PASS: Confidential CPTs return HTTP 404 on REST API."
 
 # Unauthenticated protected staff/admin routes must return 401/403
 wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
+
+# Confirm Companion's legal presentation adapters are available in Elementor.
+wp eval '
+  if (!class_exists("Elementor\\Plugin")) {
+    fwrite(STDERR, "FAIL: Elementor runtime is not available.\n");
+    exit(1);
+  }
+  $manager = \Elementor\Plugin::$instance->widgets_manager;
+  $registered = $manager->get_widget_types();
+  foreach (["sedrazavi_legal_services", "sedrazavi_case_portal"] as $slug) {
+    if (!isset($registered[$slug])) {
+      fwrite(STDERR, "FAIL: Missing native legal Elementor widget: " . $slug . "\n");
+      exit(1);
+    }
+  }
+  echo "  PASS: Native legal services and case portal widgets are registered in Elementor.\n";
+' --allow-root
+
 for route in \
   "/wp-json/sedrazavi/v1/portal/summary" \
   "/wp-json/sedrazavi/v1/github/status" \
   "/wp-json/sedrazavi-companion/v1/license/status" \
   "/wp-json/sedrazavi-companion/v1/demo/list"; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}${route}")
+  RESPONSE_FILE=$(mktemp)
+  STATUS=$(curl -sS -o "${RESPONSE_FILE}" -w "%{http_code}" "${WP_URL}${route}")
   if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
     echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
+    echo "Response body (first 1200 bytes):"
+    head -c 1200 "${RESPONSE_FILE}" || true
+    echo
+    echo "Response body (last 5000 bytes):"
+    tail -c 5000 "${RESPONSE_FILE}" || true
+    echo
+    echo "PHP/Apache error logs:"
+    for logfile in /var/log/apache2/error.log /var/log/php_errors.log /tmp/php-error.log; do
+      if [ -f "${logfile}" ]; then echo "--- ${logfile}"; tail -n 100 "${logfile}" || true; fi
+    done
+    echo
+    echo "WordPress debug log tail (last 120 lines):"
+    if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+      tail -n 120 "${WP_PATH}/wp-content/debug.log" || true
+    else
+      echo "No wp-content/debug.log found."
+    fi
+    rm -f "${RESPONSE_FILE}"
     exit 1
   fi
+  rm -f "${RESPONSE_FILE}"
 done
 echo "  PASS: Protected REST routes reject anonymous access with 401/403."
 
 echo "[STEP 7/7] Verifying Clean Kit Deactivation & Rollback..."
-wp plugin deactivate e2e-legal-sovereign-kit --allow-root
+if wp plugin is-active e2e-legal-sovereign-kit --allow-root >/dev/null 2>&1; then
+  echo "FAIL: Custom kit remained active after rollback verification."
+  exit 1
+fi
 rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"

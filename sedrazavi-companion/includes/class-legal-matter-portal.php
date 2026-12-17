@@ -50,7 +50,21 @@ class SedRazavi_Legal_Matter_Portal {
             'permission_callback' => [$this, 'check_authenticated_client'],
         ]);
 
-        // Generate time-limited signed download token for private document
+        // Staff-only private document upload. Client downloads remain object-authorized.
+        register_rest_route('sedrazavi/v1', '/matters/upload-document', [
+            'methods'  => 'POST',
+            'callback' => [$this, 'rest_upload_private_document'],
+            'permission_callback' => [$this, 'check_authenticated_client'],
+        ]);
+
+        // Staff-only revocation immediately blocks future token issuance and streams.
+        register_rest_route('sedrazavi/v1', '/matters/revoke-document', [
+            'methods'  => 'POST',
+            'callback' => [$this, 'rest_revoke_private_document'],
+            'permission_callback' => [$this, 'check_authenticated_client'],
+        ]);
+
+        // Generate one-time download token for a private document
         register_rest_route('sedrazavi/v1', '/matters/download-token', [
             'methods'  => 'POST',
             'callback' => [$this, 'rest_generate_download_token'],
@@ -61,7 +75,7 @@ class SedRazavi_Legal_Matter_Portal {
         register_rest_route('sedrazavi/v1', '/matters/secure-file', [
             'methods'  => 'GET',
             'callback' => [$this, 'rest_stream_secure_file'],
-            'permission_callback' => '__return_true', // Validated via HMAC signed token
+            'permission_callback' => [$this, 'check_authenticated_client'], // Cookie session and REST nonce required
         ]);
 
         // Judicial Deadlines endpoint
@@ -95,6 +109,9 @@ class SedRazavi_Legal_Matter_Portal {
 
         // Validate CSRF nonce for logged-in requests
         $nonce = $request->get_header('x-wp-nonce');
+        if (!$nonce) {
+            $nonce = $request->get_param('_wpnonce');
+        }
         if ($nonce && !wp_verify_nonce($nonce, 'wp_rest')) {
             return new WP_Error(
                 'rest_invalid_nonce',
@@ -181,63 +198,132 @@ class SedRazavi_Legal_Matter_Portal {
     }
 
     /**
-     * REST: Generate Short-Lived Signed Download Token for Document (Section 4.5)
+     * Upload a private document to an explicitly configured off-webroot vault.
+     * Only privileged legal staff may upload documents.
      */
-    public function rest_generate_download_token($request) {
-        $document_id = sanitize_text_field($request->get_param('document_id') ?: '');
-        $matter_id   = sanitize_text_field($request->get_param('matter_id') ?: '');
-        $client_id   = $this->resolve_client_identity($request);
-
-        if (empty($document_id) || empty($matter_id)) {
-            return new WP_Error('missing_params', 'شناسه سند و شناسه پرونده الزامی است.', ['status' => 400]);
+    public function rest_upload_private_document($request) {
+        if (!$this->can_manage_legal_documents()) {
+            return new WP_Error('forbidden_upload', 'فقط کارکنان مجاز حقوقی می‌توانند سند بارگذاری کنند.', ['status' => 403]);
         }
-
-        // Verify Matter Ownership and Document Binding
-        $all_matters = $this->get_all_matters_data();
+        if (!class_exists('SedRazavi_Legal_Private_Storage')) {
+            return new WP_Error('vault_adapter_missing', 'سرویس مخزن خصوصی در دسترس نیست.', ['status' => 503]);
+        }
+        $matter_id = sanitize_text_field($request->get_param('matter_id') ?: '');
+        if ($matter_id === '') {
+            return new WP_Error('missing_matter_id', 'شناسه پرونده الزامی است.', ['status' => 400]);
+        }
         $target_matter = null;
-        $is_authorized = false;
-        foreach ($all_matters as $m) {
-            if ($m['matter_id'] === $matter_id && $this->can_access_matter($m, $request, $client_id)) {
-                $target_matter = $m;
-                $is_authorized = true;
+        foreach ($this->get_all_matters_data() as $matter) {
+            if (hash_equals((string) $matter['matter_id'], $matter_id)) {
+                $target_matter = $matter;
                 break;
             }
         }
+        if (!$target_matter || empty($target_matter['post_id'])) {
+            return new WP_Error('matter_not_found', 'پرونده معتبر برای الصاق سند یافت نشد.', ['status' => 404]);
+        }
+        $files = $request->get_file_params();
+        $file = is_array($files) ? ($files['file'] ?? null) : null;
+        if (!is_array($file)) {
+            return new WP_Error('missing_upload', 'فایل بارگذاری‌شده دریافت نشد.', ['status' => 400]);
+        }
+        $storage = SedRazavi_Legal_Private_Storage::get_instance();
+        $document = $storage->upload($matter_id, $file, get_current_user_id());
+        if (is_wp_error($document)) {
+            return $document;
+        }
+        $this->log_matter_access('private_document_uploaded', [
+            'document_id' => $document['document_id'],
+            'matter_id' => $matter_id,
+            'created_by' => get_current_user_id(),
+        ]);
+        return rest_ensure_response(['status' => 'success', 'document' => $document]);
+    }
 
-        if (!$is_authorized || !$target_matter) {
+    /**
+     * Revoke a private document. Existing tokens cannot stream a revoked document.
+     */
+    public function rest_revoke_private_document($request) {
+        if (!$this->can_manage_legal_documents()) {
+            return new WP_Error('forbidden_revoke', 'فقط کارکنان مجاز حقوقی می‌توانند دسترسی سند را لغو کنند.', ['status' => 403]);
+        }
+        if (!class_exists('SedRazavi_Legal_Private_Storage')) {
+            return new WP_Error('vault_adapter_missing', 'سرویس مخزن خصوصی در دسترس نیست.', ['status' => 503]);
+        }
+        $document_id = sanitize_text_field($request->get_param('document_id') ?: '');
+        $matter_id = sanitize_text_field($request->get_param('matter_id') ?: '');
+        if ($document_id === '' || $matter_id === '') {
+            return new WP_Error('missing_params', 'شناسه سند و پرونده الزامی است.', ['status' => 400]);
+        }
+        $storage = SedRazavi_Legal_Private_Storage::get_instance();
+        if (!$storage->revoke_document($document_id, $matter_id)) {
+            return new WP_Error('document_not_found', 'سند فعال برای لغو دسترسی یافت نشد.', ['status' => 404]);
+        }
+        $this->log_matter_access('private_document_revoked', [
+            'document_id' => $document_id,
+            'matter_id' => $matter_id,
+            'revoked_by' => get_current_user_id(),
+        ]);
+        return rest_ensure_response(['status' => 'success', 'revoked' => true]);
+    }
+
+    /**
+     * REST: Generate Short-Lived Signed Download Token for Document (Section 4.5)
+     */
+    public function rest_generate_download_token($request) {
+        if (!is_user_logged_in()) {
+            return new WP_Error('rest_not_authenticated', 'برای دریافت سند باید وارد حساب کاربری شوید.', ['status' => 401]);
+        }
+        if (!class_exists('SedRazavi_Legal_Private_Storage')) {
+            return new WP_Error('vault_adapter_missing', 'سرویس مخزن خصوصی در دسترس نیست.', ['status' => 503]);
+        }
+        $document_id = sanitize_text_field($request->get_param('document_id') ?: '');
+        $matter_id = sanitize_text_field($request->get_param('matter_id') ?: '');
+        if ($document_id === '' || $matter_id === '') {
+            return new WP_Error('missing_params', 'شناسه سند و شناسه پرونده الزامی است.', ['status' => 400]);
+        }
+        $client_id = 'user_' . get_current_user_id();
+        $target_matter = null;
+        foreach ($this->get_all_matters_data() as $matter) {
+            if (hash_equals((string) $matter['matter_id'], $matter_id)) {
+                $target_matter = $matter;
+                break;
+            }
+        }
+        if (!$target_matter || !$this->can_access_matter($target_matter, $request, $client_id)) {
+            $this->log_matter_access('document_idor_blocked', [
+                'client_id' => $client_id,
+                'document_id' => $document_id,
+                'matter_id' => $matter_id,
+            ]);
             return new WP_Error('forbidden_document', 'دسترسی غیرمجاز به اسناد این پرونده.', ['status' => 403]);
         }
-
         if (!$this->is_document_bound_to_matter($document_id, $target_matter)) {
-            $this->log_matter_access('document_idor_blocked', [
-                'client_id'   => $client_id,
-                'document_id' => $document_id,
-                'matter_id'   => $matter_id,
-            ]);
             return new WP_Error('document_not_in_matter', 'سند درخواستی متعلق به این پرونده نمی‌باشد.', ['status' => 403]);
         }
-
-        // Create 15-minute expiring signed token
-        $expires = time() + (15 * MINUTE_IN_SECONDS);
-        $payload = $document_id . '|' . $matter_id . '|' . $client_id . '|' . $expires;
-        $signature = hash_hmac('sha256', $payload, wp_salt('auth'));
-
-        $token = base64_encode($payload . '|' . $signature);
-        $download_url = add_query_arg([
-            'token' => urlencode($token),
-        ], rest_url('sedrazavi/v1/matters/secure-file'));
-
+        $storage = SedRazavi_Legal_Private_Storage::get_instance();
+        $token = $storage->issue_download_token($document_id, $matter_id, get_current_user_id());
+        if (is_wp_error($token)) {
+            return $token;
+        }
+        $download_url = add_query_arg(
+            [
+                'token' => $token,
+                '_wpnonce' => wp_create_nonce('wp_rest'),
+            ],
+            rest_url('sedrazavi/v1/matters/secure-file')
+        );
         $this->log_matter_access('document_token_generated', [
-            'client_id'   => $client_id,
+            'client_id' => $client_id,
             'document_id' => $document_id,
-            'matter_id'   => $matter_id,
-            'expires'     => gmdate('Y-m-d H:i:s', $expires),
+            'matter_id' => $matter_id,
+            'expires_in' => 300,
         ]);
-
         return rest_ensure_response([
-            'status'       => 'success',
-            'document_id'  => $document_id,
-            'expires_in'   => '15 minutes',
+            'status' => 'success',
+            'document_id' => $document_id,
+            'expires_in' => 300,
+            'single_use' => true,
             'download_url' => $download_url,
         ]);
     }
@@ -246,69 +332,77 @@ class SedRazavi_Legal_Matter_Portal {
      * REST: Stream Secure File after Token Verification
      */
     public function rest_stream_secure_file($request) {
+        if (!is_user_logged_in()) {
+            return new WP_Error('rest_not_authenticated', 'نشست کاربری برای دریافت سند معتبر نیست.', ['status' => 401]);
+        }
+        if (!class_exists('SedRazavi_Legal_Private_Storage')) {
+            return new WP_Error('vault_adapter_missing', 'سرویس مخزن خصوصی در دسترس نیست.', ['status' => 503]);
+        }
         $token = sanitize_text_field($request->get_param('token') ?: '');
-        if (empty($token)) {
+        if ($token === '') {
             return new WP_Error('missing_token', 'توکن دسترسی به فایل موجود نیست.', ['status' => 401]);
         }
-
-        $decoded = base64_decode($token, true);
-        if (!$decoded) {
-            return new WP_Error('invalid_token', 'ساختار توکن معتبر نمی‌باشد.', ['status' => 400]);
+        $storage = SedRazavi_Legal_Private_Storage::get_instance();
+        $token_record = $storage->consume_download_token($token, get_current_user_id());
+        if (is_wp_error($token_record)) {
+            return $token_record;
         }
-
-        $parts = explode('|', $decoded);
-        if (count($parts) !== 5) {
-            return new WP_Error('malformed_token', 'توکن امنیتی مخدوش است.', ['status' => 400]);
-        }
-
-        list($document_id, $matter_id, $client_id, $expires, $received_sig) = $parts;
-
-        // 1. Check expiration
-        if (time() > (int) $expires) {
-            return new WP_Error('token_expired', 'اعتبار توکن امنیتی دانلود منقضی شده است (مهلت ۱۵ دقیقه).', ['status' => 410]);
-        }
-
-        // 2. Check HMAC signature
-        $expected_payload = $document_id . '|' . $matter_id . '|' . $client_id . '|' . $expires;
-        $expected_sig = hash_hmac('sha256', $expected_payload, wp_salt('auth'));
-
-        if (!hash_equals($expected_sig, $received_sig)) {
-            $this->log_matter_access('tampered_token_blocked', [
-                'document_id' => $document_id,
-                'matter_id'   => $matter_id,
-            ]);
-            return new WP_Error('tampered_signature', 'امضای دیجیتال سند نامعتبر است.', ['status' => 403]);
-        }
-
-        // 3. Re-verify matter exists and document belongs to that matter (and logged-in actor if session active)
+        $matter_id = (string) $token_record['matter_id'];
+        $document_id = (string) $token_record['document_id'];
+        $client_id = 'user_' . get_current_user_id();
         $target_matter = null;
-        foreach ($this->get_all_matters_data() as $m) {
-            if ($m['matter_id'] === $matter_id) {
-                $target_matter = $m;
+        foreach ($this->get_all_matters_data() as $matter) {
+            if (hash_equals((string) $matter['matter_id'], $matter_id)) {
+                $target_matter = $matter;
                 break;
             }
         }
-        if (!$target_matter || !$this->is_document_bound_to_matter($document_id, $target_matter)) {
-            return new WP_Error('forbidden_document', 'پرونده یا سند معتبر در گاوصندوق یافت نشد.', ['status' => 403]);
+        if (!$target_matter || !$this->can_access_matter($target_matter, $request, $client_id)) {
+            $this->log_matter_access('document_download_reauthorization_failed', [
+                'client_id' => $client_id,
+                'document_id' => $document_id,
+                'matter_id' => $matter_id,
+            ]);
+            return new WP_Error('forbidden_access', 'دسترسی فعلی به این پرونده مجاز نیست.', ['status' => 403]);
         }
-        if (is_user_logged_in() && !$this->can_access_matter($target_matter, $request, 'user_' . get_current_user_id())) {
-            return new WP_Error('forbidden_access', 'نشست کاربری فعلی مجاز به دریافت این سند نمی‌باشد.', ['status' => 403]);
+        $document = $storage->get_document($document_id, $matter_id);
+        if (!$document) {
+            return new WP_Error('document_revoked', 'سند حذف یا غیرفعال شده است.', ['status' => 404]);
         }
-
+        $path = $storage->absolute_file_path($document);
+        if (is_wp_error($path)) {
+            return $path;
+        }
+        if (!hash_equals((string) $document['sha256'], (string) hash_file('sha256', $path))) {
+            $this->log_matter_access('document_integrity_check_failed', [
+                'document_id' => $document_id,
+                'matter_id' => $matter_id,
+            ]);
+            return new WP_Error('document_integrity_failed', 'تمامیت فایل سند تأیید نشد.', ['status' => 500]);
+        }
+        $allowed_mimes = ['application/pdf', 'image/jpeg', 'image/png'];
+        if (!in_array($document['mime_type'], $allowed_mimes, true)) {
+            return new WP_Error('document_mime_rejected', 'نوع محتوای سند مجاز نیست.', ['status' => 415]);
+        }
+        $filename = sanitize_file_name((string) $document['original_name']);
         $this->log_matter_access('document_downloaded', [
-            'client_id'   => $client_id,
+            'client_id' => $client_id,
             'document_id' => $document_id,
-            'matter_id'   => $matter_id,
+            'matter_id' => $matter_id,
         ]);
-
-        return rest_ensure_response([
-            'status'        => 'success',
-            'message'       => 'سند با موفقیت احراز هویت شد و آماده دریافت است.',
-            'document_id'   => $document_id,
-            'matter_id'     => $matter_id,
-            'client_id'     => $client_id,
-            'security_mode' => 'vault_isolated',
-        ]);
+        if (function_exists('nocache_headers')) {
+            nocache_headers();
+        }
+        if (function_exists('header')) {
+            header('Content-Type: ' . $document['mime_type']);
+            header('Content-Length: ' . (string) filesize($path));
+            header('Content-Disposition: attachment; filename="' . rawurlencode($filename) . '"');
+            header('X-Content-Type-Options: nosniff');
+            header('Referrer-Policy: no-referrer');
+            header('Cache-Control: private, no-store, max-age=0');
+        }
+        readfile($path);
+        exit;
     }
 
     /**
@@ -357,30 +451,42 @@ class SedRazavi_Legal_Matter_Portal {
                 ? SedRazavi_Case_Data_Service::get_case_post_types()
                 : ['sedrazavi_case', 'case', 'arbitration_case', 'sedrazavi_dashboard'];
 
-            $case_posts = get_posts([
-                'post_type'      => $case_post_types,
-                'post_status'    => ['publish', 'private'],
-                'posts_per_page' => 100,
-                'orderby'        => 'date',
-                'order'          => 'DESC',
-            ]);
+            global $wpdb;
+            $case_post_types = array_values(array_filter(array_map('sanitize_key', (array) $case_post_types)));
+            if (empty($case_post_types)) {
+                return array_values($matters);
+            }
+            $type_placeholders = implode(', ', array_fill(0, count($case_post_types), '%s'));
+            $case_sql = "SELECT ID FROM {$wpdb->posts}
+                WHERE post_type IN ({$type_placeholders})
+                AND post_status IN ('publish', 'private')
+                ORDER BY post_date DESC
+                LIMIT 100";
+            $case_ids = $wpdb->get_col($wpdb->prepare($case_sql, $case_post_types));
 
-            foreach ($case_posts as $post) {
-                $pid = $post->ID;
+            foreach ((array) $case_ids as $case_post_id) {
+                $post = get_post((int) $case_post_id);
+                if (!$post) {
+                    continue;
+                }
+                $pid = (int) $post->ID;
                 $matter_id = get_post_meta($pid, '_sedrazavi_case_number', true)
                     ?: get_post_meta($pid, '_case_number', true)
                     ?: ('CASE-' . $pid);
                 $client_uid = (int) (get_post_meta($pid, '_sedrazavi_client_user_id', true)
                     ?: get_post_meta($pid, '_client_user_id', true));
-                if ($client_uid <= 0) {
-                    $client_uid = (int) $post->post_author;
-                }
+                // Never infer confidential client ownership from post authorship.
                 $assigned_lawyer_id = (int) get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true);
                 $client_id = get_post_meta($pid, '_sedrazavi_client_portal_id', true)
                     ?: ('user_' . $client_uid);
 
                 $timeline = get_post_meta($pid, '_sedrazavi_milestones', true);
-                $documents = get_post_meta($pid, '_sedrazavi_documents', true);
+                // Legacy attachment metadata may contain public uploads URLs. Do not
+                // expose those records in the client portal before they are migrated
+                // into the off-webroot vault.
+                $documents = class_exists('SedRazavi_Legal_Private_Storage')
+                    ? SedRazavi_Legal_Private_Storage::get_instance()->list_matter_documents((string) $matter_id)
+                    : [];
                 $deadlines = get_post_meta($pid, '_sedrazavi_deadlines', true);
 
                 $matters[$matter_id] = [
@@ -487,6 +593,15 @@ class SedRazavi_Legal_Matter_Portal {
      * Ensure requested document belongs to the target matter ledger or attached CPT post
      */
     private function is_document_bound_to_matter($document_id, array $matter) {
+        if (class_exists('SedRazavi_Legal_Private_Storage')) {
+            $private_document = SedRazavi_Legal_Private_Storage::get_instance()->get_document(
+                (string) $document_id,
+                (string) ($matter['matter_id'] ?? '')
+            );
+            if ($private_document) {
+                return true;
+            }
+        }
         $docs = isset($matter['documents']) && is_array($matter['documents']) ? $matter['documents'] : [];
         if (!empty($docs)) {
             foreach ($docs as $doc) {
@@ -509,7 +624,21 @@ class SedRazavi_Legal_Matter_Portal {
             }
         }
 
-        return true;
+        // An empty or absent document manifest is never proof of ownership.
+        return false;
+    }
+
+    /**
+     * Document mutation is stricter than read-all access: only legal managers,
+     * case creators and administrators may upload or revoke private files.
+     */
+    private function can_manage_legal_documents() {
+        if (class_exists('SedRazavi_Case_Data_Service')) {
+            return SedRazavi_Case_Data_Service::can_create_or_manage_cases();
+        }
+        return current_user_can('manage_options')
+            || current_user_can('sedrazavi_manage_cases')
+            || current_user_can('sedrazavi_create_cases');
     }
 
     private function is_staff_user($request) {

@@ -1,0 +1,85 @@
+name: Lawyer Productization Quality Gates
+
+on:
+  push:
+    branches:
+      - feature/lawyer-productization
+  pull_request:
+    branches:
+      - feature/sedrazavi-platform-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-integrity:
+    name: PHP syntax and package integrity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+      - name: Lint lawyer theme and legal integration files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            standalone-themes/sedrazavi-lawyer-theme/functions.php
+            standalone-themes/sedrazavi-lawyer-theme/header.php
+            standalone-themes/sedrazavi-lawyer-theme/footer.php
+            standalone-themes/sedrazavi-lawyer-theme/front-page.php
+            standalone-themes/sedrazavi-lawyer-theme/page.php
+            standalone-themes/sedrazavi-lawyer-theme/single.php
+            standalone-themes/sedrazavi-lawyer-theme/archive.php
+            sedrazavi-companion/sedrazavi-companion.php
+            sedrazavi-companion/includes/class-case-data-service.php
+            sedrazavi-companion/includes/class-demo-importer.php
+            sedrazavi-companion/includes/class-legal-frontend-components.php
+            sedrazavi-companion/includes/class-elementor-legal-widgets.php
+            sedrazavi-companion/includes/class-legal-matter-portal.php
+            sedrazavi-companion/includes/class-legal-private-storage.php
+            sedrazavi-companion/includes/class-legal-intake-appointments.php
+            sedrazavi-companion/includes/class-sms-gateway-adapter.php
+            sedrazavi-addons/includes/otp-auth-integration.php
+            scripts/build-e2e-custom-kit.php
+            elementor-addon-suite/includes/widgets/class-widget-news-ticker.php
+            elementor-addon-suite/includes/widgets/class-widget-before-after.php
+            elementor-addon-suite/includes/widgets/class-widget-client-portal.php
+            elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php
+            elementor-addon-suite/includes/widgets/class-widget-floating-cta.php
+          )
+          for file in "${files[@]}"; do
+            test -f "$file"
+            php -l "$file"
+          done
+      - name: Verify E2E shell syntax
+        run: bash -n scripts/wp-e2e-verify.sh
+      - name: Verify product entry points
+        run: |
+          test -f standalone-themes/sedrazavi-lawyer-theme/style.css
+          test -f standalone-themes/sedrazavi-lawyer-theme/functions.php
+          test -f sedrazavi-companion/sedrazavi-companion.php
+          test -f sedrazavi-companion/includes/class-case-data-service.php
+          test -f sedrazavi-companion/includes/class-legal-frontend-components.php
+
+  wordpress-runtime:
+    name: WordPress runtime smoke tests
+    runs-on: ubuntu-latest
+    needs: php-integrity
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Boot WordPress test stack
+        run: docker compose -f docker-compose.test.yml up -d db wordpress
+      - name: Run WP-CLI integration verifier
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
+      - name: Run legal intake, triage and booking regression tests
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'cd /var/www/html && wp eval-file /scripts/test-legal-intake-live.php --allow-root'
+      - name: Tear down test stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
