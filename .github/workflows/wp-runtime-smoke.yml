@@ -32,8 +32,6 @@ jobs:
         run: docker compose -f docker-compose.test.yml up -d db wordpress
 
       - name: Install WordPress core
-        env:
-          WP_TEST_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
         run: |
           PASSWORD="$(openssl rand -hex 24)"
           docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
