@@ -602,12 +602,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!defined('UAS_PATH')) {
-    define('UAS_PATH', plugin_dir_path(__FILE__));
-}
-if (!defined('UAS_VERSION')) {
-    define('UAS_VERSION', '{$version}');
-}
+// Keep the standalone kit isolated from the parent suite's global path/version constants.
 
 if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
     class UniversalElementorSuite_Plugin_Fallback {
