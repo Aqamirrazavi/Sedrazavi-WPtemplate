@@ -699,6 +699,7 @@ register_activation_hook(__FILE__, function() {
 
     \$widget_file_map = [
         'uas_posts_grid' => 'class-widget-posts.php',
+        'uas_case_timeline' => 'class-widget-case-timeline.php',
     ];
     \$extract_widgets = function(\$elements) use (&\$extract_widgets) {
         \$list = [];
