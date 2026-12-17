@@ -175,8 +175,16 @@ for route in \
   STATUS=$(curl -sS -o "${RESPONSE_FILE}" -w "%{http_code}" "${WP_URL}${route}")
   if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
     echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
-    echo "Response body (first 2000 bytes):"
-    head -c 2000 "${RESPONSE_FILE}" || true
+    echo "Response body (first 1200 bytes):"
+    head -c 1200 "${RESPONSE_FILE}" || true
+    echo
+    echo "Response body (last 5000 bytes):"
+    tail -c 5000 "${RESPONSE_FILE}" || true
+    echo
+    echo "PHP/Apache error logs:"
+    for logfile in /var/log/apache2/error.log /var/log/php_errors.log /tmp/php-error.log; do
+      if [ -f "${logfile}" ]; then echo "--- ${logfile}"; tail -n 100 "${logfile}" || true; fi
+    done
     echo
     echo "WordPress debug log tail (last 120 lines):"
     if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
