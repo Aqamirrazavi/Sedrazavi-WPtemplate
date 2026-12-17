@@ -796,8 +796,8 @@ register_activation_hook(__FILE__, function() {
         update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
     }
 
-    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\\\Elementor\\\\Plugin::\$instance->files_manager)) {
-        \\\\Elementor\\\\Plugin::\$instance->files_manager->clear_cache();
+    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
+        \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
     }
 });
 
