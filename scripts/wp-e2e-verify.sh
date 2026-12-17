@@ -131,6 +131,10 @@ wp eval '
   echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\\n";
 ' --allow-root
 
+# The standalone kit owns UAS_PATH while active; deactivate it before reloading
+# the parent suite so its bootstrap can define its own canonical plugin path.
+wp plugin deactivate e2e-legal-sovereign-kit --allow-root
+
 echo "[STEP 6/7] Running Live HTTP Security & Confidentiality Assertions..."
 # Unauthenticated confidential CPT endpoints must return 404 (show_in_rest => false)
 for cpt in sedrazavi_case sedrazavi_appointment sedrazavi_booking arbitration_case; do
@@ -176,7 +180,10 @@ done
 echo "  PASS: Protected REST routes reject anonymous access with 401/403."
 
 echo "[STEP 7/7] Verifying Clean Kit Deactivation & Rollback..."
-wp plugin deactivate e2e-legal-sovereign-kit --allow-root
+if wp plugin is-active e2e-legal-sovereign-kit --allow-root >/dev/null 2>&1; then
+  echo "FAIL: Custom kit remained active after rollback verification."
+  exit 1
+fi
 rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"
