@@ -108,6 +108,16 @@ class SedRazavi_GitHub_Shield {
      * Register backup & export/import REST API endpoints
      */
     public function register_backup_restore_routes() {
+        // GitHub status belongs to the Companion plugin so it remains available
+        // when customers switch to any standalone theme.
+        register_rest_route('sedrazavi/v1', '/github/status', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'get_github_status'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+
         register_rest_route('sedrazavi/v1', '/backup/export', [
             'methods'             => 'GET',
             'callback'            => [$this, 'export_theme_settings_json'],
@@ -122,6 +132,26 @@ class SedRazavi_GitHub_Shield {
             'permission_callback' => function() {
                 return current_user_can('manage_options');
             },
+        ]);
+    }
+
+    /**
+     * Return safe, non-secret GitHub integration diagnostics.
+     *
+     * @return WP_REST_Response
+     */
+    public function get_github_status() {
+        $repo = sanitize_text_field(get_option('sedrazavi_github_repo', self::REPO));
+        $repo_is_valid = (bool) preg_match('/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/', $repo);
+
+        return rest_ensure_response([
+            'success' => true,
+            'data' => [
+                'repository' => $repo,
+                'repository_configured' => $repo_is_valid,
+                'webhook_secret_configured' => '' !== (string) get_option('sedrazavi_github_webhook_secret', ''),
+                'last_sync' => get_option('sedrazavi_github_last_sync', null),
+            ],
         ]);
     }
 
