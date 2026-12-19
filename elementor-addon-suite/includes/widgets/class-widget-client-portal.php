@@ -88,6 +88,9 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
         $show_stats = !empty($settings['show_stats']) && 'yes' === $settings['show_stats'];
         $is_auth = is_user_logged_in();
         $user = $is_auth ? wp_get_current_user() : null;
+        $login_url = function_exists('wp_login_url')
+            ? wp_login_url(get_permalink())
+            : home_url('/wp-login.php');
 
         // If shortcode function exists and produces output, we can integrate it, otherwise render pure native semantic UI
         ?>
@@ -100,7 +103,7 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
                             <?php echo esc_html($user->display_name); ?> (آنلاین)
                         </span>
                     <?php else: ?>
-                        <a href="<?php echo esc_url(wp_login_url(get_permalink())); ?>" style="font-size: 12px; padding: 6px 14px; background: #3B82F6; color: #FFFFFF; text-decoration: none; border-radius: 6px;">ورود به حساب</a>
+                        <a href="<?php echo esc_url($login_url); ?>" style="font-size: 12px; padding: 6px 14px; background: #3B82F6; color: #FFFFFF; text-decoration: none; border-radius: 6px;">ورود به حساب</a>
                     <?php endif; ?>
                 </div>
 
