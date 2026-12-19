@@ -15,8 +15,8 @@ const checks = [
 
 let failed = 0;
 for (const [label, passed] of checks) {
-  process.stdout.write((passed ? 'PASS' : 'FAIL') + ' ' + label + '\\n');
+  process.stdout.write((passed ? 'PASS' : 'FAIL') + ' ' + label + String.fromCharCode(10));
   if (!passed) failed++;
 }
 if (failed) process.exit(1);
-process.stdout.write(`\\n${checks.length}/${checks.length} updater contract checks passed.\\n`);
+process.stdout.write(String.fromCharCode(10) + `${checks.length}/${checks.length} updater contract checks passed.` + String.fromCharCode(10));
