@@ -170,6 +170,11 @@ namespace {
     if (!defined('ABSPATH')) {
         define('ABSPATH', rtrim($project_root, '/') . '/');
     }
+    // Minimal WordPress environment flag required by wp-admin/includes/plugin.php.
+    if (!function_exists('is_multisite')) {
+        function is_multisite() { return false; }
+    }
+
     // Load WordPress's real plugin API before defining any offline fallback stubs.
     $wp_plugin_api = ABSPATH . 'wp-admin/includes/plugin.php';
     if (file_exists($wp_plugin_api)) {
