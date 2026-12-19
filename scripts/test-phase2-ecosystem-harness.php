@@ -168,6 +168,12 @@ namespace {
     if (!defined('ABSPATH')) {
         define('ABSPATH', __DIR__ . '/../');
     }
+    // Load WordPress's real plugin API before defining any offline fallback stubs.
+    $wp_plugin_api = ABSPATH . 'wp-admin/includes/plugin.php';
+    if (file_exists($wp_plugin_api)) {
+        require_once $wp_plugin_api;
+    }
+
     if (!defined('UAS_PATH')) {
         define('UAS_PATH', __DIR__ . '/../elementor-addon-suite/');
     }
