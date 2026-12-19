@@ -59,6 +59,11 @@ jobs:
           done
       - name: Verify E2E shell syntax
         run: bash -n scripts/wp-e2e-verify.sh
+      - name: Run portability and updater regression checks
+        run: |
+          node scripts/test-github-route-portability.cjs
+          node scripts/test-github-update-integrity.cjs
+          node scripts/test-demo-importer-ownership.cjs
       - name: Verify product entry points
         run: |
           test -f standalone-themes/sedrazavi-lawyer-theme/style.css
