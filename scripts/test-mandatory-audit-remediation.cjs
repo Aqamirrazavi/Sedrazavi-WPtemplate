@@ -374,13 +374,14 @@ assert(
   'Package Manager decomposed into 6 single-responsibility modules with per-file SHA-256 verification'
 );
 
-const githubSyncCode = fs.readFileSync(path.join(__dirname, '../wordpress-theme/inc/class-github-sync.php'), 'utf8');
+const githubSyncCode = fs.readFileSync(path.join(__dirname, '../sedrazavi-companion/includes/class-github-sync.php'), 'utf8');
 assert(
-  githubSyncCode.match(/github\/status[\s\S]{0,220}current_user_can\('edit_posts'\)/) &&
+  githubSyncCode.includes("register_rest_route('sedrazavi/v1', '/github/status'") &&
+  githubSyncCode.includes("return current_user_can('manage_options');") &&
   githubSyncCode.includes('webhook_secret_not_configured') &&
   githubSyncCode.includes('missing_signature') &&
   githubSyncCode.includes('hash_equals'),
-  'class-github-sync.php gates /github/status and enforces fail-closed HMAC-SHA256 webhook verification'
+  'Companion plugin owns /github/status and enforces fail-closed HMAC-SHA256 webhook verification'
 );
 
 assert(

@@ -57,6 +57,15 @@ class SedRazavi_License_Manager {
                 return current_user_can('manage_options');
             },
         ]);
+
+        // Backward-compatible plugin namespace used by older Companion clients.
+        register_rest_route('sedrazavi-companion/v1', '/license/status', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'rest_get_license_status'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
     }
 
     /**

@@ -28,7 +28,10 @@ class SedRazavi_Design_Tokens {
         add_action('wp_head', [$this, 'inject_dynamic_root_tokens'], 5);
         add_action('admin_head', [$this, 'inject_dynamic_root_tokens'], 5);
         add_filter('wp_theme_json_data_theme', [$this, 'filter_gutenberg_theme_json']);
-        add_action('elementor/init', [$this, 'sync_elementor_global_kit']);
+        // Persist Elementor global-kit colors only after an administrator changes the palette.
+        // Never write Elementor documents during anonymous frontend bootstrap.
+        add_action('update_option_sedrazavi_active_palette', [$this, 'sync_elementor_global_kit'], 10, 3);
+        add_action('add_option_sedrazavi_active_palette', [$this, 'sync_elementor_global_kit'], 10, 2);
     }
 
     public function get_active_palette() {
@@ -144,7 +147,10 @@ class SedRazavi_Design_Tokens {
         return $theme_json->update_with($custom_palette);
     }
 
-    public function sync_elementor_global_kit() {
+    public function sync_elementor_global_kit($old_value = null, $new_value = null, $option = null) {
+        if (!is_admin() || !current_user_can('manage_options')) {
+            return;
+        }
         if (!did_action('elementor/loaded') || !class_exists('\Elementor\Plugin')) {
             return;
         }

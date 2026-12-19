@@ -72,7 +72,7 @@ class Universal_Case_Timeline_Widget extends Universal_Widget_Base {
             'caseSubject' => $settings['case_subject'],
         ];
         ?>
-        <div class="sedrazavi-react-root uas-case-timeline-wrap" data-component="CaseInteractiveTimeline" data-props="<?php echo esc_attr(wp_json_encode($props)); ?>" dir="rtl">
+        <div class="uas-widget-root uas-case-timeline-wrap" data-component="CaseInteractiveTimeline" data-props="<?php echo esc_attr(wp_json_encode($props)); ?>" dir="rtl">
             <!-- Native PHP Fallback -->
             <div style="background: #0B132B; color: #FFF; border: 1px solid rgba(212,175,55,0.4); border-radius: 1.5rem; padding: 1.5rem; text-align: right; font-family: inherit;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem; margin-bottom: 1rem;">

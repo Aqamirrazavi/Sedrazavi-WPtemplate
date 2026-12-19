@@ -1,7 +1,6 @@
 <?php
 /**
- * SedRazavi Law Firm - GitHub Auto-Updater
- * Automatically checks and pulls new releases from GitHub repository
+ * SedRazavi Theme GitHub updater.
  *
  * @package SedRazavi
  */
@@ -10,76 +9,144 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!class_exists('SedRazavi_Theme_GitHub_Updater')) {
-class SedRazavi_Theme_GitHub_Updater {
-    private $theme_slug = 'sedrazavi-law-theme';
-    private $github_username = 'sedrazavi-studio';
-    private $github_repo = 'sedrazavi-law-theme';
-    private $github_response = null;
+if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
+    class SedRazavi_Theme_GitHub_Updater {
+        /** WordPress theme stylesheet directory (not the display name). */
+        private $theme_slug = 'sedrazavi-theme';
+        private $github_username = 'Aqamirrazavi';
+        private $github_repo = 'Sedrazavi-WPtemplate';
+        private $github_response = null;
 
-    public function __construct() {
-        add_filter('site_transient_update_themes', array($this, 'check_for_theme_update'));
-        add_filter('themes_api', array($this, 'theme_popup_information'), 10, 3);
-        add_filter('upgrader_post_install', array($this, 'post_install_cleanup'), 10, 3);
-    }
-
-    public function check_for_theme_update($transient) {
-        if (empty($transient->checked)) {
-            return $transient;
+        public function __construct() {
+            add_filter('site_transient_update_themes', array($this, 'check_for_theme_update'));
+            add_filter('themes_api', array($this, 'theme_popup_information'), 10, 3);
         }
 
-        $remote_data = $this->get_github_release_info();
-        if ($remote_data && isset($remote_data->tag_name)) {
-            $current_theme = wp_get_theme($this->theme_slug);
-            $current_version = $current_theme->get('Version');
-            $remote_version = ltrim($remote_data->tag_name, 'v');
+        /**
+         * Add the latest compatible GitHub release to the WordPress theme update transient.
+         *
+         * @param object $transient Update transient.
+         * @return object
+         */
+        public function check_for_theme_update($transient) {
+            if (!is_object($transient) || empty($transient->checked) || !isset($transient->checked[$this->theme_slug])) {
+                return $transient;
+            }
 
-            if (version_compare($current_version, $remote_version, '<')) {
-                $download_link = $remote_data->assets[0]->browser_download_url ?? $remote_data->zipball_url;
-                
+            $remote_data = $this->get_github_release_info();
+            if (!$remote_data || empty($remote_data->tag_name)) {
+                return $transient;
+            }
+
+            $current_theme = wp_get_theme($this->theme_slug);
+            if (!$current_theme || $current_theme->errors()) {
+                return $transient;
+            }
+
+            $current_version = (string) $current_theme->get('Version');
+            $remote_version = ltrim((string) $remote_data->tag_name, 'v');
+            $download_link = '';
+
+            if (!empty($remote_data->assets) && is_array($remote_data->assets)) {
+                foreach ($remote_data->assets as $asset) {
+                    if (!empty($asset->name) && 'sedrazavi-theme.zip' === $asset->name && !empty($asset->browser_download_url)) {
+                        $download_link = esc_url_raw($asset->browser_download_url);
+                        break;
+                    }
+                }
+            }
+            if ($download_link && $remote_version && version_compare($current_version, $remote_version, '<')) {
                 $transient->response[$this->theme_slug] = array(
                     'theme'       => $this->theme_slug,
                     'new_version' => $remote_version,
-                    'url'         => $remote_data->html_url,
+                    'url'         => !empty($remote_data->html_url) ? esc_url_raw($remote_data->html_url) : '',
                     'package'     => $download_link,
                 );
             }
+
+            return $transient;
         }
 
-        return $transient;
-    }
+        /**
+         * Supply the information popup for this theme only.
+         *
+         * @param mixed  $result Existing API result.
+         * @param string $action API action.
+         * @param object $args   API arguments.
+         * @return mixed
+         */
+        public function theme_popup_information($result, $action, $args) {
+            if ('theme_information' !== $action || !is_object($args) || empty($args->slug) || $this->theme_slug !== $args->slug) {
+                return $result;
+            }
 
-    private function get_github_release_info() {
-        if ($this->github_response !== null) {
+            $release = $this->get_github_release_info();
+            if (!$release || empty($release->tag_name)) {
+                return $result;
+            }
+
+            $info = new stdClass();
+            $info->name = 'SedRazavi';
+            $info->slug = $this->theme_slug;
+            $info->version = ltrim((string) $release->tag_name, 'v');
+            $info->author = '<a href="https://github.com/Aqamirrazavi">Aqamirrazavi</a>';
+            $info->homepage = 'https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate';
+            $info->download_link = '';
+            $info->requires = '6.0';
+            $info->requires_php = '7.4';
+            $info->tested = '6.8';
+            $info->sections = array(
+                'description' => 'The SedRazavi modular WordPress theme.',
+                'changelog' => !empty($release->body) ? wp_kses_post($release->body) : '',
+            );
+
+            if (!empty($release->assets) && is_array($release->assets)) {
+                foreach ($release->assets as $asset) {
+                    if (!empty($asset->name) && 'sedrazavi-theme.zip' === $asset->name && !empty($asset->browser_download_url)) {
+                        $info->download_link = esc_url_raw($asset->browser_download_url);
+                        break;
+                    }
+                }
+            }
+
+            return $info;
+        }
+
+        /**
+         * Fetch and cache the latest release metadata for this request.
+         *
+         * @return object|false
+         */
+        private function get_github_release_info() {
+            if (null !== $this->github_response) {
+                return $this->github_response;
+            }
+
+            $api_url = sprintf(
+                'https://api.github.com/repos/%s/%s/releases/latest',
+                rawurlencode($this->github_username),
+                rawurlencode($this->github_repo)
+            );
+            $response = wp_remote_get($api_url, array(
+                'headers' => array(
+                    'User-Agent' => 'SedRazavi-WordPress-Updater/' . get_bloginfo('version'),
+                    'Accept' => 'application/vnd.github+json',
+                ),
+                'timeout' => 10,
+            ));
+
+            if (is_wp_error($response) || 200 !== (int) wp_remote_retrieve_response_code($response)) {
+                $this->github_response = false;
+                return false;
+            }
+
+            $decoded = json_decode(wp_remote_retrieve_body($response));
+            $this->github_response = (is_object($decoded) && !empty($decoded->tag_name)) ? $decoded : false;
             return $this->github_response;
         }
 
-        $api_url = sprintf('https://api.github.com/repos/%s/%s/releases/latest', $this->github_username, $this->github_repo);
-        $response = wp_remote_get($api_url, array(
-            'headers' => array(
-                'User-Agent' => 'WordPress/' . get_bloginfo('version') . '; ' . home_url(),
-                'Accept'     => 'application/vnd.github.v3+json',
-            ),
-            'timeout' => 10,
-        ));
 
-        if (is_wp_error($response) || 200 !== wp_remote_retrieve_response_code($response)) {
-            return false;
-        }
-
-        $this->github_response = json_decode(wp_remote_retrieve_body($response));
-        return $this->github_response;
     }
 
-    public function post_install_cleanup($response, $hook_extra, $result) {
-        // Ensure proper theme directory naming after GitHub zip extraction
-        global $wp_filesystem;
-        $proper_destination = WP_CONTENT_DIR . '/themes/' . $this->theme_slug;
-        $wp_filesystem->move($result['destination'], $proper_destination);
-        $result['destination'] = $proper_destination;
-        return $result;
-    }
-}
-
-new SedRazavi_Theme_GitHub_Updater();
+    new SedRazavi_Theme_GitHub_Updater();
 }
