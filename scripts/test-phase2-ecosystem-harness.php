@@ -169,6 +169,12 @@ namespace {
     if (!defined('ABSPATH')) {
         define('ABSPATH', rtrim($project_root, '/') . '/');
     }
+    // Load WordPress's real plugin API before defining any offline fallback stubs.
+    $wp_plugin_api = ABSPATH . 'wp-admin/includes/plugin.php';
+    if (file_exists($wp_plugin_api)) {
+        require_once $wp_plugin_api;
+    }
+
     if (!defined('UAS_PATH')) {
         define('UAS_PATH', is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/');
     }
