@@ -797,7 +797,6 @@ $sedrazavi_essential_includes = [
     'inc/educational-tour.php',          // Admin onboarding interactive tours
     'inc/integrations.php',              // WooCommerce, SEO breadcrumbs & cache hooks
     'inc/ux-improvements.php',           // Client experience & skeleton loaders
-    'inc/class-github-sync.php',         // GitHub Real-Time Sync & Webhook Engine
     'inc/class-setup-wizard.php',        // 30-Second Quick Setup Wizard in WP Admin
     'inc/scenario-controller.php',       // Universal Scenario Controller & Layout Archetypes
     'inc/class-realtime-notifications.php', // Real-Time Lead Notification & Sound Engine
