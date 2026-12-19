@@ -49,16 +49,12 @@ if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
 
             if (!empty($remote_data->assets) && is_array($remote_data->assets)) {
                 foreach ($remote_data->assets as $asset) {
-                    if (!empty($asset->browser_download_url) && preg_match('/\\.zip(?:$|[?#])/i', $asset->browser_download_url)) {
+                    if (!empty($asset->name) && 'sedrazavi-theme.zip' === $asset->name && !empty($asset->browser_download_url)) {
                         $download_link = esc_url_raw($asset->browser_download_url);
                         break;
                     }
                 }
             }
-            if (!$download_link && !empty($remote_data->zipball_url)) {
-                $download_link = esc_url_raw($remote_data->zipball_url);
-            }
-
             if ($download_link && $remote_version && version_compare($current_version, $remote_version, '<')) {
                 $transient->response[$this->theme_slug] = array(
                     'theme'       => $this->theme_slug,
@@ -80,7 +76,7 @@ if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
          * @return mixed
          */
         public function theme_popup_information($result, $action, $args) {
-            if ('theme_information' !== $action || empty($args->slug) || $this->theme_slug !== $args->slug) {
+            if ('theme_information' !== $action || !is_object($args) || empty($args->slug) || $this->theme_slug !== $args->slug) {
                 return $result;
             }
 
@@ -95,7 +91,7 @@ if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
             $info->version = ltrim((string) $release->tag_name, 'v');
             $info->author = '<a href="https://github.com/Aqamirrazavi">Aqamirrazavi</a>';
             $info->homepage = 'https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate';
-            $info->download_link = !empty($release->zipball_url) ? esc_url_raw($release->zipball_url) : '';
+            $info->download_link = '';
             $info->requires = '6.0';
             $info->requires_php = '7.4';
             $info->tested = '6.8';
