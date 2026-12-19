@@ -286,13 +286,17 @@ namespace {
         exit(1);
     }
     echo "  ✓ Category registered: '{$cat['title']}' (Icon: {$cat['icon']})\n";
-    echo "  ✓ Registered Widgets Count: " . count($widgets_manager->widgets) . " / 13 widgets\n\n";
+    echo "  ✓ Registered Widgets Count: " . count($widgets_manager->widgets) . " / 31 widgets\n\n";
 
     // -------------------------------------------------------------------------
-    // STEP 3: EXECUTE RENDER & CONTROL TESTING ON ALL 13 WIDGETS
+    // STEP 3: EXECUTE RENDER & CONTROL TESTING ON ALL 31 WIDGETS
     // -------------------------------------------------------------------------
-    echo "[STEP 3] Rendering all 13 widgets on Hello Elementor & checking output...\n";
+    echo "[STEP 3] Rendering all 31 widgets on Hello Elementor & checking output...\n";
     $widgets = $widgets_manager->widgets;
+    if (31 !== count($widgets)) {
+        echo "  ✗ Expected 31 registered widgets, found " . count($widgets) . "\\n";
+        exit(1);
+    }
 
     foreach ($widgets as $slug => $widget) {
         $reflection = new \ReflectionClass($widget);
