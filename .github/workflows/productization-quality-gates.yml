@@ -57,6 +57,9 @@ jobs:
         run: docker compose -f docker-compose.test.yml config --quiet
       - name: Start clean WordPress and MariaDB
         run: docker compose -f docker-compose.test.yml up -d db wordpress
+      - name: PHP syntax validation
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli sh -lc 'find /var/www/html/wp-content/themes/sedrazavi-theme /var/www/html/wp-content/plugins/elementor-addon-suite /var/www/html/wp-content/plugins/sedrazavi-companion /var/www/html/wp-content/plugins/sedrazavi-addons -type f -name "*.php" -print0 | xargs -0 -n1 php -l'
       - name: Install clean WordPress
         run: |
           PASSWORD="$(openssl rand -hex 24)"
