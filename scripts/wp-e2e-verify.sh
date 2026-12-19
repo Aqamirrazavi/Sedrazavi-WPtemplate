@@ -86,27 +86,28 @@ sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-# Copy & activate the actual standalone lawyer theme to prove its independent
-# install path (the old sedrazavi-legal-theme directory name no longer exists).
-if [ -d "${STANDALONE_POOL}/sedrazavi-lawyer-theme" ]; then
-  rm -rf "${THEME_ROOT}/sedrazavi-lawyer-theme"
-  cp -r "${STANDALONE_POOL}/sedrazavi-lawyer-theme" "${THEME_ROOT}/sedrazavi-lawyer-theme"
-  wp theme activate sedrazavi-lawyer-theme --allow-root
-  ACTIVE_THEME=$(wp option get stylesheet --allow-root)
-  if [ "${ACTIVE_THEME}" != "sedrazavi-lawyer-theme" ]; then
-    echo "FAIL: Standalone lawyer theme did not become active (active: ${ACTIVE_THEME})"
+# Activate and render every standalone theme without the parent theme or Companion plugins.
+STANDALONE_COUNT=0
+for theme_dir in "${STANDALONE_POOL}"/*; do
+  [ -d "${theme_dir}" ] || continue
+  [ -f "${theme_dir}/style.css" ] || continue
+  slug="$(basename "${theme_dir}")"
+  if [ ! -f "${theme_dir}/index.php" ]; then
+    echo "FAIL: Standalone theme ${slug} is missing index.php"
     exit 1
   fi
-  FRONT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}/")
-  if [ "${FRONT_STATUS}" != "200" ]; then
-    echo "FAIL: Standalone lawyer theme front page returned HTTP ${FRONT_STATUS}"
-    exit 1
-  fi
-  echo "  PASS: Standalone lawyer theme activated and front page returned HTTP 200."
-else
-  echo "FAIL: Standalone lawyer theme package is missing from standalone-themes pool."
+  rm -rf "${THEME_ROOT}/${slug}"
+  cp -a "${theme_dir}" "${THEME_ROOT}/${slug}"
+  wp theme activate "${slug}" --allow-root
+  curl -fsSL "${WP_URL}/" >/dev/null
+  STANDALONE_COUNT=$((STANDALONE_COUNT + 1))
+  echo "  PASS: standalone theme ${slug} activated and rendered."
+done
+if [ "${STANDALONE_COUNT}" -ne 8 ]; then
+  echo "FAIL: Expected 8 standalone themes, found ${STANDALONE_COUNT}."
   exit 1
 fi
+echo "  PASS: all 8 standalone themes activate and render without the parent theme or Companion plugins."
 
 # Install custom kit ZIP onto clean Site B plugins folder and activate
 unzip -oq "${KIT_ZIP_PATH}" -d "${PLUGIN_ROOT}/"
