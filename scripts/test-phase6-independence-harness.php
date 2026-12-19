@@ -227,7 +227,15 @@ namespace {
     // STEP 2: LOAD & BOOTSTRAP UNIVERSAL ELEMENTOR ADDON SUITE
     // -------------------------------------------------------------------------
     echo "[STEP 2] Bootstrapping Universal Elementor Addon Suite...\n";
-    require_once __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    $uas_entry = __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    if (!file_exists($uas_entry)) {
+        $uas_entry = '/var/www/html/wp-content/plugins/elementor-addon-suite/elementor-addon-suite.php';
+    }
+    if (!file_exists($uas_entry)) {
+        echo "  ✗ Universal Elementor Addon Suite bootstrap file not found.\\n";
+        exit(1);
+    }
+    require_once $uas_entry;
     \Universal_Elementor_Addon_Suite::instance()->init();
 
     $elements_manager = new \Elementor\Elements_Manager();
