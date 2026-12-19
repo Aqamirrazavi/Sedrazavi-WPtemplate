@@ -74,6 +74,11 @@ The theme's `functions.php` loaded `wordpress-theme/inc/class-demo-importer.php`
 
 **Remediation:** the theme no longer loads its duplicate importer; the Companion plugin is the single owner of the demo-importer module. A regression test now enforces that ownership boundary. This must be proven by a fresh WordPress activation run.
 
+### P1 — ChatGPT MCP/OAuth bridge is not present in this repository snapshot
+The user previously attempted to connect a WordPress MCP endpoint to ChatGPT and received OAuth auto-discovery errors. The current repository tree contains no dedicated MCP transport, OAuth authorization-server metadata, authorization/token endpoints, PKCE flow, client registration, or MCP tool registry. The existing WordPress REST API and GitHub integration are not an MCP server.
+
+**Remediation still required:** define the supported MCP protocol/version and tool surface, then implement OAuth 2.1 authorization-code + PKCE, protected-resource and authorization-server discovery metadata, token issuance/refresh/revocation, scope checks, and a health/discovery endpoint. Test the flow against ChatGPT's remote MCP connector. Do not advertise MCP compatibility until that external handshake succeeds.
+
 ### P1 — Template library has no authenticated one-click import yet
 The library UI has been corrected to stop simulating installation. It now reads the real local Elementor JSON catalog and offers downloads, while explicitly telling administrators that direct authenticated import is not connected. The package manifest still contains metadata-only records and placeholder remote artifact URLs/checksums. The Companion library engine therefore now fails closed with HTTP 501 for package install and rollback instead of falsely recording a package as active.
 
