@@ -37,9 +37,7 @@ jobs:
       - name: TypeScript validation
         run: bun run lint
       - name: Regenerate standalone theme mirrors and synchronize sources
-        run: |
-          bun run sync:all
-          node scripts/convert-to-standalone-themes.cjs
+        run: node scripts/convert-to-standalone-themes.cjs
       - name: Full regression suite
         run: bun run test:all
       - name: Production build
