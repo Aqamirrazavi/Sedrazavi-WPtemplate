@@ -172,6 +172,71 @@ class SedRazavi_GitHub_Shield {
     /**
      * Return safe GitHub integration metadata without exposing credentials.
      */
+    /**
+     * Trigger a manual GitHub metadata refresh. Only administrators can call this route.
+     *
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_trigger_sync($request) {
+        $params = $request->get_json_params() ?: [];
+        $repo = sanitize_text_field($params['repo'] ?? self::REPO);
+        if (!preg_match('/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/', $repo)) {
+            return new WP_Error('invalid_repository', __('A valid owner/repository value is required.', 'sedrazavi-companion'), ['status' => 400]);
+        }
+        update_option(self::OPTION_REPO, $repo);
+        if (!empty($params['token'])) {
+            update_option(self::OPTION_TOKEN, sanitize_text_field($params['token']));
+        }
+        delete_transient('sedrazavi_github_live_stats');
+        delete_transient('sedrazavi_github_release_cache');
+
+        return rest_ensure_response([
+            'success' => true,
+            'repository' => $repo,
+            'timestamp' => current_time('mysql'),
+        ]);
+    }
+
+    /**
+     * Verify and accept GitHub webhooks using fail-closed HMAC-SHA256 validation.
+     *
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_webhook($request) {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $rate_key = 'sr_gh_hook_' . md5($ip . wp_salt('auth'));
+        $attempts = (int) get_transient($rate_key);
+        if ($attempts >= 30) {
+            return new WP_Error('rate_limited', __('Too many webhook requests.', 'sedrazavi-companion'), ['status' => 429]);
+        }
+        set_transient($rate_key, $attempts + 1, 5 * MINUTE_IN_SECONDS);
+
+        $secret = (string) get_option(self::OPTION_SECRET, '');
+        if ('' === $secret) {
+            return new WP_Error('webhook_secret_not_configured', __('GitHub webhook secret is not configured.', 'sedrazavi-companion'), ['status' => 403]);
+        }
+        $signature = (string) $request->get_header('x-hub-signature-256');
+        if ('' === $signature) {
+            return new WP_Error('missing_signature', __('GitHub webhook signature is missing.', 'sedrazavi-companion'), ['status' => 403]);
+        }
+
+        $expected = 'sha256=' . hash_hmac('sha256', (string) $request->get_body(), $secret);
+        if (!hash_equals($expected, $signature)) {
+            return new WP_Error('invalid_signature', __('GitHub webhook signature is invalid.', 'sedrazavi-companion'), ['status' => 403]);
+        }
+
+        delete_transient('sedrazavi_github_live_stats');
+        delete_transient('sedrazavi_github_release_cache');
+
+        return rest_ensure_response([
+            'success' => true,
+            'event' => sanitize_key($request->get_header('x-github-event') ?: 'push'),
+            'action' => 'synced',
+        ]);
+    }
+
     public function get_github_status() {
         $repo = sanitize_text_field(get_option('sedrazavi_github_repo', self::REPO));
         $repo_is_valid = (bool) preg_match('/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/', $repo);
