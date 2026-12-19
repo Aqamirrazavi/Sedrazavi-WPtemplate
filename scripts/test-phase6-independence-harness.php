@@ -169,6 +169,12 @@ namespace {
     function wp_slash($s) { return $s; }
     function is_wp_error($s) { return false; }
     function taxonomy_exists($t) { return true; }
+    // Model shortcode registration used by the standalone addon layer.
+    $GLOBALS['mock_shortcodes'] = [];
+    function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
+    function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
+    function do_shortcode($content) { return (string) $content; }
+
     // Model transient cache APIs used by dynamic widget queries in this isolated harness.
     $GLOBALS['mock_transients'] = [];
     function get_transient($key) { return $GLOBALS['mock_transients'][$key] ?? false; }
