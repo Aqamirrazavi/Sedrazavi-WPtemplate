@@ -36,12 +36,26 @@ jobs:
         run: bun install
       - name: TypeScript validation
         run: bun run lint
-      - name: Regenerate standalone theme mirrors and synchronize sources
-        run: node scripts/convert-to-standalone-themes.cjs
-      - name: Full regression suite
-        run: bun run test:all
-      - name: Production build
+      - name: Build React and WordPress assets
         run: bun run build
+      - name: Generate standalone theme mirrors
+        run: node scripts/convert-to-standalone-themes.cjs
+      - name: Create canonical theme and plugin ZIP packages
+        run: |
+          mkdir -p release-artifacts/themes
+          node scripts/pack-theme-zips.cjs
+          cp -f public/*.zip release-artifacts/
+          cp -f public/themes/*.zip release-artifacts/themes/
+      - name: Generate release evidence checksums
+        run: |
+          find release-artifacts -type f -name '*.zip' -print0 | sort -z | xargs -0 sha256sum > release-artifacts/checksums.sha256
+          test -s release-artifacts/checksums.sha256
+      - name: Full regression suite
+        env:
+          RELEASE_CHECKSUMS_FILE: release-artifacts/checksums.sha256
+        run: bun run test:all
+      - name: Verify release checksums
+        run: sha256sum -c release-artifacts/checksums.sha256
       - name: Verify primary installable packages exist
         run: |
           test -s public/elementor-addon-suite.zip
