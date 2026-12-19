@@ -94,8 +94,8 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
 
         // If shortcode function exists and produces output, we can integrate it, otherwise render pure native semantic UI
         ?>
-        <div class="sr-client-portal-widget-wrapper" dir="rtl">
-            <div class="sr-client-portal-box" style="padding: 24px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: #0F172A; color: #F8FAFC;">
+        <div class="uas-client-portal-widget-wrapper sr-client-portal-widget-wrapper" dir="rtl">
+            <div class="uas-client-portal-box sr-client-portal-box" style="padding: 24px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: #0F172A; color: #F8FAFC;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 14px; margin-bottom: 16px;">
                     <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #FFFFFF;"><?php echo esc_html($title); ?></h3>
                     <?php if ($is_auth && $user): ?>
