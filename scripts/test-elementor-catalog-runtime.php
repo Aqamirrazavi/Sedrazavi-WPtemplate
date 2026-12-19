@@ -7,7 +7,7 @@
  */
 
 if (!defined('ABSPATH')) {
-    fwrite(STDERR, "FAIL: WordPress bootstrap is not loaded.\\n");
+    fwrite(STDERR, "FAIL: WordPress bootstrap is not loaded.\n");
     exit(1);
 }
 
@@ -19,12 +19,12 @@ $report = static function ($label, $passed) use (&$failures) {
     }
 };
 
-$elementor_ready = did_action('elementor/loaded') && class_exists('\\Elementor\\Plugin');
+$elementor_ready = did_action('elementor/loaded') && class_exists('Elementor\\Plugin');
 $report('Elementor Free is loaded in the live WordPress runtime', $elementor_ready);
 
 $registered_widgets = [];
-if ($elementor_ready && isset(\\Elementor\\Plugin::$instance->widgets_manager)) {
-    $registered_widgets = \\Elementor\\Plugin::$instance->widgets_manager->get_widget_types();
+if ($elementor_ready && isset(\Elementor\Plugin::$instance->widgets_manager)) {
+    $registered_widgets = \Elementor\Plugin::$instance->widgets_manager->get_widget_types();
 }
 $custom_widgets = array_values(array_filter(array_keys($registered_widgets), static function ($name) {
     return 0 === strpos((string) $name, 'uas_');
