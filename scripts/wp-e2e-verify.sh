@@ -102,12 +102,28 @@ sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 echo "[STEP 5/7] Simulating a clean-target switch in the disposable WP instance (not a separate Site B database)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
 
-# Copy & activate a standalone theme from standalone-themes pool to prove zero parent dependency
-if [ -d "${STANDALONE_POOL}/sedrazavi-legal-theme" ]; then
-  rm -rf "${THEME_ROOT}/sedrazavi-legal-theme"
-  cp -r "${STANDALONE_POOL}/sedrazavi-legal-theme" "${THEME_ROOT}/sedrazavi-legal-theme"
-  wp theme activate sedrazavi-legal-theme --allow-root
+# Activate and render every standalone theme without the parent theme or Companion plugins.
+STANDALONE_COUNT=0
+for theme_dir in "${STANDALONE_POOL}"/*; do
+  [ -d "${theme_dir}" ] || continue
+  [ -f "${theme_dir}/style.css" ] || continue
+  slug="$(basename "${theme_dir}")"
+  if [ ! -f "${theme_dir}/index.php" ]; then
+    echo "FAIL: Standalone theme ${slug} is missing index.php"
+    exit 1
+  fi
+  rm -rf "${THEME_ROOT}/${slug}"
+  cp -a "${theme_dir}" "${THEME_ROOT}/${slug}"
+  wp theme activate "${slug}" --allow-root
+  curl -fsSL "${WP_URL}/" >/dev/null
+  STANDALONE_COUNT=$((STANDALONE_COUNT + 1))
+  echo "  PASS: standalone theme ${slug} activated and rendered."
+done
+if [ "${STANDALONE_COUNT}" -ne 8 ]; then
+  echo "FAIL: Expected 8 standalone themes, found ${STANDALONE_COUNT}."
+  exit 1
 fi
+echo "  PASS: all 8 standalone themes activate and render without the parent theme or Companion plugins."
 
 # Install custom kit ZIP onto clean Site B plugins folder and activate
 unzip -oq "${KIT_ZIP_PATH}" -d "${PLUGIN_ROOT}/"
