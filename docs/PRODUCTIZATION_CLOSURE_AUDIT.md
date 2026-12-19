@@ -128,9 +128,10 @@ The following are observed green GitHub Actions results, not static assumptions:
 
 - **Main productization branch — build/package:** run `50528516813` completed successfully. TypeScript validation, production build, ZIP packaging, full regression suite, generated checksum verification and artifact upload all passed.
 - **Main productization branch — clean WordPress runtime:** run `50528516814` completed successfully. A clean WordPress 6.8 / PHP 8.2 / MariaDB 10.11 stack installed, Elementor Free installed, the shipped theme and three plugins activated, the updater callback was verified, and public HTTP smoke checks passed without PHP fatal errors.
+- **Main productization branch — live catalog runtime:** run `50529037863` completed successfully. The live Elementor manager registered exactly 31 UAS widgets; the WordPress block registry registered exactly 7 `sedrazavi/*` blocks; all 33 template JSON files passed the required title/type/content schema check. The same run passed PHP syntax, build/package, full regression, checksum, clean WordPress install, plugin activation and public HTTP smoke checks.
 - **Legal product branch — runtime:** run `50528196843` completed successfully. PHP/package checks, API portability checks, WordPress runtime smoke, WP-CLI integration verification, and legal intake/triage/booking regression tests passed.
 
-These results close the immediate updater callback, duplicate demo-importer, frontend Elementor global-kit write, and legal API portability defects on the tested branch snapshots. They do **not** yet prove every widget, template, Gutenberg block, standalone theme, role/permission boundary, browser interaction, or customer installation path.
+These results close the immediate updater callback, duplicate demo-importer, frontend Elementor global-kit write, and legal API portability defects on the tested branch snapshots. They also prove registration of all 31 widgets and 7 blocks plus structural validity of all 33 templates. They do **not** yet prove actual import/edit/save/reload/render for every template, all 8 standalone theme activations, role/permission boundaries, browser interactions, or independent second-site installation.
 
 ## 10. Release policy
 
