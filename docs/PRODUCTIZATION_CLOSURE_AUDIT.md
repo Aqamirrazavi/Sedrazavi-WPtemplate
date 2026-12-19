@@ -74,6 +74,11 @@ The theme's `functions.php` loaded `wordpress-theme/inc/class-demo-importer.php`
 
 **Remediation:** the theme no longer loads its duplicate importer; the Companion plugin is the single owner of the demo-importer module. A regression test now enforces that ownership boundary. This must be proven by a fresh WordPress activation run.
 
+### P1 — Cloud preset catalog previously simulated install and download
+The React cloud catalog contained six hard-coded industry records with unverified ratings/download counts/ZIP sizes. Its install handler only changed local preview state after a timer and displayed a false success message; its download handler generated a plain-text `.txt` file while claiming it was a ZIP. This was not a real installer or downloadable package.
+
+**Remediation:** remove the fake Blob download and simulated install-success path, label the entries as previews, hide unverified metrics, disable nonexistent ZIP downloads, and add a regression test. The catalog now honestly reports that real ZIP artifacts and server-side install endpoints are not yet published. The actual package catalog still needs to be backed by signed/versioned artifacts and a real installer before commercial release.
+
 ### P1 — ChatGPT MCP/OAuth bridge is not present in this repository snapshot
 The user previously attempted to connect a WordPress MCP endpoint to ChatGPT and received OAuth auto-discovery errors. The current repository tree contains no dedicated MCP transport, OAuth authorization-server metadata, authorization/token endpoints, PKCE flow, client registration, or MCP tool registry. The existing WordPress REST API and GitHub integration are not an MCP server.
 
