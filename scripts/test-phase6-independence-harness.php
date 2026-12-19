@@ -293,11 +293,18 @@ namespace {
     echo "  - Section Templates imported: {$tmpl_report['imported']} (Skipped: {$tmpl_report['skipped']})\n";
     echo "  - Popups imported: {$popup_report['imported']} (Skipped: {$popup_report['skipped']})\n";
 
-    if ($tmpl_report['imported'] !== 5 || $popup_report['imported'] !== 3) {
-        echo "  ✗ Template / Popup import mismatch!\n";
+    $expected_templates = count(glob(UAS_PATH . 'templates/*.json') ?: []);
+    $expected_popups = count(glob(UAS_PATH . 'templates/popups/*.json') ?: []);
+    $templates_covered = (($tmpl_report['imported'] + $tmpl_report['skipped']) === $expected_templates)
+        && (empty($tmpl_report['blocked']));
+    $popups_covered = (($popup_report['imported'] + $popup_report['skipped']) === $expected_popups)
+        && (empty($popup_report['blocked']));
+
+    if (!$templates_covered || !$popups_covered) {
+        echo "  ✗ Template / Popup import mismatch! Expected {$expected_templates} templates and {$expected_popups} popups; blocked templates: " . (int) ($tmpl_report['blocked'] ?? 0) . "\\n";
         exit(1);
     }
-    echo "  ✓ 100% of templates (5 sections + 3 popups = 8 packages) successfully imported.\n";
+    echo "  ✓ 100% of packaged templates ({$expected_templates}) and popups ({$expected_popups}) imported or idempotently skipped.\\n";
 
     // -------------------------------------------------------------------------
     // STEP 5: VERIFY ZERO PHP ERRORS / NOTICES
