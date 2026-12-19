@@ -62,7 +62,39 @@ Additional correctness defects were found in the same updater:
 
 A remediation branch adds the missing callback, corrects the slug/repository, validates release metadata, scopes the updater hooks, and adds a regression test. This is a targeted first fix, not proof that the entire runtime suite now passes.
 
-## 5. Architecture contradictions requiring a decision
+## 5. Additional defects confirmed during the review loop
+
+### P0 — Duplicate demo-importer class ownership
+The theme's `functions.php` loaded `wordpress-theme/inc/class-demo-importer.php`, while the Companion plugin independently loaded `sedrazavi-companion/includes/class-demo-importer.php`. Both declared the global `SedRazavi_Demo_Importer` class. The real WordPress runtime therefore failed with a fatal redeclaration during plugin activation.
+
+**Remediation:** the theme no longer loads its duplicate importer; the Companion plugin is the single owner of the demo-importer module. A regression test now enforces that ownership boundary. This must be proven by a fresh WordPress activation run.
+
+### P1 — GitHub status endpoint was theme-dependent
+The legal product's runtime test switched to a standalone lawyer theme and then received HTTP 404 from `/wp-json/sedrazavi/v1/github/status`. The endpoint was registered by the parent theme, while the Companion plugin did not own it. A standalone theme switch therefore removed a capability that should survive theme changes.
+
+**Remediation:** move the status route to the Companion plugin, protect it with `manage_options`, and return only non-secret configuration metadata. The parent theme no longer registers a duplicate route. Regression tests cover route ownership and permissions.
+
+### P1 — GitHub updater offered an unsafe repository archive
+The Companion updater contained a hard-coded release version and a repository-source ZIP URL, and used a theme slug that did not match the installed theme directory. A repository archive is not a valid substitute for a correctly rooted theme ZIP.
+
+**Remediation:** use actual GitHub release metadata, require the exact `sedrazavi-theme.zip` release asset, check the installed version, and fail closed when no dedicated asset exists. The repository currently has no published GitHub Releases, so automatic theme updates must remain unavailable until a correctly packaged release is published.
+
+### CI ordering defect
+The new productization quality workflow initially ran the full suite before regenerating `public/themes/`, while an existing static test requires that generated directory. The workflow now synchronizes sources and regenerates standalone theme mirrors before running the regression suite. A green run is still required to confirm the fix.
+
+## 6. Repository integration and branch debt
+
+The current product work is fragmented across multiple open pull requests:
+- PR #1: platform foundation, based on `main`.
+- PR #8: lawyer theme and legal frontend, based on the platform-foundation branch.
+- PR #12: test/harness changes, also based on the platform-foundation branch.
+- PR #10 and #13: release checksum/validation changes.
+- PR #14: Codespaces staging setup.
+- PR #15: updater/runtime fixes and productization acceptance gates.
+
+These branches are not one integrated release. PR #8 and PR #12 depend on the platform foundation in PR #1, while PR #15 is based directly on `main`. Do not merge them in arbitrary order. Review each dependency, rebase as needed, and rerun all quality gates on the final integration branch.
+
+## 7. Architecture contradictions requiring a decision
 
 The prompt set is not fully internally consistent. For example:
 - The v16 master prompt requires a zero-React public frontend, while the current README specifies selective React mounts for some public shortcodes and application pages.
@@ -71,7 +103,7 @@ The prompt set is not fully internally consistent. For example:
 
 Closure requires one authoritative compatibility contract. The implementation must follow the contract, and generated manifests, readmes, plugin headers, package metadata and tests must be reconciled to it.
 
-## 6. Required review loop
+## 8. Required review loop
 
 Every feature is closed only after all applicable steps pass:
 
@@ -85,7 +117,7 @@ Every feature is closed only after all applicable steps pass:
 8. **Evidence update:** update the status matrix and attach logs/artifacts. No status may be upgraded based only on code presence.
 9. **Release gate:** create a versioned installable ZIP/release only when all P0/P1 blockers and the selected MVP acceptance gates are closed.
 
-## 7. Release policy
+## 9. Release policy
 
 Do not merge or label the product production-ready merely because the JavaScript build or ZIP packaging succeeds. The first release candidate must include:
 - a clean WordPress install/activation test;
