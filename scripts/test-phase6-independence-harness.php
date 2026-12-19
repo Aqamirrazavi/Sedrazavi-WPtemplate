@@ -156,6 +156,14 @@ namespace {
     // Mock WordPress Core Functions
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $options = 0, $depth = 512) { return json_encode($data, $options, $depth); } }
     if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
+    // Model public post types for widgets that inspect available content types.
+    $GLOBALS['mock_post_types'] = ['post', 'page', 'portfolio', 'services', 'service', 'product'];
+    if (!function_exists('post_type_exists')) {
+        function post_type_exists($post_type) {
+            return in_array((string) $post_type, $GLOBALS['mock_post_types'], true);
+        }
+    }
+
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_options'] = [];
     $GLOBALS['mock_posts'] = [];
