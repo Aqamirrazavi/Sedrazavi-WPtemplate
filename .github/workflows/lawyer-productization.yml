@@ -47,6 +47,7 @@ jobs:
             sedrazavi-companion/includes/class-sms-gateway-adapter.php
             sedrazavi-addons/includes/otp-auth-integration.php
             scripts/build-e2e-custom-kit.php
+            scripts/test-elementor-catalog-runtime.php
             elementor-addon-suite/includes/widgets/class-widget-news-ticker.php
             elementor-addon-suite/includes/widgets/class-widget-before-after.php
             elementor-addon-suite/includes/widgets/class-widget-client-portal.php
@@ -64,6 +65,8 @@ jobs:
           node scripts/test-github-route-portability.cjs
           node scripts/test-github-update-integrity.cjs
           node scripts/test-demo-importer-ownership.cjs
+          node scripts/test-theme-updater-contract.cjs
+          node scripts/test-design-token-sync-guard.cjs
       - name: Verify product entry points
         run: |
           test -f standalone-themes/sedrazavi-lawyer-theme/style.css
@@ -85,6 +88,8 @@ jobs:
         run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
       - name: Run legal intake, triage and booking regression tests
         run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'cd /var/www/html && wp eval-file /scripts/test-legal-intake-live.php --allow-root'
+      - name: Verify live Elementor widgets, Gutenberg blocks and template catalog
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'wp eval-file /scripts/test-elementor-catalog-runtime.php --allow-root'
       - name: Tear down test stack
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
