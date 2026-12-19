@@ -122,7 +122,17 @@ Every feature is closed only after all applicable steps pass:
 8. **Evidence update:** update the status matrix and attach logs/artifacts. No status may be upgraded based only on code presence.
 9. **Release gate:** create a versioned installable ZIP/release only when all P0/P1 blockers and the selected MVP acceptance gates are closed.
 
-## 9. Release policy
+## 9. Verified evidence captured during this review cycle
+
+The following are observed green GitHub Actions results, not static assumptions:
+
+- **Main productization branch — build/package:** run `50528516813` completed successfully. TypeScript validation, production build, ZIP packaging, full regression suite, generated checksum verification and artifact upload all passed.
+- **Main productization branch — clean WordPress runtime:** run `50528516814` completed successfully. A clean WordPress 6.8 / PHP 8.2 / MariaDB 10.11 stack installed, Elementor Free installed, the shipped theme and three plugins activated, the updater callback was verified, and public HTTP smoke checks passed without PHP fatal errors.
+- **Legal product branch — runtime:** run `50528196843` completed successfully. PHP/package checks, API portability checks, WordPress runtime smoke, WP-CLI integration verification, and legal intake/triage/booking regression tests passed.
+
+These results close the immediate updater callback, duplicate demo-importer, frontend Elementor global-kit write, and legal API portability defects on the tested branch snapshots. They do **not** yet prove every widget, template, Gutenberg block, standalone theme, role/permission boundary, browser interaction, or customer installation path.
+
+## 10. Release policy
 
 Do not merge or label the product production-ready merely because the JavaScript build or ZIP packaging succeeds. The first release candidate must include:
 - a clean WordPress install/activation test;
