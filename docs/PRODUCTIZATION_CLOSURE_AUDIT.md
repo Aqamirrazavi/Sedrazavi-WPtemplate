@@ -64,6 +64,11 @@ A remediation branch adds the missing callback, corrects the slug/repository, va
 
 ## 5. Additional defects confirmed during the review loop
 
+### P0 — Elementor global-kit write during anonymous frontend bootstrap
+The clean WordPress runtime exposed an HTTP 500 on public requests. The stack trace showed `SedRazavi_Design_Tokens::sync_elementor_global_kit()` running on `elementor/init` and calling Elementor's document `update_settings()` without an authorized admin context. Elementor correctly threw `Access denied`.
+
+**Remediation:** remove the frontend `elementor/init` write hook. Sync the global kit only when the active palette option is added or updated, and require both admin context and `manage_options`. Keep frontend tokens read-only through CSS variables and the Gutenberg theme JSON filter. A regression test now guards this boundary; a fresh runtime pass is pending.
+
 ### P0 — Duplicate demo-importer class ownership
 The theme's `functions.php` loaded `wordpress-theme/inc/class-demo-importer.php`, while the Companion plugin independently loaded `sedrazavi-companion/includes/class-demo-importer.php`. Both declared the global `SedRazavi_Demo_Importer` class. The real WordPress runtime therefore failed with a fatal redeclaration during plugin activation.
 
