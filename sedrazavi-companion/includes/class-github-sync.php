@@ -74,7 +74,6 @@ class SedRazavi_GitHub_Shield {
             return $transient;
         }
 
-        // Do not expose updates to sites without a valid product license.
         if (!class_exists('SedRazavi_License_Manager') || !SedRazavi_License_Manager::get_instance()->is_valid()) {
             return $transient;
         }
@@ -88,11 +87,9 @@ class SedRazavi_GitHub_Shield {
                 ],
                 'timeout' => 10,
             ]);
-
             if (is_wp_error($response) || 200 !== (int) wp_remote_retrieve_response_code($response)) {
                 return $transient;
             }
-
             $release = json_decode(wp_remote_retrieve_body($response), true);
             if (!is_array($release) || empty($release['tag_name']) || empty($release['assets']) || !is_array($release['assets'])) {
                 return $transient;
@@ -100,8 +97,6 @@ class SedRazavi_GitHub_Shield {
             set_transient('sedrazavi_github_release_cache', $release, 12 * HOUR_IN_SECONDS);
         }
 
-        // Never install the repository source archive as a WordPress theme.
-        // Only the dedicated, correctly-rooted theme ZIP is an acceptable asset.
         $download_url = '';
         foreach ($release['assets'] as $asset) {
             if (!empty($asset['name']) && 'sedrazavi-theme.zip' === $asset['name'] && !empty($asset['browser_download_url'])) {
@@ -119,7 +114,6 @@ class SedRazavi_GitHub_Shield {
             return $transient;
         }
         $current_version = (string) $current_theme->get('Version');
-
         if ($remote_version && version_compare($current_version, $remote_version, '<')) {
             $transient->response[$theme_slug] = [
                 'theme'       => $theme_slug,
@@ -128,16 +122,28 @@ class SedRazavi_GitHub_Shield {
                 'package'     => $download_url,
             ];
         }
-
         return $transient;
     }
+
 
     /**
      * Register backup & export/import REST API endpoints
      */
     public function register_backup_restore_routes() {
-        // GitHub status belongs to the Companion plugin so it remains available
-        // when customers switch to any standalone theme.
+        // All GitHub REST capabilities are plugin-owned and survive theme switching.
+        register_rest_route('sedrazavi/v1', '/github/sync', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'handle_trigger_sync'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+        register_rest_route('sedrazavi/v1', '/github/webhook', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'handle_webhook'],
+            'permission_callback' => '__return_true',
+        ]);
+        // Keep GitHub status in the Companion plugin so it survives theme switches.
         register_rest_route('sedrazavi/v1', '/github/status', [
             'methods'             => 'GET',
             'callback'            => [$this, 'get_github_status'],
@@ -164,14 +170,11 @@ class SedRazavi_GitHub_Shield {
     }
 
     /**
-     * Return safe, non-secret GitHub integration diagnostics.
-     *
-     * @return WP_REST_Response
+     * Return safe GitHub integration metadata without exposing credentials.
      */
     public function get_github_status() {
         $repo = sanitize_text_field(get_option('sedrazavi_github_repo', self::REPO));
         $repo_is_valid = (bool) preg_match('/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/', $repo);
-
         return rest_ensure_response([
             'success' => true,
             'data' => [
