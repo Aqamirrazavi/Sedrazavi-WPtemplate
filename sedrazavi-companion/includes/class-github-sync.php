@@ -130,6 +130,19 @@ class SedRazavi_GitHub_Shield {
      * Register backup & export/import REST API endpoints
      */
     public function register_backup_restore_routes() {
+        // All GitHub REST capabilities are plugin-owned and survive theme switching.
+        register_rest_route('sedrazavi/v1', '/github/sync', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'handle_trigger_sync'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+        register_rest_route('sedrazavi/v1', '/github/webhook', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'handle_webhook'],
+            'permission_callback' => '__return_true',
+        ]);
         // Keep GitHub status in the Companion plugin so it survives theme switches.
         register_rest_route('sedrazavi/v1', '/github/status', [
             'methods'             => 'GET',
