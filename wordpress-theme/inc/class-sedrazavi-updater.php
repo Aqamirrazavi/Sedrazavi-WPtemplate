@@ -102,7 +102,7 @@ if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
 
             if (!empty($release->assets) && is_array($release->assets)) {
                 foreach ($release->assets as $asset) {
-                    if (!empty($asset->browser_download_url) && preg_match('/\\.zip(?:$|[?#])/i', $asset->browser_download_url)) {
+                    if (!empty($asset->name) && 'sedrazavi-theme.zip' === $asset->name && !empty($asset->browser_download_url)) {
                         $info->download_link = esc_url_raw($asset->browser_download_url);
                         break;
                     }
