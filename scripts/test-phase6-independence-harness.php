@@ -169,6 +169,12 @@ namespace {
     function wp_slash($s) { return $s; }
     function is_wp_error($s) { return false; }
     function taxonomy_exists($t) { return true; }
+    // Model transient cache APIs used by dynamic widget queries in this isolated harness.
+    $GLOBALS['mock_transients'] = [];
+    function get_transient($key) { return $GLOBALS['mock_transients'][$key] ?? false; }
+    function set_transient($key, $value, $expiration = 0) { $GLOBALS['mock_transients'][$key] = $value; return true; }
+    function delete_transient($key) { unset($GLOBALS['mock_transients'][$key]); return true; }
+
     // Model the public post types available in this isolated harness.
     // WordPress provides post_type_exists(); this stub is only for the
     // standalone test double and must never be loaded in a real WP runtime.
