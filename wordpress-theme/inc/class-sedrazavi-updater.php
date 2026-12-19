@@ -20,7 +20,6 @@ if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
         public function __construct() {
             add_filter('site_transient_update_themes', array($this, 'check_for_theme_update'));
             add_filter('themes_api', array($this, 'theme_popup_information'), 10, 3);
-            add_filter('upgrader_post_install', array($this, 'post_install_cleanup'), 10, 3);
         }
 
         /**
@@ -150,43 +149,7 @@ if (!class_exists('SedRazavi_Theme_GitHub_Updater', false)) {
             return $this->github_response;
         }
 
-        /**
-         * Normalize the extracted folder only for this theme's own update.
-         *
-         * @param mixed $response Installer result.
-         * @param array $hook_extra Upgrade context.
-         * @param array $result Filesystem result.
-         * @return mixed
-         */
-        public function post_install_cleanup($response, $hook_extra, $result) {
-            if (is_wp_error($response) || empty($hook_extra['theme']) || $this->theme_slug !== $hook_extra['theme']) {
-                return $response;
-            }
-            if (!is_array($result) || empty($result['destination']) || !is_dir($result['destination'])) {
-                return $response;
-            }
 
-            global $wp_filesystem;
-            if (!$wp_filesystem || !is_object($wp_filesystem)) {
-                return new WP_Error('sedrazavi_theme_update_filesystem', __('The WordPress filesystem is not available.', 'sedrazavi'));
-            }
-
-            $proper_destination = trailingslashit(WP_CONTENT_DIR) . 'themes/' . $this->theme_slug;
-            if (untrailingslashit($result['destination']) !== untrailingslashit($proper_destination)) {
-                $parent = dirname(untrailingslashit($result['destination']));
-                $entries = $wp_filesystem->dirlist($result['destination']);
-                if (is_array($entries) && 1 === count($entries)) {
-                    $first = key($entries);
-                    $nested = trailingslashit($result['destination']) . $first;
-                    if (is_dir($nested)) {
-                        $wp_filesystem->move($nested, $proper_destination, true);
-                        $wp_filesystem->delete($result['destination'], true);
-                    }
-                }
-            }
-
-            return $response;
-        }
     }
 
     new SedRazavi_Theme_GitHub_Updater();
