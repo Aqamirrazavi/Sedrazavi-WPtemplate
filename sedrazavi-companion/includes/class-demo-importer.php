@@ -17,6 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+if (!class_exists('SedRazavi_Demo_Importer', false)) {
 class SedRazavi_Demo_Importer {
 
     private static $instance = null;
@@ -46,6 +47,15 @@ class SedRazavi_Demo_Importer {
 
     public function register_rest_routes() {
         register_rest_route('sedrazavi/v1', '/demo/list', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'rest_get_demo_list'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+
+        // Backward-compatible plugin namespace used by older Companion clients.
+        register_rest_route('sedrazavi-companion/v1', '/demo/list', [
             'methods'             => 'GET',
             'callback'            => [$this, 'rest_get_demo_list'],
             'permission_callback' => function() {
@@ -606,4 +616,5 @@ class SedRazavi_Demo_Importer {
             \Elementor\Plugin::$instance->files_manager->clear_cache();
         }
     }
+}
 }

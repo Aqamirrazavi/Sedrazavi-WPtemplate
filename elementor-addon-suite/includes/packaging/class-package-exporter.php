@@ -492,7 +492,7 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
     if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
         require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
         if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-            \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+            call_user_func(array('UniversalElementorSuite\\\\Dynamic_Query_Engine', 'instance'));
         }
     }
 
@@ -564,21 +564,21 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $bridge_code = $has_bridge ? "if (file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
     require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
-        \\\\UniversalElementorSuite\\\\Theme_Builder_Bridge::instance();
+        call_user_func(array('UniversalElementorSuite\\\\Theme_Builder_Bridge', 'instance'));
     }
 }" : "";
 
         $query_code = $has_query ? "if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
     require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-        \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+        call_user_func(array('UniversalElementorSuite\\\\Dynamic_Query_Engine', 'instance'));
     }
 }" : "";
 
         $gutenberg_code = $has_gutenberg ? "if (file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
     require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
-        \\\\UniversalElementorSuite\\\\Gutenberg_Blocks::instance();
+        call_user_func(array('UniversalElementorSuite\\\\Gutenberg_Blocks', 'instance'));
     }
 }" : "";
 
@@ -699,6 +699,7 @@ register_activation_hook(__FILE__, function() {
 
     \$widget_file_map = [
         'uas_posts_grid' => 'class-widget-posts.php',
+        'uas_case_timeline' => 'class-widget-case-timeline.php',
     ];
     \$extract_widgets = function(\$elements) use (&\$extract_widgets) {
         \$list = [];
@@ -796,8 +797,8 @@ register_activation_hook(__FILE__, function() {
         update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
     }
 
-    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\\\Elementor\\\\Plugin::\$instance->files_manager)) {
-        \\\\Elementor\\\\Plugin::\$instance->files_manager->clear_cache();
+    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
+        \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
     }
 });
 

@@ -145,28 +145,50 @@ class SedRazavi_Design_Tokens {
     }
 
     public function sync_elementor_global_kit() {
-        if (!did_action('elementor/loaded') || !class_exists('\Elementor\Plugin')) {
+        if (!did_action('elementor/loaded') || !class_exists('\\Elementor\\Plugin')) {
             return;
         }
 
         $kit = \Elementor\Plugin::$instance->kits_manager->get_active_kit();
-        if (!$kit) {
+        if (!$kit || !method_exists($kit, 'get_id')) {
+            return;
+        }
+
+        // Elementor's document save pipeline enforces edit_post permissions.
+        // Do not invoke it from anonymous, frontend, REST or cron requests.
+        if (!current_user_can('edit_post', (int) $kit->get_id())) {
             return;
         }
 
         $p = $this->get_active_palette();
         $system_colors = $kit->get_settings('system_colors');
+        if (!is_array($system_colors)) {
+            return;
+        }
 
-        if (is_array($system_colors)) {
-            foreach ($system_colors as &$item) {
-                if ($item['_id'] === 'primary') {
-                    $item['color'] = $p['primary'];
-                } elseif ($item['_id'] === 'secondary') {
-                    $item['color'] = $p['secondary'];
-                } elseif ($item['_id'] === 'accent') {
-                    $item['color'] = $p['accent'];
-                }
+        $changed = false;
+        foreach ($system_colors as &$item) {
+            if (!is_array($item) || empty($item['_id'])) {
+                continue;
             }
+
+            $color = null;
+            if ($item['_id'] === 'primary') {
+                $color = $p['primary'];
+            } elseif ($item['_id'] === 'secondary') {
+                $color = $p['secondary'];
+            } elseif ($item['_id'] === 'accent') {
+                $color = $p['accent'];
+            }
+
+            if (null !== $color && (!isset($item['color']) || $item['color'] !== $color)) {
+                $item['color'] = $color;
+                $changed = true;
+            }
+        }
+        unset($item);
+
+        if ($changed) {
             $kit->update_settings(['system_colors' => $system_colors]);
         }
     }

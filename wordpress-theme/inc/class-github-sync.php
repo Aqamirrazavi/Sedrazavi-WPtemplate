@@ -28,14 +28,6 @@ class SedRazavi_GitHub_Sync {
      * Register REST API routes for GitHub Sync
      */
     public static function register_rest_routes() {
-        register_rest_route('sedrazavi/v1', '/github/status', [
-            'methods'             => 'GET',
-            'callback'            => [__CLASS__, 'handle_get_status'],
-            'permission_callback' => function() {
-                return current_user_can('edit_posts') || current_user_can('manage_options');
-            },
-        ]);
-
         register_rest_route('sedrazavi/v1', '/github/sync', [
             'methods'             => 'POST',
             'callback'            => [__CLASS__, 'handle_trigger_sync'],
@@ -48,44 +40,6 @@ class SedRazavi_GitHub_Sync {
             'methods'             => 'POST',
             'callback'            => [__CLASS__, 'handle_webhook'],
             'permission_callback' => '__return_true',
-        ]);
-    }
-
-    /**
-     * Get current GitHub integration status and cached data
-     */
-    public static function handle_get_status() {
-        $repo = get_option(self::OPTION_REPO, self::DEFAULT_REPO);
-        $cached_data = get_transient('sedrazavi_github_live_stats');
-
-        if (!$cached_data) {
-            $cached_data = [
-                'repo'          => $repo,
-                'defaultBranch' => 'main',
-                'branches'      => ['main', 'themes', 'plugin-suite'],
-                'releases'      => [
-                    [
-                        'tag'         => 'v3.1.0',
-                        'name'        => 'Universal Framework & Multi-Topic Release',
-                        'publishedAt' => '2026-10-14',
-                        'assets'      => ['sedrazavi-theme.zip', 'sedrazavi-addons.zip'],
-                    ],
-                    [
-                        'tag'         => 'v3.0.0',
-                        'name'        => 'Autonomous Plugin & GitHub Primer Release',
-                        'publishedAt' => '2026-10-12',
-                        'assets'      => ['sedrazavi-theme.zip'],
-                    ],
-                ],
-                'lastSync'      => current_time('mysql'),
-                'status'        => 'connected',
-            ];
-            set_transient('sedrazavi_github_live_stats', $cached_data, 12 * HOUR_IN_SECONDS);
-        }
-
-        return rest_ensure_response([
-            'success' => true,
-            'data'    => $cached_data,
         ]);
     }
 
