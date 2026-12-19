@@ -90,7 +90,7 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
         $user = $is_auth ? wp_get_current_user() : null;
         $login_url = function_exists('wp_login_url')
             ? wp_login_url(get_permalink())
-            : home_url('/wp-login.php');
+            : '/wp-login.php';
 
         // If shortcode function exists and produces output, we can integrate it, otherwise render pure native semantic UI
         ?>
