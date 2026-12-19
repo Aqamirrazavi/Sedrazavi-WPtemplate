@@ -133,6 +133,15 @@ namespace {
     $GLOBALS['auto_id'] = 500;
 
     function add_action($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_actions'][$h][] = $cb; }
+    $GLOBALS['mock_filters'] = [];
+    function add_filter($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_filters'][$h][] = $cb; return true; }
+    function remove_filter($h, $cb, $p = 10) { return true; }
+    function apply_filters($h, $value, ...$args) {
+        foreach ($GLOBALS['mock_filters'][$h] ?? [] as $callback) {
+            $value = call_user_func_array($callback, array_merge([$value], $args));
+        }
+        return $value;
+    }
     function do_action($h, ...$params) {
         if (isset($GLOBALS['mock_actions'][$h])) {
             foreach ($GLOBALS['mock_actions'][$h] as $cb) {
