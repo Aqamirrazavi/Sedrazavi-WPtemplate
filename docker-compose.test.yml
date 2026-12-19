@@ -1,5 +1,5 @@
 # SedRazavi WordPress Ecosystem — Isolated Live E2E Verification Stack
-# Runs isolated WordPress 6.7 (PHP 8.2) + MariaDB 10.11 + WP-CLI for Site A -> Site B verification.
+# Runs isolated WordPress 6.8 (PHP 8.2) + MariaDB 10.11 + WP-CLI for Site A -> Site B verification.
 # Usage:
 #   docker compose -f docker-compose.test.yml up -d db wordpress
 #   docker compose -f docker-compose.test.yml run --rm wpcli /scripts/wp-e2e-verify.sh
@@ -24,7 +24,7 @@ services:
       retries: 15
 
   wordpress:
-    image: wordpress:6.7-php8.2-apache
+    image: wordpress:6.8-php8.2-apache
     container_name: sedrazavi_e2e_wp
     depends_on:
       db:
