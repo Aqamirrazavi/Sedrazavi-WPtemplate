@@ -156,6 +156,26 @@ namespace {
     // Mock WordPress Core Functions
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $options = 0, $depth = 512) { return json_encode($data, $options, $depth); } }
     if (!function_exists('rest_url')) { function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); } }
+    // Model transient APIs used by dynamic widget queries in this offline harness.
+    $GLOBALS['mock_transients'] = [];
+    if (!function_exists('get_transient')) {
+        function get_transient($key) {
+            return $GLOBALS['mock_transients'][$key] ?? false;
+        }
+    }
+    if (!function_exists('set_transient')) {
+        function set_transient($key, $value, $expiration = 0) {
+            $GLOBALS['mock_transients'][$key] = $value;
+            return true;
+        }
+    }
+    if (!function_exists('delete_transient')) {
+        function delete_transient($key) {
+            unset($GLOBALS['mock_transients'][$key]);
+            return true;
+        }
+    }
+
     // Model public post types for widgets that inspect available content types.
     $GLOBALS['mock_post_types'] = ['post', 'page', 'portfolio', 'services', 'service', 'product'];
     if (!function_exists('post_type_exists')) {
