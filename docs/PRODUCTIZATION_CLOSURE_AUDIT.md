@@ -74,6 +74,11 @@ The theme's `functions.php` loaded `wordpress-theme/inc/class-demo-importer.php`
 
 **Remediation:** the theme no longer loads its duplicate importer; the Companion plugin is the single owner of the demo-importer module. A regression test now enforces that ownership boundary. This must be proven by a fresh WordPress activation run.
 
+### P1 — Template library has no authenticated one-click import yet
+The library UI has been corrected to stop simulating installation. It now reads the real local Elementor JSON catalog and offers downloads, while explicitly telling administrators that direct authenticated import is not connected. The package manifest still contains metadata-only records and placeholder remote artifact URLs/checksums. The Companion library engine therefore now fails closed with HTTP 501 for package install and rollback instead of falsely recording a package as active.
+
+**Remediation still required:** implement a dedicated authenticated local-template import endpoint (allowlisted template IDs, Elementor Library post creation, idempotency, permission checks and audit logging), then implement a separate type-aware ZIP installer only after real versioned artifacts and trustworthy SHA-256 manifests are published. Do not turn the current metadata-only package records into apparent installations.
+
 ### P1 — GitHub status endpoint was theme-dependent
 The legal product's runtime test switched to a standalone lawyer theme and then received HTTP 404 from `/wp-json/sedrazavi/v1/github/status`. The status, manual sync and webhook endpoints were registered by the parent theme, while the Companion plugin did not own them. A standalone theme switch therefore removed capabilities that should survive theme changes.
 
