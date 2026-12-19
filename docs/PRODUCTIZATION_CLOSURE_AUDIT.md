@@ -75,9 +75,9 @@ The theme's `functions.php` loaded `wordpress-theme/inc/class-demo-importer.php`
 **Remediation:** the theme no longer loads its duplicate importer; the Companion plugin is the single owner of the demo-importer module. A regression test now enforces that ownership boundary. This must be proven by a fresh WordPress activation run.
 
 ### P1 — GitHub status endpoint was theme-dependent
-The legal product's runtime test switched to a standalone lawyer theme and then received HTTP 404 from `/wp-json/sedrazavi/v1/github/status`. The endpoint was registered by the parent theme, while the Companion plugin did not own it. A standalone theme switch therefore removed a capability that should survive theme changes.
+The legal product's runtime test switched to a standalone lawyer theme and then received HTTP 404 from `/wp-json/sedrazavi/v1/github/status`. The status, manual sync and webhook endpoints were registered by the parent theme, while the Companion plugin did not own them. A standalone theme switch therefore removed capabilities that should survive theme changes.
 
-**Remediation:** move the status route to the Companion plugin, protect it with `manage_options`, and return only non-secret configuration metadata. The parent theme no longer registers a duplicate route. Regression tests cover route ownership and permissions.
+**Remediation:** move all GitHub REST routes into the Companion plugin; protect manual sync/status with `manage_options`, and require fail-closed HMAC-SHA256 validation for webhooks. The parent theme no longer loads a GitHub integration class. Regression tests cover route ownership, permissions and signature checks.
 
 ### P1 — GitHub updater offered an unsafe repository archive
 The Companion updater contained a hard-coded release version and a repository-source ZIP URL, and used a theme slug that did not match the installed theme directory. A repository archive is not a valid substitute for a correctly rooted theme ZIP.
