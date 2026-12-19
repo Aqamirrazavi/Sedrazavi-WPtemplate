@@ -106,6 +106,9 @@ jobs:
         # login-shell command and can exit 0 without running the verifier.
         run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
 
+      - name: Verify live Elementor widgets, Gutenberg blocks and template catalog
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'wp eval-file /scripts/test-elementor-catalog-runtime.php --allow-root'
+
       - name: Tear Down Test Stack
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
