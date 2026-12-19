@@ -203,6 +203,8 @@ namespace {
         return $res;
     }
     class WP_Query {
+        public $found_posts = 0;
+        public $max_num_pages = 0;
         public function __construct($a = []) {}
         public function have_posts() { return false; }
         public function the_post() {}
