@@ -19,4 +19,4 @@ for (const [label, passed] of checks) {
   if (!passed) failed++;
 }
 if (failed) process.exit(1);
-process.stdout.write(`\\n${checks.length}/${checks.length} updater contract checks passed.\\n`);
+process.stdout.write(`\n${checks.length}/${checks.length} updater contract checks passed.\n`);
