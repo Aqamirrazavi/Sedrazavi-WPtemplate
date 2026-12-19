@@ -28,7 +28,10 @@ class SedRazavi_Design_Tokens {
         add_action('wp_head', [$this, 'inject_dynamic_root_tokens'], 5);
         add_action('admin_head', [$this, 'inject_dynamic_root_tokens'], 5);
         add_filter('wp_theme_json_data_theme', [$this, 'filter_gutenberg_theme_json']);
-        add_action('elementor/init', [$this, 'sync_elementor_global_kit']);
+        // Persist Elementor global-kit colors only after an administrator changes the palette.
+        // Never write Elementor documents during anonymous frontend bootstrap.
+        add_action('update_option_sedrazavi_active_palette', [$this, 'sync_elementor_global_kit'], 10, 3);
+        add_action('add_option_sedrazavi_active_palette', [$this, 'sync_elementor_global_kit'], 10, 2);
     }
 
     public function get_active_palette() {
@@ -144,51 +147,32 @@ class SedRazavi_Design_Tokens {
         return $theme_json->update_with($custom_palette);
     }
 
-    public function sync_elementor_global_kit() {
-        if (!did_action('elementor/loaded') || !class_exists('\\Elementor\\Plugin')) {
+    public function sync_elementor_global_kit($old_value = null, $new_value = null, $option = null) {
+        if (!is_admin() || !current_user_can('manage_options')) {
+            return;
+        }
+        if (!did_action('elementor/loaded') || !class_exists('\Elementor\Plugin')) {
             return;
         }
 
         $kit = \Elementor\Plugin::$instance->kits_manager->get_active_kit();
-        if (!$kit || !method_exists($kit, 'get_id')) {
-            return;
-        }
-
-        // Elementor's document save pipeline enforces edit_post permissions.
-        // Do not invoke it from anonymous, frontend, REST or cron requests.
-        if (!current_user_can('edit_post', (int) $kit->get_id())) {
+        if (!$kit) {
             return;
         }
 
         $p = $this->get_active_palette();
         $system_colors = $kit->get_settings('system_colors');
-        if (!is_array($system_colors)) {
-            return;
-        }
 
-        $changed = false;
-        foreach ($system_colors as &$item) {
-            if (!is_array($item) || empty($item['_id'])) {
-                continue;
+        if (is_array($system_colors)) {
+            foreach ($system_colors as &$item) {
+                if ($item['_id'] === 'primary') {
+                    $item['color'] = $p['primary'];
+                } elseif ($item['_id'] === 'secondary') {
+                    $item['color'] = $p['secondary'];
+                } elseif ($item['_id'] === 'accent') {
+                    $item['color'] = $p['accent'];
+                }
             }
-
-            $color = null;
-            if ($item['_id'] === 'primary') {
-                $color = $p['primary'];
-            } elseif ($item['_id'] === 'secondary') {
-                $color = $p['secondary'];
-            } elseif ($item['_id'] === 'accent') {
-                $color = $p['accent'];
-            }
-
-            if (null !== $color && (!isset($item['color']) || $item['color'] !== $color)) {
-                $item['color'] = $color;
-                $changed = true;
-            }
-        }
-        unset($item);
-
-        if ($changed) {
             $kit->update_settings(['system_colors' => $system_colors]);
         }
     }
