@@ -69,35 +69,63 @@ class SedRazavi_GitHub_Shield {
      * Check GitHub Releases for newer version of the parent theme
      */
     public function check_for_github_update($transient) {
-        if (empty($transient->checked)) {
+        $theme_slug = 'sedrazavi-theme';
+        if (!is_object($transient) || empty($transient->checked) || !isset($transient->checked[$theme_slug])) {
             return $transient;
         }
 
-        // Only allow if license or local dev permits
-        if (!SedRazavi_License_Manager::get_instance()->is_valid()) {
+        // Do not expose updates to sites without a valid product license.
+        if (!class_exists('SedRazavi_License_Manager') || !SedRazavi_License_Manager::get_instance()->is_valid()) {
             return $transient;
         }
 
-        $theme_slug = 'wordpress-theme';
-        $current_version = defined('SEDRAZAVI_THEME_VERSION') ? SEDRAZAVI_THEME_VERSION : '3.0.0';
+        $release = get_transient('sedrazavi_github_release_cache');
+        if (false === $release) {
+            $response = wp_remote_get(self::GITHUB_API_URL, [
+                'headers' => [
+                    'Accept' => 'application/vnd.github+json',
+                    'User-Agent' => 'SedRazavi-WordPress-Updater/' . get_bloginfo('version'),
+                ],
+                'timeout' => 10,
+            ]);
 
-        // Read cached release info to save GitHub rate limits
-        $remote_release = get_transient('sedrazavi_github_release_cache');
-        if (false === $remote_release) {
-            $remote_release = [
-                'version'     => '5.0.0',
-                'download_url'=> 'https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/archive/refs/tags/v5.0.0.zip',
-                'notes'       => 'Master Architectural Decoupling & Multi-Niche Child Themes Edition',
-            ];
-            set_transient('sedrazavi_github_release_cache', $remote_release, 12 * HOUR_IN_SECONDS);
+            if (is_wp_error($response) || 200 !== (int) wp_remote_retrieve_response_code($response)) {
+                return $transient;
+            }
+
+            $release = json_decode(wp_remote_retrieve_body($response), true);
+            if (!is_array($release) || empty($release['tag_name']) || empty($release['assets']) || !is_array($release['assets'])) {
+                return $transient;
+            }
+            set_transient('sedrazavi_github_release_cache', $release, 12 * HOUR_IN_SECONDS);
         }
 
-        if (version_compare($current_version, $remote_release['version'], '<')) {
+        // Never install the repository source archive as a WordPress theme.
+        // Only the dedicated, correctly-rooted theme ZIP is an acceptable asset.
+        $download_url = '';
+        foreach ($release['assets'] as $asset) {
+            if (!empty($asset['name']) && 'sedrazavi-theme.zip' === $asset['name'] && !empty($asset['browser_download_url'])) {
+                $download_url = esc_url_raw($asset['browser_download_url']);
+                break;
+            }
+        }
+        if (!$download_url) {
+            return $transient;
+        }
+
+        $remote_version = ltrim((string) $release['tag_name'], 'v');
+        $current_theme = wp_get_theme($theme_slug);
+        if (!$current_theme || $current_theme->errors()) {
+            return $transient;
+        }
+        $current_version = (string) $current_theme->get('Version');
+
+        if ($remote_version && version_compare($current_version, $remote_version, '<')) {
             $transient->response[$theme_slug] = [
                 'theme'       => $theme_slug,
-                'new_version' => $remote_release['version'],
+                'new_version' => $remote_version,
                 'url'         => 'https://github.com/' . self::REPO,
-                'package'     => $remote_release['download_url'],
+                'package'     => $download_url,
             ];
         }
 
