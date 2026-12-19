@@ -1,0 +1,104 @@
+name: Productization Quality Gates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "wordpress-theme/**"
+      - "elementor-addon-suite/**"
+      - "sedrazavi-companion/**"
+      - "sedrazavi-addons/**"
+      - "standalone-themes/**"
+      - "scripts/**"
+      - "package.json"
+      - "docker-compose.test.yml"
+      - ".github/workflows/productization-quality-gates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: productization-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-quality:
+    name: Static, TypeScript, regression and package checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install
+      - name: TypeScript validation
+        run: bun run lint
+      - name: Full regression suite
+        run: bun run test:all
+      - name: Production build
+        run: bun run build
+      - name: Verify primary installable packages exist
+        run: |
+          test -s public/elementor-addon-suite.zip
+          test -s public/sedrazavi-theme.zip
+          test -s public/sedrazavi-addons.zip
+          test -s public/sedrazavi-companion.zip
+
+  wordpress-runtime:
+    name: Clean WordPress and Elementor runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose
+        run: docker compose -f docker-compose.test.yml config --quiet
+      - name: Start clean WordPress and MariaDB
+        run: docker compose -f docker-compose.test.yml up -d db wordpress
+      - name: Install clean WordPress
+        run: |
+          PASSWORD="$(openssl rand -hex 24)"
+          docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
+            --url="http://localhost:8088" \
+            --title="SedRazavi Productization QA" \
+            --admin_user="qa_admin" \
+            --admin_password="$PASSWORD" \
+            --admin_email="qa@example.invalid" \
+            --skip-email
+          unset PASSWORD
+      - name: Install Elementor Free
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install elementor --activate
+      - name: Activate shipped theme and plugins
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons
+      - name: Verify updater callback and WordPress HTTP runtime
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp eval '
+            if (!class_exists("SedRazavi_Theme_GitHub_Updater")) {
+              fwrite(STDERR, "Theme updater class did not load.\\n"); exit(1);
+            }
+            if (!method_exists("SedRazavi_Theme_GitHub_Updater", "theme_popup_information")) {
+              fwrite(STDERR, "Theme updater callback is missing.\\n"); exit(1);
+            }
+            echo "PASS: theme updater callback is registered and implemented.\\n";
+          '
+          curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/wp-login.php >/dev/null
+          curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
+          docker compose -f docker-compose.test.yml exec -T wordpress sh -lc '
+            if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then
+              echo "Fatal PHP errors were found in the WordPress debug log." >&2
+              exit 1
+            fi
+          '
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.test.yml ps
+          docker compose -f docker-compose.test.yml logs --no-color wordpress db wpcli || true
+          docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true' || true
+      - name: Tear down disposable runtime
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
