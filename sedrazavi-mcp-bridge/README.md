@@ -10,6 +10,7 @@ A standalone WordPress plugin that exposes a small, permission-aware MCP tool se
 - OAuth authorization-server metadata: `/.well-known/oauth-authorization-server`
 - OAuth 2.1 authorization-code flow with PKCE S256, short-lived access tokens, rotating refresh tokens, exact redirect URI matching, and token revocation.
 - Client ID Metadata Documents (CIMD) and a rate-limited Dynamic Client Registration compatibility endpoint.
+- WordPress Settings → MCP Bridge screen to inspect connected client IDs and revoke a client plus its indexed access/refresh tokens.
 - Tools: `get_site_info`, `list_elementor_widgets`, `list_elementor_templates`, `list_gutenberg_blocks`, and `create_draft_page`.
 - Page creation is draft-only and requires the `mcp:write` scope plus WordPress administrator and page-edit capabilities.
 
