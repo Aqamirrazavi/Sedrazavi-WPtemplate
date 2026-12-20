@@ -117,6 +117,8 @@ jobs:
           grep -qi 'WWW-Authenticate: Bearer' /tmp/mcp-headers.txt
       - name: Verify live email OTP authentication and abuse protections
         run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-email-otp-live.php
+      - name: Verify Elementor React widget asset enqueue from post meta
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-react-widget-enqueue-runtime.php
       - name: Verify updater callback and WordPress HTTP runtime
         run: |
           docker compose -f docker-compose.test.yml run --rm wpcli wp eval '
