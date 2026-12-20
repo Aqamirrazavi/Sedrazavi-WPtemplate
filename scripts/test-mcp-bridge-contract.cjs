@@ -23,6 +23,8 @@ const required = [
   'wp_verify_nonce',
   'Cache-Control',
   'WWW-Authenticate',
+  "'server/discover' === $method",
+  'MCP-Protocol-Version',
   "'initialize' === $method",
   "'tools/list' === $method",
   "'tools/call' === $method",
