@@ -683,13 +683,30 @@ final class SedRazavi_MCP_Bridge {
                     return $this->tool_result(array('available' => false, 'reason' => 'Elementor library post type is unavailable.'));
                 }
                 $limit = isset($args['limit']) ? max(1, min(100, absint($args['limit']))) : 50;
-                $posts = get_posts(array(
+                $query_args = array(
                     'post_type' => 'elementor_library',
-                    'post_status' => array('publish', 'draft', 'private'),
                     'posts_per_page' => $limit,
                     'orderby' => 'title',
                     'order' => 'ASC',
-                ));
+                    'suppress_filters' => false,
+                );
+                if (current_user_can('edit_others_posts')) {
+                    // Editors and administrators may inspect all readable library entries.
+                    $query_args['post_status'] = array('publish', 'draft', 'private');
+                    $posts = get_posts($query_args);
+                } else {
+                    // A connected author may see public templates and only their own non-public entries.
+                    $query_args['post_status'] = 'publish';
+                    $published = get_posts($query_args);
+                    $query_args['post_status'] = array('draft', 'private');
+                    $query_args['author'] = get_current_user_id();
+                    $owned = get_posts($query_args);
+                    $by_id = array();
+                    foreach (array_merge($published, $owned) as $post) {
+                        $by_id[(int) $post->ID] = $post;
+                    }
+                    $posts = array_slice(array_values($by_id), 0, $limit);
+                }
                 $items = array();
                 foreach ($posts as $post) {
                     $items[] = array(
