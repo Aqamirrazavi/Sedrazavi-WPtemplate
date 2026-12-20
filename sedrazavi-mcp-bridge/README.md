@@ -33,6 +33,7 @@ The client should discover OAuth automatically from the protected-resource and a
 ## Discovery smoke checks
 
 - `https://YOUR-DOMAIN.example/.well-known/oauth-protected-resource`
+- `https://YOUR-DOMAIN.example/.well-known/oauth-protected-resource/wp-json/sedrazavi-mcp/v1/mcp`
 - `https://YOUR-DOMAIN.example/.well-known/oauth-authorization-server`
 - `https://YOUR-DOMAIN.example/wp-json/sedrazavi-mcp/v1/health`
 
