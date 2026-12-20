@@ -180,4 +180,30 @@ $revoked->set_body(wp_json_encode(array('jsonrpc' => '2.0', 'id' => 4, 'method' 
 $revoked_response = rest_do_request($revoked);
 sr_mcp_assert(401 === $revoked_response->get_status(), 'Revoked access tokens must be rejected.');
 
+$second_refresh = sr_mcp_request('POST', '/sedrazavi-mcp/v1/oauth/token', array(
+    'grant_type' => 'refresh_token',
+    'client_id' => $client_id,
+    'refresh_token' => $rotated['refresh_token'],
+));
+sr_mcp_assert(200 === $second_refresh->get_status(), 'A second refresh must issue a fresh token family before admin revocation.');
+
+$bridge->revoke_client($client_id);
+$clients_after_revoke = get_option('sedrazavi_mcp_oauth_clients', array());
+$index_after_revoke = get_option('sedrazavi_mcp_token_index', array());
+sr_mcp_assert(!isset($clients_after_revoke[$client_id]) && !isset($index_after_revoke[$client_id]), 'Administrator revocation must remove the client and its token index.');
+
+$admin_revoked_request = new WP_REST_Request('POST', '/sedrazavi-mcp/v1/mcp');
+$admin_revoked_request->set_header('Authorization', 'Bearer ' . $second_refresh->get_data()['access_token']);
+$admin_revoked_request->set_header('content-type', 'application/json');
+$admin_revoked_request->set_body(wp_json_encode(array('jsonrpc' => '2.0', 'id' => 5, 'method' => 'ping')));
+$admin_revoked_response = rest_do_request($admin_revoked_request);
+sr_mcp_assert(401 === $admin_revoked_response->get_status(), 'Administrator client revocation must invalidate all indexed access tokens.');
+
+$refresh_after_admin_revoke = sr_mcp_request('POST', '/sedrazavi-mcp/v1/oauth/token', array(
+    'grant_type' => 'refresh_token',
+    'client_id' => $client_id,
+    'refresh_token' => $second_refresh->get_data()['refresh_token'],
+));
+sr_mcp_assert(401 === $refresh_after_admin_revoke->get_status(), 'Administrator client revocation must disable further refresh exchanges.');
+
 echo "PASS: MCP bridge live WordPress runtime, OAuth PKCE token exchange, refresh rotation, scoped tool calls, draft-only page creation, and revocation." . PHP_EOL;
