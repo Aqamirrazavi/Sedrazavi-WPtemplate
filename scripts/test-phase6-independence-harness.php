@@ -29,6 +29,18 @@ namespace Elementor {
         const MEDIA = 'media';
         const ICONS = 'icons';
         const REPEATER = 'repeater';
+        const CHOOSE = 'choose';
+        const DIMENSIONS = 'dimensions';
+        const SLIDER = 'slider';
+        const HIDDEN = 'hidden';
+        const HEADING = 'heading';
+        const WYSIWYG = 'wysiwyg';
+        const HTML = 'html';
+        const CODE = 'code';
+        const DATE_TIME = 'date_time';
+        const GALLERY = 'gallery';
+        const SELECT2 = 'select2';
+        const RAW_HTML = 'raw_html';
     }
 
     class Group_Control_Typography { public static function get_type() { return 'typography'; } }
@@ -64,6 +76,7 @@ namespace Elementor {
         public function start_controls_section($id, $args = []) {}
         public function end_controls_section() {}
         public function add_control($id, $args = []) { $this->controls[$id] = $args; }
+        public function add_responsive_control($id, $args = []) { $this->controls[$id] = $args; }
         public function add_group_control($type, $args = []) {}
 
         public function set_custom_settings($settings) { $this->custom_settings = $settings; }
