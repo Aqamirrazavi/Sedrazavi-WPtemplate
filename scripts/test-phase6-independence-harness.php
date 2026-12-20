@@ -192,6 +192,8 @@ namespace {
     function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); }
     function esc_attr($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_attr__($s, $domain = null) { return esc_attr($s); }
+    function esc_attr_e($s, $domain = null) { echo esc_attr($s); }
+    function esc_html_e($s, $domain = null) { echo esc_html($s); }
     function esc_url($s) { return (string)$s; }
     function sanitize_text_field($s) { return trim(strip_tags((string)$s)); }
     function sanitize_key($s) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)$s)); }
