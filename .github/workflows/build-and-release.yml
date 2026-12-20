@@ -115,6 +115,7 @@ jobs:
             --admin_email="qa@example.invalid" \
             --skip-email
           unset PASSWORD
+          docker compose -f docker-compose.test.yml run --rm wpcli wp rewrite structure "/%postname%/" --hard
 
       - name: Activate MCP Bridge
         run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-mcp-bridge
