@@ -173,7 +173,7 @@ final class SedRazavi_MCP_Bridge {
             return false;
         }
         $parts = wp_parse_url($uri);
-        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
             return false;
         }
         $scheme = strtolower($parts['scheme']);
@@ -181,7 +181,7 @@ final class SedRazavi_MCP_Bridge {
         if ('https' === $scheme) {
             return true;
         }
-        return 'http' === $scheme && in_array($host, array('127.0.0.1', 'localhost', '[::1]'), true);
+        return 'http' === $scheme && in_array($host, array('127.0.0.1', 'localhost', '[::1]', '::1'), true);
     }
 
     private function client_metadata($client_id) {
@@ -404,13 +404,16 @@ final class SedRazavi_MCP_Bridge {
         );
         set_transient('sr_mcp_access_' . hash('sha256', $access), $token_record, self::ACCESS_TTL);
         set_transient('sr_mcp_refresh_' . hash('sha256', $refresh), $token_record, self::REFRESH_TTL);
-        return new WP_REST_Response(array(
+        $response = new WP_REST_Response(array(
             'access_token' => $access,
             'token_type' => 'Bearer',
             'expires_in' => self::ACCESS_TTL,
             'refresh_token' => $refresh,
             'scope' => implode(' ', $scope),
         ), 200);
+        $response->header('Cache-Control', 'no-store');
+        $response->header('Pragma', 'no-cache');
+        return $response;
     }
 
     public function token(WP_REST_Request $request) {
@@ -588,7 +591,7 @@ final class SedRazavi_MCP_Bridge {
                 return $this->tool_result(array_values(array_keys(WP_Block_Type_Registry::get_instance()->get_all_registered())));
 
             case 'create_draft_page':
-                if (!in_array('mcp:write', (array) $record['scope'], true) || !current_user_can('edit_pages')) {
+                if (!in_array('mcp:write', (array) $record['scope'], true) || !current_user_can('manage_options') || !current_user_can('edit_pages')) {
                     return new WP_Error('forbidden', 'The token or WordPress user is not authorized to create draft pages.');
                 }
                 $title = isset($args['title']) ? sanitize_text_field($args['title']) : '';
