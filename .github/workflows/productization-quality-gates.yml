@@ -97,6 +97,8 @@ jobs:
         run: |
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
           docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons sedrazavi-mcp-bridge
+      - name: Verify Elementor phase-one registration and activation harness
+        run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase1-elementor-harness.php
       - name: Render all 31 widgets and import template fixtures in the independence harness
         run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase6-independence-harness.php
       - name: Verify live Elementor widgets, Gutenberg blocks and template catalog
