@@ -34,6 +34,10 @@ const required = [
   'wp_kses_post($args[\'content\'])',
   "current_user_can('manage_options')",
   'REFRESH_TTL',
+  'register_admin_page',
+  'handle_revoke_client',
+  'sedrazavi_mcp_token_index',
+  'delete_transient(\'sr_mcp_\' . $kind . \'_\' . $hash)',
 ];
 for (const fragment of required) {
   assert.ok(source.includes(fragment), `MCP bridge security/protocol contract missing: ${fragment}`);
