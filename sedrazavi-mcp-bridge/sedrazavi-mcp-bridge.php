@@ -650,6 +650,10 @@ final class SedRazavi_MCP_Bridge {
         $id = array_key_exists('id', $body) ? $body['id'] : null;
         $method = (string) $body['method'];
         $params = isset($body['params']) && is_array($body['params']) ? $body['params'] : array();
+        $is_notification = 0 === strpos($method, 'notifications/');
+        if (!$is_notification && (!is_string($id) && !is_int($id))) {
+            return new WP_REST_Response(array('jsonrpc' => '2.0', 'id' => null, 'error' => array('code' => -32600, 'message' => 'Request id must be a string or integer.')), 400);
+        }
         $meta = isset($params['_meta']) && is_array($params['_meta']) ? $params['_meta'] : array();
         $meta_version = isset($meta['io.modelcontextprotocol/protocolVersion']) ? (string) $meta['io.modelcontextprotocol/protocolVersion'] : '';
         $header_version = (string) $request->get_header('mcp-protocol-version');
@@ -689,7 +693,7 @@ final class SedRazavi_MCP_Bridge {
                 'error' => array('code' => -32022, 'message' => 'Unsupported or missing MCP-Protocol-Version header.'),
             ), 400);
         }
-        if ('' !== $meta_version && !hash_equals($header_version, $meta_version)) {
+        if (('2026-07-28' === $header_version && !hash_equals($header_version, $meta_version)) || ('' !== $meta_version && !hash_equals($header_version, $meta_version))) {
             return $this->rpc_response($id, null, array('code' => -32020, 'message' => 'MCP protocol version header does not match request metadata.'), $header_version);
         }
         if ('2026-07-28' === $header_version && (!array_key_exists('io.modelcontextprotocol/clientCapabilities', $meta) || !is_array($meta['io.modelcontextprotocol/clientCapabilities']))) {
