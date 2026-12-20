@@ -77,7 +77,7 @@ class Universal_Hero_Widget extends Universal_Widget_Base {
      */
     protected function get_default_hero_image_url() {
         if (defined('UAS_URL')) {
-            return trailingslashit(UAS_URL) . 'assets/images/placeholders/hero-showcase.svg';
+            return \\trailingslashit(UAS_URL) . 'assets/images/placeholders/hero-showcase.svg';
         }
         return '';
     }
