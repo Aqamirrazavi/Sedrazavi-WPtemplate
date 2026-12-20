@@ -71,6 +71,7 @@ namespace Elementor {
         private $fields = [];
         public function add_control($id, $args = []) { $this->fields[$id] = $args; }
         public function get_fields() { return $this->fields; }
+        public function get_controls() { return $this->fields; }
     }
 
     class Utils {
