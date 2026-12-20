@@ -34,6 +34,8 @@ final class SedRazavi_MCP_Bridge {
         add_filter('query_vars', array($this, 'register_query_vars'));
         add_action('template_redirect', array($this, 'serve_well_known'), 0);
         add_action('rest_api_init', array($this, 'register_routes'));
+        add_action('admin_menu', array($this, 'register_admin_page'));
+        add_action('admin_post_sedrazavi_mcp_revoke_client', array($this, 'handle_revoke_client'));
     }
 
     public static function activate() {
@@ -109,6 +111,89 @@ final class SedRazavi_MCP_Bridge {
         }
 
         echo wp_json_encode($payload);
+        exit;
+    }
+
+    public function register_admin_page() {
+        add_options_page(
+            'SedRazavi MCP Bridge',
+            'MCP Bridge',
+            'manage_options',
+            'sedrazavi-mcp-bridge',
+            array($this, 'render_admin_page')
+        );
+    }
+
+    public function render_admin_page() {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+        $clients = get_option('sedrazavi_mcp_oauth_clients', array());
+        $token_index = get_option('sedrazavi_mcp_token_index', array());
+        if (!is_array($clients)) {
+            $clients = array();
+        }
+        if (!is_array($token_index)) {
+            $token_index = array();
+        }
+        $client_ids = array_unique(array_merge(array_keys($clients), array_keys($token_index)));
+        echo '<div class="wrap"><h1>SedRazavi MCP Bridge</h1>';
+        echo '<p>Registered public OAuth clients and active token families. No plaintext access or refresh tokens are stored or displayed.</p>';
+        if (isset($_GET['revoked'])) {
+            echo '<div class="notice notice-success is-dismissible"><p>Client registration and all indexed tokens were revoked.</p></div>';
+        }
+        if (!$client_ids) {
+            echo '<p>No OAuth clients have connected yet.</p></div>';
+            return;
+        }
+        echo '<table class="widefat striped"><thead><tr><th>Client</th><th>Client ID</th><th>Redirect URIs</th><th>Last token activity</th><th>Actions</th></tr></thead><tbody>';
+        foreach ($client_ids as $client_id) {
+            $client = isset($clients[$client_id]) && is_array($clients[$client_id]) ? $clients[$client_id] : array();
+            $tokens = isset($token_index[$client_id]) && is_array($token_index[$client_id]) ? $token_index[$client_id] : array();
+            $name = isset($client['client_name']) ? $client['client_name'] : $client_id;
+            $redirects = isset($client['redirect_uris']) ? implode(', ', (array) $client['redirect_uris']) : 'Client ID Metadata Document';
+            $updated = !empty($tokens['updated_at']) ? date_i18n(get_option('date_format') . ' ' . get_option('time_format'), (int) $tokens['updated_at']) : '—';
+            echo '<tr><td>' . esc_html($name) . '</td><td><code>' . esc_html($client_id) . '</code></td><td>' . esc_html($redirects) . '</td><td>' . esc_html($updated) . '</td><td>';
+            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            echo '<input type="hidden" name="action" value="sedrazavi_mcp_revoke_client">';
+            echo '<input type="hidden" name="client_id" value="' . esc_attr($client_id) . '">';
+            wp_nonce_field('sedrazavi_mcp_revoke_client_' . $client_id);
+            submit_button('Revoke client and tokens', 'delete small', 'submit', false);
+            echo '</form></td></tr>';
+        }
+        echo '</tbody></table></div>';
+    }
+
+    public function handle_revoke_client() {
+        if (!current_user_can('manage_options')) {
+            wp_die('You are not allowed to revoke MCP clients.', 403);
+        }
+        $client_id = isset($_POST['client_id']) ? trim((string) wp_unslash($_POST['client_id'])) : '';
+        if ('' === $client_id || strlen($client_id) > 2048) {
+            wp_die('Invalid client identifier.', 400);
+        }
+        check_admin_referer('sedrazavi_mcp_revoke_client_' . $client_id);
+
+        $clients = get_option('sedrazavi_mcp_oauth_clients', array());
+        if (is_array($clients) && isset($clients[$client_id])) {
+            unset($clients[$client_id]);
+            update_option('sedrazavi_mcp_oauth_clients', $clients, false);
+        }
+
+        $token_index = get_option('sedrazavi_mcp_token_index', array());
+        if (is_array($token_index) && isset($token_index[$client_id]) && is_array($token_index[$client_id])) {
+            foreach (array('access', 'refresh') as $kind) {
+                foreach ((array) ($token_index[$client_id][$kind] ?? array()) as $hash) {
+                    if (is_string($hash) && preg_match('/^[a-f0-9]{64}$/', $hash)) {
+                        delete_transient('sr_mcp_' . $kind . '_' . $hash);
+                    }
+                }
+            }
+            unset($token_index[$client_id]);
+            update_option('sedrazavi_mcp_token_index', $token_index, false);
+        }
+
+        wp_safe_redirect(add_query_arg('revoked', '1', admin_url('options-general.php?page=sedrazavi-mcp-bridge')));
         exit;
     }
 
@@ -407,6 +492,18 @@ final class SedRazavi_MCP_Bridge {
         );
         set_transient('sr_mcp_access_' . hash('sha256', $access), $token_record, self::ACCESS_TTL);
         set_transient('sr_mcp_refresh_' . hash('sha256', $refresh), $token_record, self::REFRESH_TTL);
+        $index = get_option('sedrazavi_mcp_token_index', array());
+        if (!is_array($index)) {
+            $index = array();
+        }
+        if (!isset($index[$client_id]) || !is_array($index[$client_id])) {
+            $index[$client_id] = array('access' => array(), 'refresh' => array());
+        }
+        $index[$client_id]['access'] = array_slice(array_merge((array) ($index[$client_id]['access'] ?? array()), array(hash('sha256', $access))), -200);
+        $index[$client_id]['refresh'] = array_slice(array_merge((array) ($index[$client_id]['refresh'] ?? array()), array(hash('sha256', $refresh))), -200);
+        $index[$client_id]['user_id'] = (int) $user_id;
+        $index[$client_id]['updated_at'] = $now;
+        update_option('sedrazavi_mcp_token_index', $index, false);
         $response = new WP_REST_Response(array(
             'access_token' => $access,
             'token_type' => 'Bearer',
