@@ -48,6 +48,7 @@ services:
       - ./elementor-addon-suite:/var/www/html/wp-content/plugins/elementor-addon-suite
       - ./sedrazavi-companion:/var/www/html/wp-content/plugins/sedrazavi-companion
       - ./sedrazavi-addons:/var/www/html/wp-content/plugins/sedrazavi-addons
+      - ./sedrazavi-mcp-bridge:/var/www/html/wp-content/plugins/sedrazavi-mcp-bridge
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost/wp-login.php >/dev/null || exit 1"]
       interval: 5s
@@ -76,6 +77,7 @@ services:
       - ./elementor-addon-suite:/var/www/html/wp-content/plugins/elementor-addon-suite
       - ./sedrazavi-companion:/var/www/html/wp-content/plugins/sedrazavi-companion
       - ./sedrazavi-addons:/var/www/html/wp-content/plugins/sedrazavi-addons
+      - ./sedrazavi-mcp-bridge:/var/www/html/wp-content/plugins/sedrazavi-mcp-bridge
       - ./scripts:/scripts:ro
       - ./artifacts:/artifacts
     entrypoint: []
