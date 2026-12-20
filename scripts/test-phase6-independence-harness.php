@@ -185,6 +185,7 @@ namespace {
     function register_activation_hook($file, $callback) {}
     function esc_html__($s) { return $s; }
     function esc_html($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+    function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }
     function esc_attr($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_url($s) { return (string)$s; }
     function sanitize_text_field($s) { return trim(strip_tags((string)$s)); }
