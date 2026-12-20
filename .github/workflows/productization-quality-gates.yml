@@ -112,9 +112,9 @@ jobs:
       - name: Install and activate all eight standalone theme ZIP packages
         run: |
           set -e
-          for theme_zip in /artifacts/themes/*.zip; do
-            [ -f "$theme_zip" ] || continue
-            slug="$(basename "$theme_zip" .zip)"
+          for slug in sedrazavi-agency-theme sedrazavi-clinic-theme sedrazavi-corporate-theme sedrazavi-education-theme sedrazavi-lawyer-theme sedrazavi-legal-theme sedrazavi-news-theme sedrazavi-store-theme; do
+            theme_zip="/artifacts/themes/$slug.zip"
+            test -s "$theme_zip"
             docker compose -f docker-compose.test.yml run --rm wpcli wp theme install "$theme_zip" --force
             docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate "$slug"
             curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
