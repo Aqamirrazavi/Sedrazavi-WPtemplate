@@ -36,6 +36,7 @@ const required = [
   'REFRESH_TTL',
   'register_admin_page',
   'handle_revoke_client',
+  'revoke_client',
   'sedrazavi_mcp_token_index',
   'delete_transient(\'sr_mcp_\' . $kind . \'_\' . $hash)',
 ];
