@@ -53,7 +53,6 @@ jobs:
           test -f sedrazavi-companion/includes/class-woocommerce-kit.php || { echo "Missing woocommerce kit"; exit 1; }
           test -f wordpress-theme/template-video.php || { echo "Missing template-video.php"; exit 1; }
           test -f wordpress-theme/template-podcast.php || { echo "Missing template-podcast.php"; exit 1; }
-          test -s public/sedrazavi-mcp-bridge.zip || { echo "Missing installable MCP bridge ZIP"; exit 1; }
           echo "All theme, companion plugin, and Elementor multi-niche widgets are present and valid."
 
       - name: Convert Autonomous Standalone Themes & Sync Cockpit
@@ -65,6 +64,7 @@ jobs:
           node scripts/pack-theme-zips.cjs
           cp -f public/*.zip release-artifacts/
           cp -f public/themes/*.zip release-artifacts/themes/
+          test -s public/sedrazavi-mcp-bridge.zip || { echo "Missing installable MCP bridge ZIP"; exit 1; }
           ls -la release-artifacts/
           echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
 
