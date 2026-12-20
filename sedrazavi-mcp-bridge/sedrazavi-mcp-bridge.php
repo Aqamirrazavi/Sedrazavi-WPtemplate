@@ -689,7 +689,7 @@ final class SedRazavi_MCP_Bridge {
         if ('' !== $meta_version && !hash_equals($header_version, $meta_version)) {
             return $this->rpc_response($id, null, array('code' => -32020, 'message' => 'MCP protocol version header does not match request metadata.'), $header_version);
         }
-        if ('2026-07-28' === $header_version && empty($meta['io.modelcontextprotocol/clientCapabilities'])) {
+        if ('2026-07-28' === $header_version && (!array_key_exists('io.modelcontextprotocol/clientCapabilities', $meta) || !is_array($meta['io.modelcontextprotocol/clientCapabilities']))) {
             return $this->rpc_response($id, null, array('code' => -32602, 'message' => 'Modern MCP requests must include clientCapabilities metadata.'), $header_version);
         }
 
