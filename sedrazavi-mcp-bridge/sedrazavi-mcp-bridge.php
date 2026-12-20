@@ -345,7 +345,9 @@ final class SedRazavi_MCP_Bridge {
             $nonce = wp_nonce_field('sedrazavi_mcp_authorize', '_wpnonce', true, false);
             $scopes = esc_html(implode(', ', $data['scope']));
             $site = esc_html(get_bloginfo('name'));
-            $html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorize MCP access</title></head><body style="font-family:system-ui;max-width:620px;margin:8vh auto;padding:24px;line-height:1.6"><h1>Allow MCP access?</h1><p><strong>' . $site . '</strong> is requesting permission to connect to this WordPress site.</p><p>Requested permissions: <strong>' . $scopes . '</strong></p><form method="post" action="' . $action . '">' . $nonce;
+            $client_name = esc_html(isset($data['client']['client_name']) ? $data['client']['client_name'] : $data['client_id']);
+            $redirect_label = esc_html($data['redirect_uri']);
+            $html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorize MCP access</title></head><body style="font-family:system-ui;max-width:620px;margin:8vh auto;padding:24px;line-height:1.6"><h1>Allow MCP access?</h1><p><strong>' . $client_name . '</strong> is requesting permission to connect to <strong>' . $site . '</strong>.</p><p>Redirect destination: <code>' . $redirect_label . '</code></p><p>Requested permissions: <strong>' . $scopes . '</strong></p><form method="post" action="' . $action . '">' . $nonce;
             foreach ($request->get_query_params() as $key => $value) {
                 if (is_scalar($value) && !in_array($key, array('_wpnonce'), true)) {
                     $html .= '<input type="hidden" name="' . esc_attr($key) . '" value="' . esc_attr((string) $value) . '">';
