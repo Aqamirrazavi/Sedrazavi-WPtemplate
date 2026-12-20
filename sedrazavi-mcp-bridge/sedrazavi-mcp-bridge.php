@@ -166,11 +166,11 @@ final class SedRazavi_MCP_Bridge {
 
     public function handle_revoke_client() {
         if (!current_user_can('manage_options')) {
-            wp_die('You are not allowed to revoke MCP clients.', 403);
+            wp_die('You are not allowed to revoke MCP clients.', '', array('response' => 403));
         }
         $client_id = isset($_POST['client_id']) ? trim((string) wp_unslash($_POST['client_id'])) : '';
         if ('' === $client_id || strlen($client_id) > 2048) {
-            wp_die('Invalid client identifier.', 400);
+            wp_die('Invalid client identifier.', '', array('response' => 400));
         }
         check_admin_referer('sedrazavi_mcp_revoke_client_' . $client_id);
 
