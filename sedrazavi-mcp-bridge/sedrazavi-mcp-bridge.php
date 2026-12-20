@@ -499,8 +499,18 @@ final class SedRazavi_MCP_Bridge {
         if (!isset($index[$client_id]) || !is_array($index[$client_id])) {
             $index[$client_id] = array('access' => array(), 'refresh' => array());
         }
-        $index[$client_id]['access'] = array_slice(array_merge((array) ($index[$client_id]['access'] ?? array()), array(hash('sha256', $access))), -200);
-        $index[$client_id]['refresh'] = array_slice(array_merge((array) ($index[$client_id]['refresh'] ?? array()), array(hash('sha256', $refresh))), -200);
+        $access_hashes = array_merge((array) ($index[$client_id]['access'] ?? array()), array(hash('sha256', $access)));
+        $refresh_hashes = array_merge((array) ($index[$client_id]['refresh'] ?? array()), array(hash('sha256', $refresh)));
+        while (count($access_hashes) > 200) {
+            $expired_hash = array_shift($access_hashes);
+            delete_transient('sr_mcp_access_' . $expired_hash);
+        }
+        while (count($refresh_hashes) > 200) {
+            $expired_hash = array_shift($refresh_hashes);
+            delete_transient('sr_mcp_refresh_' . $expired_hash);
+        }
+        $index[$client_id]['access'] = $access_hashes;
+        $index[$client_id]['refresh'] = $refresh_hashes;
         $index[$client_id]['user_id'] = (int) $user_id;
         $index[$client_id]['updated_at'] = $now;
         update_option('sedrazavi_mcp_token_index', $index, false);
