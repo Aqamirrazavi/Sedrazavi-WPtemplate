@@ -651,6 +651,9 @@ final class SedRazavi_MCP_Bridge {
         $method = (string) $body['method'];
         $params = isset($body['params']) && is_array($body['params']) ? $body['params'] : array();
         $is_notification = 0 === strpos($method, 'notifications/');
+        if ($is_notification && array_key_exists('id', $body)) {
+            return new WP_REST_Response(array('jsonrpc' => '2.0', 'id' => null, 'error' => array('code' => -32600, 'message' => 'Notifications must not include an id.')), 400);
+        }
         if (!$is_notification && (!is_string($id) && !is_int($id))) {
             return new WP_REST_Response(array('jsonrpc' => '2.0', 'id' => null, 'error' => array('code' => -32600, 'message' => 'Request id must be a string or integer.')), 400);
         }
