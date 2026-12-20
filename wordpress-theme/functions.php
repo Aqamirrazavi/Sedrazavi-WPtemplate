@@ -647,8 +647,6 @@ if (!function_exists('enqueue_react_assets')) {
                     'uas_email_otp',
                     'uas_firm_milestones',
                     'uas_radar_chart',
-                    'uas_spotplayer_course',
-                    'uas_client_portal',
                 );
                 foreach ($react_widget_types as $react_widget_type) {
                     if (false !== strpos($elementor_data, $react_widget_type)) {
