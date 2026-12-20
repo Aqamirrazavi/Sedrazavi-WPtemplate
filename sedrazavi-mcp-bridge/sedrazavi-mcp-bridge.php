@@ -48,6 +48,7 @@ final class SedRazavi_MCP_Bridge {
 
     public function register_well_known_rewrites() {
         add_rewrite_rule('^\.well-known/oauth-protected-resource/?$', 'index.php?sedrazavi_mcp_well_known=resource', 'top');
+        add_rewrite_rule('^\\.well-known/oauth-protected-resource/.+/?$', 'index.php?sedrazavi_mcp_well_known=resource', 'top');
         add_rewrite_rule('^\.well-known/oauth-authorization-server/?$', 'index.php?sedrazavi_mcp_well_known=authorization', 'top');
     }
 
@@ -632,7 +633,7 @@ final class SedRazavi_MCP_Bridge {
         $record = $this->bearer_record($request);
         if (is_wp_error($record)) {
             $response = new WP_REST_Response(array('error' => 'unauthorized', 'message' => 'Authentication required.'), 401);
-            $response->header('WWW-Authenticate', 'Bearer resource_metadata="' . home_url('/.well-known/oauth-protected-resource') . '", scope="mcp:read"');
+            $response->header('WWW-Authenticate', 'Bearer resource_metadata="' . home_url('/.well-known/oauth-protected-resource/wp-json/sedrazavi-mcp/v1/mcp') . '", scope="mcp:read"');
             return $response;
         }
         wp_set_current_user((int) $record['user_id']);
