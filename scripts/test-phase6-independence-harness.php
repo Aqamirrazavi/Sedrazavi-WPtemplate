@@ -194,6 +194,7 @@ namespace {
     function esc_url($s) { return (string)$s; }
     function sanitize_text_field($s) { return trim(strip_tags((string)$s)); }
     function sanitize_key($s) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)$s)); }
+    function sanitize_html_class($class, $fallback = '') { $clean = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $class); return $clean !== '' ? $clean : $fallback; }
     function wp_slash($s) { return $s; }
     function is_wp_error($s) { return false; }
     function taxonomy_exists($t) { return true; }
