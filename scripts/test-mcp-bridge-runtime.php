@@ -85,9 +85,27 @@ $initialize = rest_do_request($initialize_request);
 sr_mcp_assert(200 === $initialize->get_status(), 'Authenticated MCP initialize must return HTTP 200.');
 sr_mcp_assert(isset($initialize->get_data()['result']['serverInfo']['name']), 'Initialize response must include serverInfo.');
 
+$modern_discover = new WP_REST_Request('POST', '/sedrazavi-mcp/v1/mcp');
+$modern_discover->set_header('content-type', 'application/json');
+$modern_discover->set_header('Authorization', 'Bearer ' . $tokens['access_token']);
+$modern_discover->set_header('MCP-Protocol-Version', '2026-07-28');
+$modern_discover->set_body(wp_json_encode(array(
+    'jsonrpc' => '2.0',
+    'id' => 'discover-1',
+    'method' => 'server/discover',
+    'params' => array('_meta' => array(
+        'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
+        'io.modelcontextprotocol/clientCapabilities' => array(),
+    )),
+)));
+$discovered = rest_do_request($modern_discover);
+sr_mcp_assert(200 === $discovered->get_status(), 'Modern server/discover must return HTTP 200.');
+sr_mcp_assert(in_array('2026-07-28', $discovered->get_data()['result']['supportedVersions'], true), 'Modern discovery must advertise the 2026 protocol version.');
+
 $list_request = new WP_REST_Request('POST', '/sedrazavi-mcp/v1/mcp');
 $list_request->set_header('content-type', 'application/json');
 $list_request->set_header('Authorization', 'Bearer ' . $tokens['access_token']);
+$list_request->set_header('MCP-Protocol-Version', '2025-11-25');
 $list_request->set_body(wp_json_encode(array('jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list')));
 $list = rest_do_request($list_request);
 sr_mcp_assert(200 === $list->get_status(), 'tools/list must return HTTP 200.');
@@ -97,6 +115,7 @@ sr_mcp_assert(in_array('get_site_info', $tool_names, true) && in_array('create_d
 $call = new WP_REST_Request('POST', '/sedrazavi-mcp/v1/mcp');
 $call->set_header('content-type', 'application/json');
 $call->set_header('Authorization', 'Bearer ' . $tokens['access_token']);
+$call->set_header('MCP-Protocol-Version', '2025-11-25');
 $call->set_body(wp_json_encode(array('jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => array('name' => 'create_draft_page', 'arguments' => array('title' => 'MCP Runtime Draft', 'content' => '<p>Created by runtime test.</p>')))));
 $created = rest_do_request($call);
 sr_mcp_assert(200 === $created->get_status(), 'Draft creation tool call must return HTTP 200.');
