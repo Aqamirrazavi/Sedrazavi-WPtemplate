@@ -164,22 +164,15 @@ final class SedRazavi_MCP_Bridge {
         echo '</tbody></table></div>';
     }
 
-    public function handle_revoke_client() {
-        if (!current_user_can('manage_options')) {
-            wp_die('You are not allowed to revoke MCP clients.', '', array('response' => 403));
+    public function revoke_client($client_id) {
+        if (!is_string($client_id) || '' === $client_id || strlen($client_id) > 2048) {
+            return false;
         }
-        $client_id = isset($_POST['client_id']) ? trim((string) wp_unslash($_POST['client_id'])) : '';
-        if ('' === $client_id || strlen($client_id) > 2048) {
-            wp_die('Invalid client identifier.', '', array('response' => 400));
-        }
-        check_admin_referer('sedrazavi_mcp_revoke_client_' . $client_id);
-
         $clients = get_option('sedrazavi_mcp_oauth_clients', array());
         if (is_array($clients) && isset($clients[$client_id])) {
             unset($clients[$client_id]);
             update_option('sedrazavi_mcp_oauth_clients', $clients, false);
         }
-
         $token_index = get_option('sedrazavi_mcp_token_index', array());
         if (is_array($token_index) && isset($token_index[$client_id]) && is_array($token_index[$client_id])) {
             foreach (array('access', 'refresh') as $kind) {
@@ -192,6 +185,20 @@ final class SedRazavi_MCP_Bridge {
             unset($token_index[$client_id]);
             update_option('sedrazavi_mcp_token_index', $token_index, false);
         }
+        return true;
+    }
+
+    public function handle_revoke_client() {
+        if (!current_user_can('manage_options')) {
+            wp_die('You are not allowed to revoke MCP clients.', '', array('response' => 403));
+        }
+        $client_id = isset($_POST['client_id']) ? trim((string) wp_unslash($_POST['client_id'])) : '';
+        if ('' === $client_id || strlen($client_id) > 2048) {
+            wp_die('Invalid client identifier.', '', array('response' => 400));
+        }
+        check_admin_referer('sedrazavi_mcp_revoke_client_' . $client_id);
+
+        $this->revoke_client($client_id);
 
         wp_safe_redirect(add_query_arg('revoked', '1', admin_url('options-general.php?page=sedrazavi-mcp-bridge')));
         exit;
