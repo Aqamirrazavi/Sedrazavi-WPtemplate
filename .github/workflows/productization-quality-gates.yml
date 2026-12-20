@@ -89,7 +89,7 @@ jobs:
         run: docker compose -f docker-compose.test.yml up -d db wordpress
       - name: PHP syntax validation
         run: |
-          docker compose -f docker-compose.test.yml run --rm wpcli sh -lc 'find /var/www/html/wp-content/themes/sedrazavi-theme /var/www/html/wp-content/plugins/elementor-addon-suite /var/www/html/wp-content/plugins/sedrazavi-companion /var/www/html/wp-content/plugins/sedrazavi-addons /var/www/html/wp-content/plugins/sedrazavi-mcp-bridge -type f -name "*.php" -print0 | xargs -0 -n1 php -l'
+          docker compose -f docker-compose.test.yml run --rm wpcli sh -lc 'find /var/www/html/wp-content/themes/sedrazavi-theme /var/www/html/wp-content/plugins/elementor-addon-suite /var/www/html/wp-content/plugins/sedrazavi-companion /var/www/html/wp-content/plugins/sedrazavi-addons -type f -name "*.php" -print0 | xargs -0 -n1 php -l'
       - name: Install clean WordPress
         run: |
           PASSWORD="$(openssl rand -hex 24)"
@@ -108,7 +108,7 @@ jobs:
       - name: Activate shipped theme and plugins
         run: |
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
-          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons sedrazavi-mcp-bridge
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons
       - name: Install and activate all eight standalone theme ZIP packages
         run: |
           set -e
@@ -123,6 +123,8 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
       - name: Verify Elementor phase-one registration and activation harness
         run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase1-elementor-harness.php
+      - name: Install MCP Bridge from canonical release ZIP
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install /artifacts/sedrazavi-mcp-bridge.zip --activate
       - name: Render all 31 widgets and import template fixtures in the independence harness
         run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase6-independence-harness.php
       - name: Verify live Elementor widgets, Gutenberg blocks and template catalog
