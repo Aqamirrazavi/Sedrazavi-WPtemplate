@@ -101,6 +101,12 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Download canonical release ZIPs
+        uses: actions/download-artifact@v4
+        with:
+          name: sedrazavi-production-suite
+          path: artifacts
+
       - name: Start clean WordPress and MariaDB
         run: docker compose -f docker-compose.test.yml up -d db wordpress
 
@@ -117,8 +123,8 @@ jobs:
           unset PASSWORD
           docker compose -f docker-compose.test.yml run --rm wpcli wp rewrite structure "/%postname%/" --hard
 
-      - name: Activate MCP Bridge
-        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-mcp-bridge
+      - name: Install MCP Bridge from release ZIP
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install /artifacts/sedrazavi-mcp-bridge.zip --activate
 
       - name: Exercise OAuth PKCE and MCP tools inside WordPress
         run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-mcp-bridge-runtime.php
