@@ -308,8 +308,9 @@ namespace {
         }
 
         // Verify that classes start with uas- and don't rely on sedrazavi
-        if (preg_match('/class=[\"\\'][^\"\\']*\\bsedrazavi[-_][^\"\\']*[\"\\']/i', $html)) {
+        if (preg_match("~class=[\"'][^\"']*\\bsedrazavi[-_][^\"']*[\"']~i", $html)) {
             echo "  ✗ Widget {$slug} still contains a theme-coupled 'sedrazavi' CSS class!\\n";
+            exit(1);
         }
 
         if (strpos($html, 'uas-') === false) {
