@@ -47,11 +47,13 @@ jobs:
           test -f sedrazavi-companion/includes/class-snapshot-engine.php || { echo "Missing snapshot engine"; exit 1; }
           test -f sedrazavi-companion/includes/class-vector-patterns.php || { echo "Missing vector patterns engine"; exit 1; }
           test -f sedrazavi-companion/includes/class-role-manager.php || { echo "Missing role manager"; exit 1; }
+          test -f sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php || { echo "Missing MCP bridge plugin"; exit 1; }
           test -f sedrazavi-companion/includes/class-modern-comments.php || { echo "Missing modern comments"; exit 1; }
           test -f sedrazavi-companion/includes/class-mega-menu.php || { echo "Missing mega menu engine"; exit 1; }
           test -f sedrazavi-companion/includes/class-woocommerce-kit.php || { echo "Missing woocommerce kit"; exit 1; }
           test -f wordpress-theme/template-video.php || { echo "Missing template-video.php"; exit 1; }
           test -f wordpress-theme/template-podcast.php || { echo "Missing template-podcast.php"; exit 1; }
+          test -s public/sedrazavi-mcp-bridge.zip || { echo "Missing installable MCP bridge ZIP"; exit 1; }
           echo "All theme, companion plugin, and Elementor multi-niche widgets are present and valid."
 
       - name: Convert Autonomous Standalone Themes & Sync Cockpit
