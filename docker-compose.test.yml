@@ -1,8 +1,9 @@
 # SedRazavi WordPress Ecosystem — Isolated Live E2E Verification Stack
-# Runs isolated WordPress 6.7 (PHP 8.2) + MariaDB 10.11 + WP-CLI for Site A -> Site B verification.
+# Runs isolated WordPress 6.8 (PHP 8.2) + MariaDB 10.11 + WP-CLI for Site A -> Site B verification.
 # Usage:
 #   docker compose -f docker-compose.test.yml up -d db wordpress
-#   docker compose -f docker-compose.test.yml run --rm wpcli /scripts/wp-e2e-verify.sh
+#   docker compose -f docker-compose.test.yml run --rm wpcli wp core is-installed --allow-root
+#   docker compose -f docker-compose.test.yml run --rm wpcli bash /scripts/wp-e2e-verify.sh
 #   docker compose -f docker-compose.test.yml down -v
 
 services:
@@ -24,7 +25,7 @@ services:
       retries: 15
 
   wordpress:
-    image: wordpress:6.7-php8.2-apache
+    image: wordpress:6.8-php8.2-apache
     container_name: sedrazavi_e2e_wp
     depends_on:
       db:
@@ -68,6 +69,7 @@ services:
       WORDPRESS_DB_PASSWORD: wp_e2e_secret_password
       WORDPRESS_DB_NAME: wordpress_e2e
       WP_SITE_URL: http://wordpress
+      WP_CLI_CACHE_DIR: /tmp/wp-cli/cache
     volumes:
       - wp_e2e_core:/var/www/html
       - ./wordpress-theme:/var/www/html/wp-content/themes/sedrazavi-theme
@@ -77,8 +79,10 @@ services:
       - ./sedrazavi-addons:/var/www/html/wp-content/plugins/sedrazavi-addons
       - ./scripts:/scripts:ro
       - ./artifacts:/artifacts
-    entrypoint: ["bash", "-lc"]
-    command: ["sleep infinity"]
+    # No shell entrypoint: docker compose run wpcli <command> must invoke WP-CLI
+    # directly. The previous bash -lc entrypoint discarded trailing arguments.
+    entrypoint: []
+    command: ["sleep", "infinity"]
 
 volumes:
   wp_e2e_db:

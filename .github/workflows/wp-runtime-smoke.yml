@@ -1,0 +1,70 @@
+name: WordPress Runtime Smoke Test
+
+on:
+  pull_request:
+    paths:
+      - "docker-compose.test.yml"
+      - "wordpress-theme/**"
+      - "standalone-themes/**"
+      - "elementor-addon-suite/**"
+      - "sedrazavi-companion/**"
+      - "sedrazavi-addons/**"
+      - ".devcontainer/**"
+      - ".github/workflows/wp-runtime-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress-runtime:
+    name: Boot WordPress and activate shipped components
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate compose configuration
+        run: docker compose -f docker-compose.test.yml config --quiet
+
+      - name: Start WordPress and MariaDB
+        run: docker compose -f docker-compose.test.yml up -d db wordpress
+
+      - name: Install WordPress core
+        run: |
+          PASSWORD="$(openssl rand -hex 24)"
+          docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
+            --url="http://localhost:8088" \
+            --title="SedRazavi Runtime Smoke" \
+            --admin_user="runtime_admin" \
+            --admin_password="$PASSWORD" \
+            --admin_email="runtime@example.invalid" \
+            --skip-email \
+            --allow-root
+          unset PASSWORD
+
+      - name: Install Elementor Free
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install elementor --activate --allow-root
+
+      - name: Activate SedRazavi theme and plugins
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme --allow-root
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
+
+      - name: Verify runtime state and HTTP response
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp core is-installed --allow-root
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin list --status=active --format=table --allow-root
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme list --status=active --format=table --allow-root
+          curl --retry 20 --retry-delay 3 --retry-connrefused -fsS http://localhost:8088/wp-login.php >/dev/null
+
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.test.yml ps
+          docker compose -f docker-compose.test.yml logs --no-color wordpress db
+
+      - name: Tear down disposable test stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v

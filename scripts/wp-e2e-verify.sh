@@ -47,14 +47,17 @@ php /scripts/test-phase2-ecosystem-harness.php
 echo "[STEP 3/7] Bootstrapping WordPress Site A & installing Elementor..."
 cd "${WP_PATH}"
 if ! wp core is-installed --allow-root; then
+  # Never commit or reuse a predictable test administrator password.
+  E2E_ADMIN_PASSWORD="$(openssl rand -hex 24)"
   wp core install \
     --url="${WP_URL}" \
     --title="SedRazavi Site A E2E" \
     --admin_user="e2eadmin" \
-    --admin_password="E2eStrongPassword!2026" \
+    --admin_password="${E2E_ADMIN_PASSWORD}" \
     --admin_email="e2e@sedrazavi.local" \
     --skip-email \
     --allow-root
+  unset E2E_ADMIN_PASSWORD
 fi
 
 # Install Elementor (free) cleanly if not yet present
@@ -155,5 +158,5 @@ wp plugin deactivate e2e-legal-sovereign-kit --allow-root
 rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"
-echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
+echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: PASSED <<<"\necho "  Scope: this script covers only the assertions listed in its seven steps."
 echo "========================================================================"
