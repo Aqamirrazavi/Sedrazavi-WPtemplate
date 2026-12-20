@@ -105,6 +105,12 @@ sr_mcp_assert(200 === $token->get_status(), 'Authorization code + PKCE exchange 
 $tokens = $token->get_data();
 sr_mcp_assert(!empty($tokens['access_token']) && !empty($tokens['refresh_token']), 'Token response must include access and refresh tokens.');
 sr_mcp_assert('Bearer' === $tokens['token_type'], 'Token type must be Bearer.');
+$token_index = get_option('sedrazavi_mcp_token_index', array());
+sr_mcp_assert(isset($token_index[$client_id]['access'][0]) && isset($token_index[$client_id]['refresh'][0]), 'Hashed token index must support administrator revocation.');
+$bridge = SedRazavi_MCP_Bridge::instance();
+sr_mcp_assert(false !== has_action('admin_menu', array($bridge, 'register_admin_page')), 'MCP client management screen must be registered in WordPress settings.');
+sr_mcp_assert(false !== has_action('admin_post_sedrazavi_mcp_revoke_client', array($bridge, 'handle_revoke_client')), 'Administrator client revocation handler must be registered.');
+
 
 $initialize_request = new WP_REST_Request('POST', '/sedrazavi-mcp/v1/mcp');
 $initialize_request->set_header('content-type', 'application/json');
