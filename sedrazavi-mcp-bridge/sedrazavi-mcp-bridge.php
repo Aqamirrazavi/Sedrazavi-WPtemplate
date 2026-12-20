@@ -616,14 +616,16 @@ final class SedRazavi_MCP_Bridge {
         }
     }
 
-    private function rpc_response($id, $result = null, $error = null) {
+    private function rpc_response($id, $result = null, $error = null, $version = '2025-11-25') {
         $payload = array('jsonrpc' => '2.0', 'id' => $id);
         if (null !== $error) {
             $payload['error'] = $error;
         } else {
             $payload['result'] = $result;
         }
-        return new WP_REST_Response($payload, 200);
+        $response = new WP_REST_Response($payload, 200);
+        $response->header('MCP-Protocol-Version', $version);
+        return $response;
     }
 
     public function handle_mcp(WP_REST_Request $request) {
@@ -645,26 +647,62 @@ final class SedRazavi_MCP_Bridge {
         $id = array_key_exists('id', $body) ? $body['id'] : null;
         $method = (string) $body['method'];
         $params = isset($body['params']) && is_array($body['params']) ? $body['params'] : array();
+        $meta = isset($params['_meta']) && is_array($params['_meta']) ? $params['_meta'] : array();
+        $meta_version = isset($meta['io.modelcontextprotocol/protocolVersion']) ? (string) $meta['io.modelcontextprotocol/protocolVersion'] : '';
+        $header_version = (string) $request->get_header('mcp-protocol-version');
 
-        if ('notifications/initialized' === $method || 0 === strpos($method, 'notifications/')) {
-            return new WP_REST_Response(null, 202);
+        if ('server/discover' === $method) {
+            if ('2026-07-28' !== $header_version || '2026-07-28' !== $meta_version) {
+                return new WP_REST_Response(array(
+                    'jsonrpc' => '2.0',
+                    'id' => $id,
+                    'error' => array('code' => -32022, 'message' => 'Unsupported or missing MCP protocol version.'),
+                ), 400);
+            }
+            return $this->rpc_response($id, array(
+                'resultType' => 'complete',
+                'supportedVersions' => array('2026-07-28', '2025-11-25'),
+                'capabilities' => array('tools' => array()),
+                '_meta' => array('io.modelcontextprotocol/serverInfo' => array('name' => 'SedRazavi WordPress MCP', 'version' => self::VERSION)),
+                'instructions' => 'WordPress tools are scoped to the authenticated user. Page creation always creates drafts.',
+            ), null, '2026-07-28');
         }
+
         if ('initialize' === $method) {
             $requested = isset($params['protocolVersion']) ? (string) $params['protocolVersion'] : '2025-11-25';
-            $supported = array('2026-07-28', '2025-11-25');
-            $version = in_array($requested, $supported, true) ? $requested : '2025-11-25';
+            $version = '2025-11-25' === $requested ? '2025-11-25' : '2025-11-25';
             return $this->rpc_response($id, array(
                 'protocolVersion' => $version,
                 'capabilities' => array('tools' => array('listChanged' => false)),
                 'serverInfo' => array('name' => 'SedRazavi WordPress MCP', 'version' => self::VERSION),
                 'instructions' => 'WordPress operations are scoped to the authenticated user. Page creation always creates drafts.',
-            ));
+            ), null, $version);
+        }
+
+        if (!in_array($header_version, array('2026-07-28', '2025-11-25'), true)) {
+            return new WP_REST_Response(array(
+                'jsonrpc' => '2.0',
+                'id' => $id,
+                'error' => array('code' => -32022, 'message' => 'Unsupported or missing MCP-Protocol-Version header.'),
+            ), 400);
+        }
+        if ('' !== $meta_version && !hash_equals($header_version, $meta_version)) {
+            return $this->rpc_response($id, null, array('code' => -32020, 'message' => 'MCP protocol version header does not match request metadata.'), $header_version);
+        }
+        if ('2026-07-28' === $header_version && empty($meta['io.modelcontextprotocol/clientCapabilities'])) {
+            return $this->rpc_response($id, null, array('code' => -32602, 'message' => 'Modern MCP requests must include clientCapabilities metadata.'), $header_version);
+        }
+
+        if (0 === strpos($method, 'notifications/')) {
+            $response = new WP_REST_Response(null, 202);
+            $response->header('MCP-Protocol-Version', $header_version);
+            return $response;
         }
         if ('ping' === $method) {
-            return $this->rpc_response($id, new stdClass());
+            return $this->rpc_response($id, new stdClass(), null, $header_version);
         }
         if ('tools/list' === $method) {
-            return $this->rpc_response($id, array('tools' => $this->tools()));
+            return $this->rpc_response($id, array('tools' => $this->tools()), null, $header_version);
         }
         if ('tools/call' === $method) {
             $name = isset($params['name']) ? sanitize_key($params['name']) : '';
@@ -674,11 +712,11 @@ final class SedRazavi_MCP_Bridge {
                 return $this->rpc_response($id, array(
                     'content' => array(array('type' => 'text', 'text' => $result->get_error_message())),
                     'isError' => true,
-                ));
+                ), null, $header_version);
             }
-            return $this->rpc_response($id, $result);
+            return $this->rpc_response($id, $result, null, $header_version);
         }
-        return $this->rpc_response($id, null, array('code' => -32601, 'message' => 'Method not found.'));
+        return $this->rpc_response($id, null, array('code' => -32601, 'message' => 'Method not found.'), $header_version);
     }
 }
 
