@@ -121,6 +121,7 @@ jobs:
       - name: Verify public OAuth discovery and unauthenticated challenge
         run: |
           curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-protected-resource | jq -e '.authorization_servers | length == 1'
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-protected-resource/wp-json/sedrazavi-mcp/v1/mcp | jq -e '.resource | contains("/wp-json/sedrazavi-mcp/v1/mcp")'
           curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-authorization-server | jq -e '.code_challenge_methods_supported | index("S256") != null'
           curl -sS -D /tmp/mcp-headers.txt -o /tmp/mcp-body.txt -X POST \
             -H "Content-Type: application/json" \
