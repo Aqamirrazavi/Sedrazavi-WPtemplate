@@ -64,6 +64,13 @@ jobs:
           test -s public/sedrazavi-addons.zip
           test -s public/sedrazavi-companion.zip
           test -s public/sedrazavi-mcp-bridge.zip
+      - name: Upload canonical installable ZIP packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-release-packages
+          path: release-artifacts/
+          if-no-files-found: error
+          retention-days: 1
 
   wordpress-runtime:
     name: Clean WordPress and Elementor runtime
@@ -71,6 +78,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Download canonical installable ZIP packages
+        uses: actions/download-artifact@v4
+        with:
+          name: product-release-packages
+          path: artifacts
       - name: Validate Compose
         run: docker compose -f docker-compose.test.yml config --quiet
       - name: Start clean WordPress and MariaDB
@@ -97,13 +109,13 @@ jobs:
         run: |
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
           docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons sedrazavi-mcp-bridge
-      - name: Install and activate all eight standalone vertical themes
+      - name: Install and activate all eight standalone theme ZIP packages
         run: |
           set -e
-          for theme_dir in /var/www/html/wp-content/themes/sedrazavi-standalone-pool/*; do
-            [ -f "$theme_dir/style.css" ] || continue
-            slug="$(basename "$theme_dir")"
-            docker compose -f docker-compose.test.yml run --rm wpcli sh -lc "cp -R '$theme_dir' '/var/www/html/wp-content/themes/$slug'"
+          for theme_zip in /artifacts/themes/*.zip; do
+            [ -f "$theme_zip" ] || continue
+            slug="$(basename "$theme_zip" .zip)"
+            docker compose -f docker-compose.test.yml run --rm wpcli wp theme install "$theme_zip" --force
             docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate "$slug"
             curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
             docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then exit 1; fi'
