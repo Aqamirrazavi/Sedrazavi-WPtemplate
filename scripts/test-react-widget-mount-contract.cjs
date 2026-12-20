@@ -15,9 +15,13 @@ for (const selector of ['.sedrazavi-react-root', '.uas-react-root', '.uas-widget
 }
 
 assert.ok(theme.includes("get_post_meta($post->ID, '_elementor_data', true)"), 'Theme must inspect Elementor document data');
-for (const widgetType of ['uas_case_timeline', 'uas_email_otp', 'uas_firm_milestones', 'uas_radar_chart', 'uas_spotplayer_course']) {
+for (const widgetType of ['uas_case_timeline', 'uas_email_otp', 'uas_firm_milestones', 'uas_radar_chart']) {
   assert.ok(theme.includes(widgetType), `Theme must conditionally enqueue React assets for ${widgetType}`);
 }
+
+const spotPlayer = fs.readFileSync('elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php', 'utf8');
+assert.ok(spotPlayer.includes("return 'uas_spotplayer_course'"), 'SpotPlayer course widget must remain registered under its stable Elementor name');
+assert.ok(spotPlayer.includes('<video controls'), 'SpotPlayer course widget uses its native video fallback and does not require the React mount bundle');
 
 for (const file of widgetFiles) {
   const source = fs.readFileSync(file, 'utf8');
