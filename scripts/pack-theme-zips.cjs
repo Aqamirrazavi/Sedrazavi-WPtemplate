@@ -62,6 +62,15 @@ async function buildZips() {
   fs.writeFileSync(path.join(rootDir, 'sedrazavi-companion.zip'), companionBuffer);
   console.log(`✅ sedrazavi-companion.zip created: ${(companionBuffer.length / 1024 / 1024).toFixed(2)} MB`);
 
+  // 3b. Secure Streamable HTTP MCP Bridge with OAuth 2.1 + PKCE
+  console.log('Packaging SedRazavi MCP Bridge Plugin ZIP...');
+  const mcpBridgeZip = new JSZip();
+  addDirectoryToZip(mcpBridgeZip, path.join(__dirname, '../sedrazavi-mcp-bridge'), 'sedrazavi-mcp-bridge');
+  const mcpBridgeBuffer = await mcpBridgeZip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  fs.writeFileSync(path.join(publicDir, 'sedrazavi-mcp-bridge.zip'), mcpBridgeBuffer);
+  fs.writeFileSync(path.join(rootDir, 'sedrazavi-mcp-bridge.zip'), mcpBridgeBuffer);
+  console.log(`✅ sedrazavi-mcp-bridge.zip created: ${(mcpBridgeBuffer.length / 1024 / 1024).toFixed(2)} MB`);
+
   // 4. WordPress Master Theme (Excluding child-themes and staging files to maintain sleek ~2MB size)
   console.log('Packaging WordPress Master Theme ZIP (Excluding child-themes)...');
   const themeZip = new JSZip();
