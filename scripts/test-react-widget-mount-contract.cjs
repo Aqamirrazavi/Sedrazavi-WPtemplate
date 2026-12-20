@@ -8,7 +8,6 @@ const widgetFiles = [
   'elementor-addon-suite/includes/widgets/class-widget-email-otp.php',
   'elementor-addon-suite/includes/widgets/class-widget-firm-milestones.php',
   'elementor-addon-suite/includes/widgets/class-widget-radar-chart.php',
-  'elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php',
 ];
 
 for (const selector of ['.sedrazavi-react-root', '.uas-react-root', '.uas-widget-root']) {
