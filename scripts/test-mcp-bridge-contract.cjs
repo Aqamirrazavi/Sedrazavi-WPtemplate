@@ -18,7 +18,7 @@ const required = [
   "'S256'",
   'random_bytes(32)',
   "hash('sha256', $code)",
-  'hash_equals((string) $record[\\'code_challenge\\'], $challenge)',
+  "hash_equals((string) $record['code_challenge'], $challenge)",
   'wp_safe_remote_get($client_id',
   'valid_redirect_uri',
   'wp_verify_nonce',
@@ -35,21 +35,21 @@ const required = [
   "'author' => get_current_user_id()",
   "wp_insert_post(array(",
   "'post_status' => 'draft'",
-  'wp_kses_post($args[\\'content\\'])',
+  "wp_kses_post($args['content'])",
   "current_user_can('manage_options')",
   'REFRESH_TTL',
   'register_admin_page',
   'handle_revoke_client',
   'revoke_client',
   'sedrazavi_mcp_token_index',
-  'delete_transient(\\'sr_mcp_\\' . $kind . \\'_\\' . $hash)',
+  "delete_transient('sr_mcp_' . $kind . '_' . $hash)",
 ];
 for (const fragment of required) {
-  assert.ok(source.includes(fragment), `MCP bridge security/protocol contract missing: ${fragment}`);
+  assert.ok(source.includes(fragment), 'MCP bridge security/protocol contract missing: ' + fragment);
 }
 
 assert.ok(!/code_challenge_method.{0,30}plain/i.test(source), 'Plain PKCE must not be accepted');
-assert.ok(!/error_log\\([^\\n]*(?:access_token|refresh_token|authorization code)/i.test(source), 'Tokens and authorization codes must never be logged');
+assert.ok(!/error_log[(][^\\n]*(?:access_token|refresh_token|authorization code)/i.test(source), 'Tokens and authorization codes must never be logged');
 
 const packer = fs.readFileSync(path.join(root, 'scripts', 'pack-theme-zips.cjs'), 'utf8');
 assert.ok(packer.includes("../sedrazavi-mcp-bridge"), 'MCP bridge must be included in canonical ZIP packaging');
