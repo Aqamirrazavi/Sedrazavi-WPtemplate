@@ -498,7 +498,7 @@ final class SedRazavi_MCP_Bridge {
             array(
                 'name' => 'get_site_info',
                 'description' => 'Read the current WordPress site name, URL, versions, active theme, and active plugin count.',
-                'inputSchema' => array('type' => 'object', 'properties' => array(), 'additionalProperties' => false),
+                'inputSchema' => array('type' => 'object', 'properties' => (object) array(), 'additionalProperties' => false),
             ),
             array(
                 'name' => 'list_elementor_widgets',
@@ -665,7 +665,7 @@ final class SedRazavi_MCP_Bridge {
             return $this->rpc_response($id, array(
                 'resultType' => 'complete',
                 'supportedVersions' => array('2026-07-28', '2025-11-25'),
-                'capabilities' => array('tools' => array()),
+                'capabilities' => array('tools' => (object) array()),
                 '_meta' => array('io.modelcontextprotocol/serverInfo' => array('name' => 'SedRazavi WordPress MCP', 'version' => self::VERSION)),
                 'instructions' => 'WordPress tools are scoped to the authenticated user. Page creation always creates drafts.',
             ), null, '2026-07-28');
