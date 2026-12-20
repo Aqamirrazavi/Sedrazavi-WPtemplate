@@ -11,7 +11,7 @@ const required = [
   'Plugin Name: SedRazavi MCP Bridge',
   'register_well_known_rewrites',
   'oauth-protected-resource',
-  "add_rewrite_rule('^\\\\.well-known/oauth-protected-resource/.+/?
+  "add_rewrite_rule('^\\.well-known/oauth-protected-resource/.+/?$'",
   'oauth-authorization-server',
   'client_id_metadata_document_supported',
   'code_challenge_methods_supported',
