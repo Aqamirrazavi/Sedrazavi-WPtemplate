@@ -44,13 +44,45 @@ $registration = sr_mcp_request('POST', '/sedrazavi-mcp/v1/oauth/register', array
 ));
 sr_mcp_assert(201 === $registration->get_status(), 'Public OAuth client registration must return HTTP 201.');
 $client_id = $registration->get_data()['client_id'];
-sr_mcp_assert(is_string($client_id) && 0 === strpos($client_id, 'sr_'), 'DCR must issue a public client_id.');
 
 $verifier = str_repeat('a', 43);
 $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
-$code = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 $resource = home_url('/wp-json/sedrazavi-mcp/v1/mcp');
 $redirect_uri = 'http://127.0.0.1:8090/callback';
+$authorize_params = array(
+    'response_type' => 'code',
+    'client_id' => $client_id,
+    'redirect_uri' => $redirect_uri,
+    'state' => 'runtime-state',
+    'code_challenge' => $challenge,
+    'code_challenge_method' => 'S256',
+    'resource' => $resource,
+    'scope' => 'mcp:read mcp:write',
+);
+$authorize_request = new WP_REST_Request('GET', '/sedrazavi-mcp/v1/oauth/authorize');
+$authorize_request->set_query_params($authorize_params);
+$auth_params_method = new ReflectionMethod('SedRazavi_MCP_Bridge', 'auth_request_params');
+$auth_params_method->setAccessible(true);
+$validated_auth = $auth_params_method->invoke(SedRazavi_MCP_Bridge::instance(), $authorize_request);
+sr_mcp_assert(is_array($validated_auth) && $validated_auth['client_id'] === $client_id, 'Authorization request must validate exact client redirect and PKCE S256.');
+
+$bad_redirect_params = $authorize_params;
+$bad_redirect_params['redirect_uri'] = 'https://attacker.example/callback';
+$bad_redirect_request = new WP_REST_Request('GET', '/sedrazavi-mcp/v1/oauth/authorize');
+$bad_redirect_request->set_query_params($bad_redirect_params);
+$bad_redirect_result = $auth_params_method->invoke(SedRazavi_MCP_Bridge::instance(), $bad_redirect_request);
+sr_mcp_assert(is_wp_error($bad_redirect_result), 'Authorization must reject unregistered redirect URIs.');
+
+$plain_pkce_params = $authorize_params;
+$plain_pkce_params['code_challenge_method'] = 'plain';
+$plain_pkce_request = new WP_REST_Request('GET', '/sedrazavi-mcp/v1/oauth/authorize');
+$plain_pkce_request->set_query_params($plain_pkce_params);
+$plain_pkce_result = $auth_params_method->invoke(SedRazavi_MCP_Bridge::instance(), $plain_pkce_request);
+sr_mcp_assert(is_wp_error($plain_pkce_result), 'Authorization must reject plain PKCE.');
+
+sr_mcp_assert(is_string($client_id) && 0 === strpos($client_id, 'sr_'), 'DCR must issue a public client_id.');
+
+$code = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 set_transient('sr_mcp_code_' . hash('sha256', $code), array(
     'client_id' => $client_id,
     'redirect_uri' => $redirect_uri,
