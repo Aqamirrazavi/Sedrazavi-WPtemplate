@@ -74,12 +74,14 @@ $tokens = $token->get_data();
 sr_mcp_assert(!empty($tokens['access_token']) && !empty($tokens['refresh_token']), 'Token response must include access and refresh tokens.');
 sr_mcp_assert('Bearer' === $tokens['token_type'], 'Token type must be Bearer.');
 
-$initialize = sr_mcp_request('POST', '/sedrazavi-mcp/v1/mcp', array(
+$initialize_request = new WP_REST_Request('POST', '/sedrazavi-mcp/v1/mcp');
+$initialize_request->set_header('content-type', 'application/json');
+$initialize_request->set_header('Authorization', 'Bearer ' . $tokens['access_token']);
+$initialize_request->set_body(wp_json_encode(array(
     'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize',
     'params' => array('protocolVersion' => '2025-11-25', 'capabilities' => array(), 'clientInfo' => array('name' => 'runtime-test', 'version' => '1')),
-), true);
-$initialize->header('Authorization', 'Bearer ' . $tokens['access_token']);
-$initialize = rest_do_request($initialize);
+)));
+$initialize = rest_do_request($initialize_request);
 sr_mcp_assert(200 === $initialize->get_status(), 'Authenticated MCP initialize must return HTTP 200.');
 sr_mcp_assert(isset($initialize->get_data()['result']['serverInfo']['name']), 'Initialize response must include serverInfo.');
 
@@ -101,6 +103,7 @@ sr_mcp_assert(200 === $created->get_status(), 'Draft creation tool call must ret
 $tool_text = $created->get_data()['result']['content'][0]['text'];
 $tool_data = json_decode($tool_text, true);
 sr_mcp_assert(isset($tool_data['id']) && 'draft' === $tool_data['status'], 'MCP page tool must create a draft, never publish.');
+wp_delete_post((int) $tool_data['id'], true);
 
 $refresh = sr_mcp_request('POST', '/sedrazavi-mcp/v1/oauth/token', array(
     'grant_type' => 'refresh_token',
