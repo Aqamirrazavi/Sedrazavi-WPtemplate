@@ -50,7 +50,7 @@ final class SedRazavi_MCP_Bridge {
 
     public function register_well_known_rewrites() {
         add_rewrite_rule('^\.well-known/oauth-protected-resource/?$', 'index.php?sedrazavi_mcp_well_known=resource', 'top');
-        add_rewrite_rule('^\\.well-known/oauth-protected-resource/.+/?$', 'index.php?sedrazavi_mcp_well_known=resource', 'top');
+        add_rewrite_rule('^\.well-known/oauth-protected-resource/.+/?$', 'index.php?sedrazavi_mcp_well_known=resource', 'top');
         add_rewrite_rule('^\.well-known/oauth-authorization-server/?$', 'index.php?sedrazavi_mcp_well_known=authorization', 'top');
     }
 
