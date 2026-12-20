@@ -127,7 +127,7 @@ $modern_discover->set_body(wp_json_encode(array(
     'method' => 'server/discover',
     'params' => array('_meta' => array(
         'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
-        'io.modelcontextprotocol/clientCapabilities' => array(),
+        'io.modelcontextprotocol/clientCapabilities' => (object) array(),
     )),
 )));
 $discovered = rest_do_request($modern_discover);
