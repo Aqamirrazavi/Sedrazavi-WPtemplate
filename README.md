@@ -101,4 +101,16 @@ node scripts/pack-theme-zips.cjs
 - **خروجی‌های تولیدی خودکار (Generated Artifacts):** پوشه‌های `dist/`، `public/app-dist/`، `wordpress-theme/app-dist/`، قالب‌های مشتق‌شده در `standalone-themes/` (غیر از تنظیمات اختصاصی صنف) و فایل‌های `*.zip` در ریشه و `public/` همگی توسط زنجیره دستورهای بالا بازتولید می‌شوند و هرگز نباید به‌صورت دستی ویرایش شوند.
 - **ممیزی و نقشه رفع اشکال (Defect Ledger):** فهرست کامل ایرادات P0/P1، علل ریشه‌ای و وضعیت تست در `docs/AUDIT_DEFECT_LEDGER.md` و `IMPLEMENTATION_STATUS.md` نگهداری می‌شود.
 
+---
 
+## ⚖️ پیش‌نمایش محصول حقوقی SedRazavi
+
+نسخه در حال تکمیل پوسته و سامانه حقوقی در شاخه اختصاصی پروژه نگهداری می‌شود:
+
+- [پوسته مستقل SedRazavi Lawyer Elite](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/tree/feature/lawyer-productization/standalone-themes/sedrazavi-lawyer-theme)
+- [افزونه هسته Companion](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/tree/feature/lawyer-productization/sedrazavi-companion)
+- [افزونه تکمیلی Addons](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/tree/feature/lawyer-productization/sedrazavi-addons)
+- [راهنمای نصب و پذیرش پوسته](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/blob/feature/lawyer-productization/standalone-themes/sedrazavi-lawyer-theme/README.md)
+- [درخواست ادغام و سوابق تغییرات محصول حقوقی](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/pull/8)
+
+> این پیوند، نسخه توسعه‌ای را معرفی می‌کند؛ انتشار نهایی منوط به عبور از آزمون‌های نصب، امنیت و پذیرش محیط staging است.
