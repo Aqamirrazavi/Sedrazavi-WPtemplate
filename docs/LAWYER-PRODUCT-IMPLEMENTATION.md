@@ -132,3 +132,10 @@ Branch: `feature/lawyer-productization`
 - Added the standalone theme installation/acceptance guide and linked the legal theme, Companion, Addons and implementation audit from the repository root README.
 - Extended the legal product CI PHP lint list to cover the new fallback templates.
 - Acceptance remains conditional on the new CI run and external staging gates: real SMS delivery, off-webroot private storage, backups/restores, visual browser QA, accessibility and cross-client authorization testing. No production-ready claim is made by this source increment.
+
+
+## Phase 18 — CMS-managed legal services on the homepage
+- The native homepage now loads up to six published public `service` entries from the legal plugin, including featured images, excerpts and detail links.
+- When the legal service post type is unavailable or has no published entries, the homepage retains a safe, escaped native fallback so the presentation theme remains usable without plugins.
+- Public service pages remain separate from confidential case records; no private case post type is queried by the homepage.
+- The homepage PHP template is included in the PHP syntax gate. Runtime and visual acceptance for populated service content remains part of the next CI/staging run.
