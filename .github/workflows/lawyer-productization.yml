@@ -96,3 +96,39 @@ jobs:
       - name: Tear down test stack
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
+
+  package-legal-delivery:
+    name: Build installable legal theme and plugin ZIPs
+    runs-on: ubuntu-latest
+    needs: wordpress-runtime
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Assemble WordPress installable packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/release-artifacts"
+          STAGE="$RUNNER_TEMP/legal-package-stage"
+          mkdir -p "$OUT" "$STAGE"
+          for component in sedrazavi-lawyer-theme sedrazavi-companion sedrazavi-addons; do
+            case "$component" in
+              sedrazavi-lawyer-theme) SOURCE="standalone-themes/$component" ;;
+              *) SOURCE="$component" ;;
+            esac
+            test -f "$SOURCE/style.css" -o -f "$SOURCE/$component.php"
+            mkdir -p "$STAGE/$component"
+            cp -a "$SOURCE/." "$STAGE/$component/"
+            (cd "$STAGE" && zip -qr "$OUT/$component.zip" "$component")
+          done
+          cp standalone-themes/sedrazavi-lawyer-theme/README.md "$OUT/LAWYER-THEME-INSTALL.md"
+          (cd "$OUT" && sha256sum sedrazavi-lawyer-theme.zip sedrazavi-companion.zip sedrazavi-addons.zip > SHA256SUMS.txt)
+          unzip -l "$OUT/sedrazavi-lawyer-theme.zip"
+          unzip -l "$OUT/sedrazavi-companion.zip"
+          unzip -l "$OUT/sedrazavi-addons.zip"
+      - name: Upload legal delivery packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: sedrazavi-legal-delivery
+          path: release-artifacts/*
+          retention-days: 30
