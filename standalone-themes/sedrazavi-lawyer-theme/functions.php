@@ -37,7 +37,7 @@ if (!function_exists('sedrazavi_standalone_vertical_slug')) {
 
 if (!function_exists('sedrazavi_standalone_try_render_elementor')) {
     function sedrazavi_standalone_try_render_elementor($fallback_template_slug = '') {
-        if (!did_action('elementor/loaded') || !class_exists('\\Elementor\\Plugin')) { return false; }
+        if (!did_action('elementor/loaded') || !class_exists('\Elementor\Plugin')) { return false; }
         $page_id = (int) get_queried_object_id();
         $mode = $page_id ? get_post_meta($page_id, '_elementor_edit_mode', true) : '';
         $data = $page_id ? get_post_meta($page_id, '_elementor_data', true) : '';
@@ -51,7 +51,7 @@ if (!function_exists('sedrazavi_standalone_try_render_elementor')) {
             'meta_key' => '_uas_template_slug', 'meta_value' => sanitize_key($fallback_template_slug),
         ]);
         if (!$templates) { return false; }
-        $frontend = \\Elementor\\Plugin::$instance->frontend ?? null;
+        $frontend = \Elementor\Plugin::$instance->frontend ?? null;
         if (!$frontend || !method_exists($frontend, 'get_builder_content_for_display')) { return false; }
         echo $frontend->get_builder_content_for_display((int) $templates[0]->ID); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         return true;
