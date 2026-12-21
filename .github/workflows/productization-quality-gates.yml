@@ -44,6 +44,8 @@ jobs:
           tools: none
       - name: Lint MCP bridge source
         run: php -l sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php
+      - name: Verify MCP bridge security and packaging contract
+        run: node scripts/test-mcp-bridge-contract.cjs
       - name: Build React and WordPress assets
         run: bun run build
       - name: Generate standalone theme mirrors
