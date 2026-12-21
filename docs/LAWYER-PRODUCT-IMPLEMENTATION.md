@@ -139,3 +139,11 @@ Branch: `feature/lawyer-productization`
 - When the legal service post type is unavailable or has no published entries, the homepage retains a safe, escaped native fallback so the presentation theme remains usable without plugins.
 - Public service pages remain separate from confidential case records; no private case post type is queried by the homepage.
 - The homepage PHP template is included in the PHP syntax gate. Runtime and visual acceptance for populated service content remains part of the next CI/staging run.
+
+
+## Phase 20 — legal portal token and audit hardening
+- Legacy HMAC client-session tokens now require a numeric WordPress user identity, a well-formed 10–12 digit issue timestamp, and an age window that rejects future-issued tokens (allowing only 60 seconds of clock skew) and tokens older than 24 hours.
+- Matter access audit records now use keyed HMAC-SHA256 for the IP digest rather than an unkeyed MD5 digest.
+- Private document ownership remains fail-closed: a document must be present in the private-vault ledger, an explicit matter document manifest, or an attachment whose parent matches the matter. An empty manifest is not proof of ownership.
+- Added regression assertions for the HMAC time window, fail-closed document binding and keyed audit digest. The checks are run in the legal product workflow.
+- Current evidence: [run 50906572233](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/50906572233) passed PHP lint, platform security static checks, clean WordPress runtime, legal intake/triage/booking tests, Elementor catalog checks and package artifact creation.
