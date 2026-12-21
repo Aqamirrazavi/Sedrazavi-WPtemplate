@@ -122,3 +122,13 @@ Branch: `feature/lawyer-productization`
 - Corrected the namespace and extracted the build operation to `scripts/build-e2e-custom-kit.php`, invoked with `wp eval-file` instead of shell-embedded PHP.
 - Added the new PHP script to the PHP syntax/integrity gate. This makes future namespace and syntax errors fail in the fast lint job before the WordPress stack boots.
 - The updated full WordPress runtime must still pass the custom-kit build, package hydration, REST confidentiality checks and the final legal intake/booking regression step.
+
+
+## Phase 17 — legal theme completion and repository discoverability
+- Removed the unrelated corporate-template lookup from the generic index fallback. The legal front page remains owned by `front-page.php`, while index now renders a standard paginated WordPress loop.
+- Added native 404 and search-result templates, plus a dedicated public `service` detail template. Private case records are intentionally not given public single/archive templates.
+- Added Elementor Theme Builder location fallbacks for single and archive views; native templates remain available when Elementor Pro locations are absent.
+- Added a non-blocking administrator readiness notice for the Companion and Addons plugins. It reports missing/inactive dependencies and offers activation links for already-installed plugins; it never downloads or activates code automatically.
+- Added the standalone theme installation/acceptance guide and linked the legal theme, Companion, Addons and implementation audit from the repository root README.
+- Extended the legal product CI PHP lint list to cover the new fallback templates.
+- Acceptance remains conditional on the new CI run and external staging gates: real SMS delivery, off-webroot private storage, backups/restores, visual browser QA, accessibility and cross-client authorization testing. No production-ready claim is made by this source increment.
