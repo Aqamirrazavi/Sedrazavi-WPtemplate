@@ -556,13 +556,20 @@ class SedRazavi_Legal_Matter_Portal {
             return false;
         }
         list($uid, $time, $hash) = $parts;
-        // 24 hour expiry
-        if (abs(time() - intval($time)) > 86400) {
+        $uid = (string) $uid;
+        $time = (string) $time;
+        if (!preg_match('/^(?:user_)?[1-9][0-9]{0,19}$/', $uid) || !preg_match('/^[0-9]{10,12}$/', $time)) {
+            return false;
+        }
+        $issued_at = (int) $time;
+        $now = time();
+        // Allow at most 60 seconds of clock skew; never accept future-issued tokens.
+        if ($issued_at > ($now + 60) || $issued_at < ($now - 86400)) {
             return false;
         }
         $expected = hash_hmac('sha256', "{$uid}:{$time}", wp_salt('auth'));
-        if (hash_equals($expected, $hash)) {
-            return sanitize_text_field($uid);
+        if (hash_equals($expected, (string) $hash)) {
+            return $uid;
         }
         return false;
     }
@@ -662,7 +669,7 @@ class SedRazavi_Legal_Matter_Portal {
         $audit[] = [
             'action'     => $action,
             'timestamp'  => gmdate('Y-m-d H:i:s'),
-            'ip_hash'    => md5(($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1') . wp_salt('nonce')),
+            'ip_hash'    => hash_hmac('sha256', sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? '')), wp_salt('auth')),
             'data'       => $data,
         ];
         if (count($audit) > 300) {
