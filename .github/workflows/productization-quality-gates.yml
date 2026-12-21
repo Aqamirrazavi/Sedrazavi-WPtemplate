@@ -37,6 +37,13 @@ jobs:
         run: bun install
       - name: TypeScript validation
         run: bun run lint
+      - name: PHP syntax validation for MCP bridge source
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+      - name: Lint MCP bridge source
+        run: php -l sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php
       - name: Build React and WordPress assets
         run: bun run build
       - name: Generate standalone theme mirrors
@@ -114,9 +121,9 @@ jobs:
         run: |
           set -e
           for slug in sedrazavi-agency-theme sedrazavi-clinic-theme sedrazavi-corporate-theme sedrazavi-education-theme sedrazavi-lawyer-theme sedrazavi-legal-theme sedrazavi-news-theme sedrazavi-store-theme; do
-            theme_zip="/artifacts/themes/$slug.zip"
+            theme_zip="artifacts/themes/$slug.zip"
             test -s "$theme_zip"
-            docker compose -f docker-compose.test.yml run --rm wpcli wp theme install "$theme_zip" --force
+            docker compose -f docker-compose.test.yml run --rm wpcli wp theme install "/artifacts/themes/$slug.zip" --force
             docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate "$slug"
             curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
             docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then exit 1; fi'
