@@ -112,5 +112,6 @@ node scripts/pack-theme-zips.cjs
 - [افزونه تکمیلی Addons](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/tree/feature/lawyer-productization/sedrazavi-addons)
 - [راهنمای نصب و پذیرش پوسته](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/blob/feature/lawyer-productization/standalone-themes/sedrazavi-lawyer-theme/README.md)
 - [درخواست ادغام و سوابق تغییرات محصول حقوقی](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/pull/8)
+- [دریافت بسته‌های نصب پوسته و افزونه‌های حقوقی (Artifact با checksum)](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/50904705040/artifacts/17482033468)
 
 > این پیوند، نسخه توسعه‌ای را معرفی می‌کند؛ انتشار نهایی منوط به عبور از آزمون‌های نصب، امنیت و پذیرش محیط staging است.
