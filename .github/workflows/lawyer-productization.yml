@@ -70,6 +70,7 @@ jobs:
           node scripts/test-demo-importer-ownership.cjs
           node scripts/test-theme-updater-contract.cjs
           node scripts/test-design-token-sync-guard.cjs
+          node scripts/test-lawyer-theme-contract.cjs
       - name: Verify product entry points
         run: |
           test -f standalone-themes/sedrazavi-lawyer-theme/style.css
