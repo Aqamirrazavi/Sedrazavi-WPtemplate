@@ -164,3 +164,40 @@ Do not merge or label the product production-ready merely because the JavaScript
 - checksums, versioned artifacts and installation/recovery instructions.
 
 **Current decision: NOT READY FOR CUSTOMER RELEASE.** Continue remediation and review against this audit; preserve failed evidence rather than rewriting it as success.
+
+
+## 10. Evidence refresh — 2026-12-22
+
+The findings above describe the earlier audit baseline and must not be read as the current CI state. The following evidence supersedes the earlier statements about the missing updater callback, standalone-theme installation and MCP activation failures.
+
+### Verified current CI runs
+
+| Evidence | Run | Result |
+|---|---|---|
+| Productization Quality Gates | [50905373620](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/50905373620) | **SUCCESS** |
+| Build, Test & Package | [50905373649](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/50905373649) | **SUCCESS** |
+| Legal theme and plugin package | [50904705040](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/50904705040) | **SUCCESS** |
+
+### Newly closed runtime defects
+
+1. The standalone-theme acceptance loop checked an absolute host path `/artifacts/themes/... ` although the artifact was downloaded into the workspace-relative `artifacts/` directory. The host-side check now uses the relative path; WP-CLI inside the container continues to use the mounted `/artifacts/` path.
+2. The MCP Bridge PHP file contained a duplicated fragment after its class and activation hooks. This caused a parse error at activation. The fragment was removed, the plugin source is linted in CI, and a regression contract asserts that the file ends at the deactivation hook.
+3. The dedicated WordPress runtime now installs and activates all eight standalone theme ZIPs. The test also checks HTTP responses and the WordPress fatal log after each theme activation.
+4. The MCP Bridge installs from its canonical ZIP and passes OAuth discovery, PKCE, scoped-tool and token-revocation runtime checks in the disposable WordPress environment.
+
+### Current evidence classification
+
+| Area | Current evidence | Remaining boundary |
+|---|---|---|
+| Parent theme and updater | `RUNTIME_TESTED` in clean WP 6.8 / PHP 8.2 | Visual QA and upgrade/rollback on a second site |
+| Eight standalone theme ZIPs | `RUNTIME_TESTED`: all install and activate | Browser-level visual, accessibility and content acceptance |
+| Elementor | `RUNTIME_TESTED`: 31 widgets, 7 Gutenberg blocks and 33 template catalog entries | Every template still needs editor import/edit/save/reload/render acceptance |
+| React widget assets | `RUNTIME_TESTED`: conditional enqueue from Elementor post meta | Full browser interaction and role-based cockpit acceptance |
+| MCP Bridge | `RUNTIME_TESTED`: install, discovery, PKCE, tool and revocation flows | Live ChatGPT connector handshake on deployed HTTPS hosting |
+| Legal intake / booking / OTP | CI runtime regression suites passed | Real provider delivery receipts, production rate-limit and multi-user HTTP security acceptance |
+| Legal document vault | Implementation and static/runtime harness evidence exists | Actual off-webroot host provisioning, malware scanning, encryption-at-rest, backup/restore and real file-streaming tests |
+| Packages and checksums | `RUNTIME_TESTED`: clean build, ZIP integrity and SHA-256 checks | Second-site install, upgrade and rollback; signed release provenance |
+
+### Release decision
+
+The previous P0 updater, MCP parse-error and standalone-theme artifact-path blockers are closed by the current successful runs. The repository is materially closer to a distributable product, but it is **not yet accepted as a fully customer-ready commercial release**. Keep PR #15 and PR #8 in draft until live HTTPS connector authorization, second-site portability, visual/accessibility QA and the legal data/privacy staging gates have explicit evidence. Do not promote external service tests or browser checks from `NOT_RUN` to `VERIFIED` based on CI-only evidence.
