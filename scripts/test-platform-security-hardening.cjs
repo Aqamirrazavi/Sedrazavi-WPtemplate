@@ -22,6 +22,7 @@ const audit = read('sedrazavi-companion/includes/class-audit-logger.php');
 const profileApi = read('wordpress-theme/inc/api-handlers.php');
 const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
+const matterPortal = read('sedrazavi-companion/includes/class-legal-matter-portal.php');
 const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
 const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 
@@ -145,6 +146,35 @@ check('Audit details are recursively redacted', () =>
   assert.match(audit, /sanitize_audit_details/));
 check('Audit no longer persists raw REMOTE_ADDR', () =>
   assert.doesNotMatch(audit, /\$_SERVER\['REMOTE_ADDR'\]/));
+
+
+check('Legal HMAC client sessions reject future timestamps and enforce a bounded age', () => {
+  const verifier = matterPortal.slice(
+    matterPortal.indexOf('private function verify_hmac_client_token'),
+    matterPortal.indexOf('private function can_access_matter')
+  );
+  assert.match(verifier, /\$issued_at > \(\$now \+ 60\)/);
+  assert.match(verifier, /\$issued_at < \(\$now - 86400\)/);
+  assert.doesNotMatch(verifier, /abs\(time\(\)/);
+  assert.match(verifier, /\^\(\?:user_\)\?/);
+});
+check('Legal document binding fails closed when no matter manifest or parent attachment proves ownership', () => {
+  const binding = matterPortal.slice(
+    matterPortal.indexOf('private function is_document_bound_to_matter'),
+    matterPortal.indexOf('private function can_manage_legal_documents')
+  );
+  assert.match(binding, /get_document\(/);
+  assert.match(binding, /post_parent/);
+  assert.match(binding, /return false;/);
+});
+check('Legal access audit stores a keyed IP digest rather than an unkeyed MD5', () => {
+  const audit = matterPortal.slice(
+    matterPortal.indexOf('private function log_matter_access'),
+    matterPortal.length
+  );
+  assert.match(audit, /hash_hmac\('sha256'/);
+  assert.doesNotMatch(audit, /md5\(/);
+});
 
 for (const item of checks) {
   process.stdout.write(`${item.ok ? 'PASS' : 'FAIL'}: ${item.label}${item.error ? ' — ' + item.error : ''}\n`);
