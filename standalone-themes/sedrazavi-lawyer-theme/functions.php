@@ -5,7 +5,7 @@
  */
 if (!defined('ABSPATH')) { exit; }
 
-define('SEDRAZAVI_LAWYER_THEME_VERSION', '6.1.0');
+define('SEDRAZAVI_LAWYER_THEME_VERSION', '6.2.0');
 
 add_action('after_setup_theme', function () {
     load_theme_textdomain('sedrazavi-lawyer-theme', get_template_directory() . '/languages');
@@ -25,7 +25,10 @@ add_action('after_setup_theme', function () {
 
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('sedrazavi-lawyer-theme-style', get_stylesheet_uri(), [], SEDRAZAVI_LAWYER_THEME_VERSION);
-    wp_enqueue_script('sedrazavi-lawyer-theme', get_template_directory_uri() . '/assets/js/theme.js', [], SEDRAZAVI_LAWYER_THEME_VERSION, true);
+    $script_path = get_template_directory() . '/assets/js/theme.js';
+    if (file_exists($script_path)) {
+        wp_enqueue_script('sedrazavi-lawyer-theme', get_template_directory_uri() . '/assets/js/theme.js', [], SEDRAZAVI_LAWYER_THEME_VERSION, true);
+    }
 });
 
 if (!function_exists('sedrazavi_standalone_vertical_slug')) {
@@ -48,12 +51,58 @@ if (!function_exists('sedrazavi_standalone_try_render_elementor')) {
             'meta_key' => '_uas_template_slug', 'meta_value' => sanitize_key($fallback_template_slug),
         ]);
         if (!$templates) { return false; }
-        $frontend = \Elementor\Plugin::$instance->frontend ?? null;
+        $frontend = \\Elementor\\Plugin::$instance->frontend ?? null;
         if (!$frontend || !method_exists($frontend, 'get_builder_content_for_display')) { return false; }
         echo $frontend->get_builder_content_for_display((int) $templates[0]->ID); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         return true;
     }
 }
+
+/**
+ * Report the optional legal plugin stack without making the presentation theme fatal
+ * or silently installing/activating software on the administrator's behalf.
+ */
+function sedrazavi_lawyer_plugin_readiness() {
+    $plugins = [
+        'sedrazavi-companion/sedrazavi-companion.php' => __('SedRazavi Companion (هسته داده و خدمات حقوقی)', 'sedrazavi-lawyer-theme'),
+        'sedrazavi-addons/sedrazavi-addons.php' => __('SedRazavi Addons (اتصال‌ها و قابلیت‌های تکمیلی)', 'sedrazavi-lawyer-theme'),
+    ];
+    if (is_admin() && !function_exists('is_plugin_active')) {
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+    }
+    $status = [];
+    foreach ($plugins as $plugin => $label) {
+        $status[$plugin] = [
+            'label' => $label,
+            'installed' => file_exists(WP_PLUGIN_DIR . '/' . $plugin),
+            'active' => function_exists('is_plugin_active') && is_plugin_active($plugin),
+        ];
+    }
+    return $status;
+}
+
+add_action('admin_notices', function () {
+    if (!current_user_can('activate_plugins')) { return; }
+    $status = sedrazavi_lawyer_plugin_readiness();
+    $missing = [];
+    foreach ($status as $plugin => $item) {
+        if (!$item['active']) { $missing[] = $item; }
+    }
+    if (!$missing) { return; }
+    echo '<div class="notice notice-info"><p><strong>' . esc_html__('تکمیل امکانات پوسته حقوقی SedRazavi', 'sedrazavi-lawyer-theme') . '</strong></p>';
+    echo '<p>' . esc_html__('پوسته به‌تنهایی قابل نمایش است؛ برای فعال شدن قابلیت‌های پرونده، پرتال موکل، نوبت‌دهی و سرویس‌های حقوقی، افزونه‌های زیر را از بسته رسمی پروژه نصب و فعال کنید:', 'sedrazavi-lawyer-theme') . '</p><ul>';
+    foreach ($missing as $plugin => $item) {
+        echo '<li>' . esc_html($item['label']) . ' — ';
+        if ($item['installed']) {
+            $url = wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . rawurlencode($plugin)), 'activate-plugin_' . $plugin);
+            echo '<a href="' . esc_url($url) . '">' . esc_html__('فعال‌سازی افزونه', 'sedrazavi-lawyer-theme') . '</a>';
+        } else {
+            echo esc_html__('هنوز نصب نشده است؛ فایل ZIP آن را از پوشه افزونه‌های مخزن دریافت و از بخش افزونه‌ها بارگذاری کنید.', 'sedrazavi-lawyer-theme');
+        }
+        echo '</li>';
+    }
+    echo '</ul></div>';
+});
 
 add_filter('body_class', function ($classes) {
     $classes[] = 'sr-legal-site';
