@@ -49,3 +49,7 @@ Workflow مربوط به محصول حقوقی در مسیر زیر قرار د�
 - [برنامه پیاده‌سازی محصول حقوقی](../../docs/LAWYER-PRODUCT-IMPLEMENTATION.md)
 - [ممیزی پوسته و افزونه حقوقی](../../docs/LEGAL-THEME-PLUGIN-AUDIT.md)
 - [راهنمای تأیید زنده وردپرس](../../docs/LIVE_WP_VERIFICATION_GUIDE.md)
+
+راهنماهای افزونه‌ها:
+- [Companion — هسته داده و خدمات حقوقی](../../sedrazavi-companion/README.md)
+- [Addons — افزونه مکمل حقوقی](../../sedrazavi-addons/README.md)
