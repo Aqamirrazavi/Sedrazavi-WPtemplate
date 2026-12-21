@@ -51,6 +51,8 @@ for (const fragment of required) {
 assert.ok(!/code_challenge_method.{0,30}plain/i.test(source), 'Plain PKCE must not be accepted');
 assert.ok(!/error_log[(][^\\n]*(?:access_token|refresh_token|authorization code)/i.test(source), 'Tokens and authorization codes must never be logged');
 
+assert.match(source.trimEnd(), /register_deactivation_hook\\(__FILE__, array\\('SedRazavi_MCP_Bridge', 'deactivate'\\)\\);$/, 'MCP bridge entrypoint must not contain trailing duplicate class fragments');
+
 const packer = fs.readFileSync(path.join(root, 'scripts', 'pack-theme-zips.cjs'), 'utf8');
 assert.ok(packer.includes("../sedrazavi-mcp-bridge"), 'MCP bridge must be included in canonical ZIP packaging');
 assert.ok(packer.includes("'sedrazavi-mcp-bridge.zip'"), 'MCP bridge ZIP must have a stable installable name');
