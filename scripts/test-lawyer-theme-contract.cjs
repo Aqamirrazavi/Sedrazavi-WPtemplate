@@ -1,8 +1,9 @@
-import fs from 'node:fs';
-import assert from 'node:assert/strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
 
-const root = new URL('../', import.meta.url);
-const read = (path) => fs.readFileSync(new URL(path, root), 'utf8');
+const root = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const theme = 'standalone-themes/sedrazavi-lawyer-theme/';
 
 const functions = read(theme + 'functions.php');
@@ -25,7 +26,7 @@ assert.doesNotMatch(frontPage, /sedrazavi_case/, 'homepage must never query priv
 assert.match(singleService, /get_post_type_archive_link\('service'\)/);
 
 for (const file of ['404.php', 'search.php', 'single-service.php', 'front-page.php', 'index.php']) {
-  assert.ok(fs.existsSync(new URL(theme + file, root)), `missing legal theme template: ${file}`);
+  assert.ok(fs.existsSync(path.join(root, theme, file)), `missing legal theme template: ${file}`);
 }
 for (const file of ['404.php', 'search.php', 'single-service.php']) {
   assert.match(workflow, new RegExp(theme.replaceAll('/', '\\/') + file));
