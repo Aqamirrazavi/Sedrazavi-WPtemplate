@@ -160,9 +160,9 @@ jobs:
 
       - name: Prepare writable live E2E evidence directory
         run: |
-          mkdir -p artifacts/evidence/live-e2e
+          sudo mkdir -p artifacts/evidence/live-e2e
           sudo chown -R 33:33 artifacts/evidence/live-e2e
-          test -w artifacts/evidence/live-e2e
+          docker compose -f docker-compose.test.yml run --rm --entrypoint sh wpcli -c 'test -w /artifacts/evidence/live-e2e'
 
       - name: Run WP-CLI Live E2E Verification Script
         run: docker compose -f docker-compose.test.yml run --rm wpcli bash /scripts/wp-e2e-verify.sh
