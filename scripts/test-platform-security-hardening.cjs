@@ -28,6 +28,13 @@ const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library
 const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 const emailOtpWidget = read('elementor-addon-suite/includes/widgets/class-widget-email-otp.php');
 const spotPlayerWidget = read('elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php');
+const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
+
+check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
+  assert.ok(phase2Harness.includes("function_exists('esc_attr__')"));
+  assert.ok(phase2Harness.includes("function esc_attr__($s, $d = '')"));
+  assert.ok(phase2Harness.includes('return esc_attr(__($s, $d));'));
+});
 
 check('SpotPlayer widget safely defaults to protected identity when WordPress user context is unavailable', () => {
   assert.ok(spotPlayerWidget.includes("function_exists('is_user_logged_in')"));
