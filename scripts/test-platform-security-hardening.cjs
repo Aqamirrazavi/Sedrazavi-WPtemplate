@@ -29,10 +29,10 @@ const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 
 check('Live WP-CLI E2E prepares a writable evidence directory for container UID 33', () => {
   const job = liveWorkflow.slice(liveWorkflow.indexOf('wp-live-e2e:'));
-  assert.match(job, /sudo mkdir -p artifacts\\/evidence\\/live-e2e/);
-  assert.match(job, /sudo chown -R 33:33 artifacts\/evidence\/live-e2e/);
-  assert.match(job, /docker compose[\\s\\S]*test -w \\/artifacts\\/evidence\\/live-e2e/);
-  assert.match(liveVerifier, /REPORT_DIR="\/artifacts\/evidence\/live-e2e"/);
+  assert.ok(job.includes('sudo mkdir -p artifacts/evidence/live-e2e'));
+  assert.ok(job.includes('sudo chown -R 33:33 artifacts/evidence/live-e2e'));
+  assert.ok(job.includes("test -w /artifacts/evidence/live-e2e"));
+  assert.ok(liveVerifier.includes('REPORT_DIR="/artifacts/evidence/live-e2e"'));
 });
 
 check('OTP generation uses cryptographically secure random_int', () =>
