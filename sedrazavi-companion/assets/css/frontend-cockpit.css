@@ -702,3 +702,92 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Final dashboard polish: compact layouts, resilient forms and visible state */
+.sr-cockpit-wrapper {
+  overflow: clip;
+  isolation: isolate;
+}
+.sr-cockpit-header,
+.sr-panel-header,
+.sr-section-top {
+  min-width: 0;
+}
+.sr-cockpit-header p,
+.sr-cockpit-wrapper td,
+.sr-cockpit-wrapper th,
+.sr-cockpit-wrapper label,
+.sr-cockpit-wrapper .sr-subdesc {
+  overflow-wrap: anywhere;
+}
+.sr-cockpit-wrapper button,
+.sr-cockpit-wrapper input,
+.sr-cockpit-wrapper select,
+.sr-cockpit-wrapper textarea {
+  max-width: 100%;
+}
+.sr-cockpit-wrapper button:disabled {
+  cursor: wait;
+  opacity: .62;
+}
+.sr-cockpit-wrapper input::placeholder,
+.sr-cockpit-wrapper textarea::placeholder {
+  color: #94A3B8;
+  opacity: .82;
+}
+.sr-cockpit-wrapper .sr-tab-btn[aria-selected="true"] {
+  scroll-margin-inline: 12px;
+}
+.sr-cockpit-wrapper .sr-tab-pane[hidden] {
+  display: none !important;
+}
+.sr-cockpit-wrapper .sr-modal[aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.sr-cockpit-wrapper .sr-modal[aria-hidden="false"] {
+  visibility: visible;
+  pointer-events: auto;
+}
+.sr-cockpit-wrapper .sr-modal-content {
+  width: min(100%, 600px);
+  max-width: calc(100vw - 24px);
+}
+.sr-cockpit-wrapper .sr-cockpit-toast {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 782px) {
+  .sr-cockpit-wrapper {
+    margin: 12px auto;
+    border-radius: 14px;
+  }
+  .sr-cockpit-wrapper .sr-cockpit-header h2 {
+    font-size: clamp(19px, 5vw, 24px);
+  }
+  .sr-cockpit-wrapper .sr-cockpit-header-actions,
+  .sr-cockpit-wrapper .sr-panel-actions,
+  .sr-cockpit-wrapper .sr-sitekit-actions {
+    width: 100%;
+  }
+  .sr-cockpit-wrapper .sr-cockpit-header-actions > *,
+  .sr-cockpit-wrapper .sr-panel-actions > *,
+  .sr-cockpit-wrapper .sr-sitekit-actions > * {
+    flex: 1 1 auto;
+  }
+  .sr-cockpit-wrapper .sr-sitekit-form-row,
+  .sr-cockpit-wrapper .sr-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 380px) {
+  .sr-cockpit-wrapper {
+    padding: 8px;
+  }
+  .sr-cockpit-wrapper .sr-stat-card {
+    padding: 14px 10px;
+  }
+  .sr-cockpit-wrapper .sr-modal-content {
+    padding: 16px 12px;
+  }
+}
