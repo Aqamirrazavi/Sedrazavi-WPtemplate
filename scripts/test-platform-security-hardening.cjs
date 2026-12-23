@@ -27,6 +27,14 @@ const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php
 const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
 const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 const emailOtpWidget = read('elementor-addon-suite/includes/widgets/class-widget-email-otp.php');
+const spotPlayerWidget = read('elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php');
+
+check('SpotPlayer widget safely defaults to protected identity when WordPress user context is unavailable', () => {
+  assert.ok(spotPlayerWidget.includes("function_exists('is_user_logged_in')"));
+  assert.ok(spotPlayerWidget.includes("\\is_user_logged_in()"));
+  assert.ok(spotPlayerWidget.includes("function_exists('wp_get_current_user')"));
+  assert.ok(spotPlayerWidget.includes("'Protected-Stream'"));
+});
 
 check('Email OTP widget uses REST URL when available and a safe relative fallback in isolated render contexts', () => {
   assert.ok(emailOtpWidget.includes("function_exists('rest_url')"));
