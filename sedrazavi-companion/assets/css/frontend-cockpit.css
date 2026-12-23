@@ -573,3 +573,132 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+
+/* Production responsive and accessibility hardening */
+.sr-cockpit-wrapper,
+.sr-cockpit-page-container,
+#sr-frontend-cockpit-root {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.sr-cockpit-wrapper *,
+.sr-cockpit-page-container *,
+#sr-frontend-cockpit-root * {
+  box-sizing: border-box;
+}
+.sr-cockpit-wrapper img,
+.sr-cockpit-page-container img,
+#sr-frontend-cockpit-root img {
+  max-width: 100%;
+  height: auto;
+}
+.sr-cockpit-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  padding: 2px 1px 8px;
+}
+.sr-tab-btn {
+  flex: 0 0 auto;
+  min-height: 42px;
+  white-space: nowrap;
+}
+.sr-cockpit-table {
+  min-width: 620px;
+}
+.sr-table-responsive {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.sr-modal {
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+.sr-modal-content {
+  width: min(100%, 600px);
+  max-height: min(90dvh, 900px);
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.sr-modal-actions,
+.sr-filter-bar {
+  flex-wrap: wrap;
+}
+.sr-modal-actions > *,
+.sr-filter-bar > * {
+  min-width: 0;
+}
+.sr-cockpit-wrapper :focus-visible,
+.sr-cockpit-page-container :focus-visible,
+#sr-frontend-cockpit-root :focus-visible {
+  outline: 3px solid var(--sr-cockpit-accent, #3b82f6);
+  outline-offset: 3px;
+}
+@media (max-width: 782px) {
+  .sr-cockpit-wrapper {
+    padding-inline: 12px;
+  }
+  .sr-cockpit-nav-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .sr-cockpit-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .sr-stats-grid,
+  .sr-plugins-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-stat-card {
+    padding: 18px;
+  }
+  .sr-stat-num {
+    font-size: clamp(26px, 8vw, 36px);
+  }
+  .sr-filter-bar {
+    flex-direction: column;
+  }
+  .sr-modal-content {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .sr-cockpit-wrapper {
+    padding-inline: 8px;
+  }
+  .sr-cockpit-tabs {
+    gap: 6px;
+  }
+  .sr-tab-btn {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .sr-panel-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .sr-btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .sr-modal-actions {
+    flex-direction: column-reverse;
+  }
+  .sr-modal-actions .sr-btn {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-cockpit-wrapper *,
+  .sr-cockpit-page-container *,
+  #sr-frontend-cockpit-root * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
