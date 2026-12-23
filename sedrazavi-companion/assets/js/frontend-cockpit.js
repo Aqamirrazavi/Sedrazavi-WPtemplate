@@ -223,13 +223,6 @@
       }
     });
 
-    $(document).on('keydown', function(e) {
-      if (e.key === 'Escape') {
-        pendingConfirmCallback = null;
-        closeAccessibleModals();
-      }
-    });
-
     // 4B. Load Single CPT & Metabox Data for Edit Modal
     $(document).on('click', '.sr-btn-edit-cpt', function() {
       const postId = $(this).data('id');
