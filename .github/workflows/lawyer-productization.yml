@@ -6,6 +6,7 @@ on:
       - feature/lawyer-productization
   pull_request:
     branches:
+      - main
       - feature/sedrazavi-platform-foundation
   workflow_dispatch:
 
