@@ -61,6 +61,12 @@ class Universal_Email_OTP_Widget extends Universal_Widget_Base {
             'title'    => $settings['title'],
             'subtitle' => $settings['subtitle'],
         ];
+
+        // Keep the widget renderable in isolated editor/test harnesses that do
+        // not bootstrap the WordPress REST API. Full WordPress uses rest_url().
+        $otp_endpoint = function_exists('rest_url')
+            ? \\rest_url('sedrazavi/v1/auth/email-otp-send')
+            : '/wp-json/sedrazavi/v1/auth/email-otp-send';
         ?>
         <div class="uas-react-root uas-email-otp-wrap" data-component="EmailOtpAuthComponent" data-props="<?php echo esc_attr(wp_json_encode($props)); ?>" dir="rtl">
             <!-- Native PHP Fallback Form -->
@@ -77,7 +83,7 @@ class Universal_Email_OTP_Widget extends Universal_Widget_Base {
                     </p>
                 </div>
 
-                <form method="post" action="<?php echo esc_url(rest_url('sedrazavi/v1/auth/email-otp-send')); ?>" style="display: flex; flex-direction: column; gap: 1rem;">
+                <form method="post" action="<?php echo esc_url($otp_endpoint); ?>" style="display: flex; flex-direction: column; gap: 1rem;">
                     <div>
                         <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">آدرس ایمیل معتبر:</label>
                         <input type="email" name="email" required placeholder="user@example.com" style="width: 100%; padding: 0.75rem 1rem; border-radius: 0.75rem; border: 1px solid #CBD5E1; font-size: 0.8125rem; direction: ltr; text-align: left; box-sizing: border-box;" />
