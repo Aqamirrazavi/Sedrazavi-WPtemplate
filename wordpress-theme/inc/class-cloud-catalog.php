@@ -181,7 +181,7 @@ class SedRazavi_Cloud_Catalog {
             . "    add_theme_support('post-thumbnails');\n"
             . "    add_theme_support('responsive-embeds');\n"
             . "    add_theme_support('html5', array('search-form','comment-form','gallery','caption','style','script'));\n"
-            . "    register_nav_menus(array('primary' => __('منوی اصلی', ' . "'" . sanitize_key($slug) . "'" . ')));\n"
+             . "    register_nav_menus(array('primary' => __('منوی اصلی', '" . sanitize_key($slug) . "')));\n"
             . "});\n"
             . "add_action('wp_enqueue_scripts', function () {\n"
             . "    wp_enqueue_style('" . sanitize_key($slug) . "-style', get_stylesheet_uri(), array(), '" . sanitize_text_field($item['version']) . "');\n"
