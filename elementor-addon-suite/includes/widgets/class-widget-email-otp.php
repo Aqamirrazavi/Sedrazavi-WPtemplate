@@ -65,7 +65,7 @@ class Universal_Email_OTP_Widget extends Universal_Widget_Base {
         // Keep the widget renderable in isolated editor/test harnesses that do
         // not bootstrap the WordPress REST API. Full WordPress uses rest_url().
         $otp_endpoint = function_exists('rest_url')
-            ? \\rest_url('sedrazavi/v1/auth/email-otp-send')
+            ? \rest_url('sedrazavi/v1/auth/email-otp-send')
             : '/wp-json/sedrazavi/v1/auth/email-otp-send';
         ?>
         <div class="uas-react-root uas-email-otp-wrap" data-component="EmailOtpAuthComponent" data-props="<?php echo esc_attr(wp_json_encode($props)); ?>" dir="rtl">
