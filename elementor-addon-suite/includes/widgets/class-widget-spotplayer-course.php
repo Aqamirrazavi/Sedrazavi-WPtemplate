@@ -165,9 +165,9 @@ class Universal_SpotPlayer_Course_Widget extends Universal_Widget_Base {
                     $watermark ? 'yes' : 'no'
                 ));
             } else {
-                $is_logged_in = function_exists('is_user_logged_in') && \\is_user_logged_in();
+                $is_logged_in = function_exists('is_user_logged_in') && \is_user_logged_in();
                 $current_user = $is_logged_in && function_exists('wp_get_current_user')
-                    ? \\wp_get_current_user()
+                    ? \wp_get_current_user()
                     : null;
                 $user_label = $current_user && !empty($current_user->user_login)
                     ? $current_user->user_login
