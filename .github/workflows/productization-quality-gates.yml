@@ -1,0 +1,185 @@
+name: Productization Quality Gates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "wordpress-theme/**"
+      - "elementor-addon-suite/**"
+      - "sedrazavi-companion/**"
+      - "sedrazavi-addons/**"
+      - "sedrazavi-mcp-bridge/**"
+      - "standalone-themes/**"
+      - "scripts/**"
+      - "package.json"
+      - "docker-compose.test.yml"
+      - ".github/workflows/productization-quality-gates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: productization-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-quality:
+    name: Static, TypeScript, regression and package checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install
+      - name: TypeScript validation
+        run: bun run lint
+      - name: PHP syntax validation for MCP bridge source
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: none
+      - name: Lint MCP bridge source
+        run: php -l sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php
+      - name: Verify MCP bridge security and packaging contract
+        run: node scripts/test-mcp-bridge-contract.cjs
+      - name: Build React and WordPress assets
+        run: bun run build
+      - name: Generate standalone theme mirrors
+        run: node scripts/convert-to-standalone-themes.cjs
+      - name: Create canonical theme and plugin ZIP packages
+        run: |
+          mkdir -p release-artifacts/themes
+          node scripts/pack-theme-zips.cjs
+          cp -f public/*.zip release-artifacts/
+          cp -f public/themes/*.zip release-artifacts/themes/
+      - name: Generate release evidence checksums
+        run: |
+          find release-artifacts -type f -name '*.zip' -print0 | sort -z | xargs -0 sha256sum > release-artifacts/checksums.sha256
+          test -s release-artifacts/checksums.sha256
+      - name: Full regression suite
+        env:
+          RELEASE_CHECKSUMS_FILE: release-artifacts/checksums.sha256
+        run: bun run test:all
+      - name: Verify release checksums
+        run: sha256sum -c release-artifacts/checksums.sha256
+      - name: Verify primary installable packages exist
+        run: |
+          test -s public/elementor-addon-suite.zip
+          test -s public/sedrazavi-theme.zip
+          test -s public/sedrazavi-addons.zip
+          test -s public/sedrazavi-companion.zip
+          test -s public/sedrazavi-mcp-bridge.zip
+      - name: Upload canonical installable ZIP packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-release-packages
+          path: release-artifacts/
+          if-no-files-found: error
+          retention-days: 1
+
+  wordpress-runtime:
+    name: Clean WordPress and Elementor runtime
+    needs: static-quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download canonical installable ZIP packages
+        uses: actions/download-artifact@v4
+        with:
+          name: product-release-packages
+          path: artifacts
+      - name: Validate Compose
+        run: docker compose -f docker-compose.test.yml config --quiet
+      - name: Start clean WordPress and MariaDB
+        run: docker compose -f docker-compose.test.yml up -d db wordpress
+      - name: PHP syntax validation
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli sh -lc 'find /var/www/html/wp-content/themes/sedrazavi-theme /var/www/html/wp-content/plugins/elementor-addon-suite /var/www/html/wp-content/plugins/sedrazavi-companion /var/www/html/wp-content/plugins/sedrazavi-addons -type f -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - name: Install clean WordPress
+        run: |
+          PASSWORD="$(openssl rand -hex 24)"
+          docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
+            --url="http://localhost:8088" \
+            --title="SedRazavi Productization QA" \
+            --admin_user="qa_admin" \
+            --admin_password="$PASSWORD" \
+            --admin_email="qa@example.invalid" \
+            --skip-email
+          unset PASSWORD
+      - name: Enable pretty permalinks for well-known OAuth discovery
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp rewrite structure "/%postname%/" --hard
+      - name: Install Elementor Free
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install elementor --activate
+      - name: Activate shipped theme and plugins
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons
+      - name: Install and activate all eight standalone theme ZIP packages
+        run: |
+          set -e
+          for slug in sedrazavi-agency-theme sedrazavi-clinic-theme sedrazavi-corporate-theme sedrazavi-education-theme sedrazavi-lawyer-theme sedrazavi-legal-theme sedrazavi-news-theme sedrazavi-store-theme; do
+            theme_zip="artifacts/themes/$slug.zip"
+            test -s "$theme_zip"
+            docker compose -f docker-compose.test.yml run --rm wpcli wp theme install "/artifacts/themes/$slug.zip" --force
+            docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate "$slug"
+            curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
+            docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then exit 1; fi'
+          done
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
+      - name: Verify Elementor phase-one registration and activation harness
+        run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase1-elementor-harness.php
+      - name: Install MCP Bridge from canonical release ZIP
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install /artifacts/sedrazavi-mcp-bridge.zip --activate
+      - name: Render all 31 widgets and import template fixtures in the independence harness
+        run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase6-independence-harness.php
+      - name: Verify live Elementor widgets, Gutenberg blocks and template catalog
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-elementor-catalog-runtime.php
+      - name: Verify MCP OAuth, PKCE, tools and token revocation
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-mcp-bridge-runtime.php
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-protected-resource | jq -e '.authorization_servers | length == 1'
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-protected-resource/wp-json/sedrazavi-mcp/v1/mcp | jq -e '.resource | contains("/wp-json/sedrazavi-mcp/v1/mcp")'
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-authorization-server | jq -e '.code_challenge_methods_supported | index("S256") != null'
+          curl -sS -D /tmp/mcp-headers.txt -o /tmp/mcp-body.txt -X POST \
+            -H "Content-Type: application/json" \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize"}' \
+            http://localhost:8088/wp-json/sedrazavi-mcp/v1/mcp
+          grep -qi 'HTTP/1.1 401' /tmp/mcp-headers.txt
+          grep -qi 'WWW-Authenticate: Bearer' /tmp/mcp-headers.txt
+      - name: Verify live email OTP authentication and abuse protections
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-email-otp-live.php
+      - name: Verify Elementor React widget asset enqueue from post meta
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-react-widget-enqueue-runtime.php
+      - name: Verify updater callback and WordPress HTTP runtime
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp eval '
+            if (!class_exists("SedRazavi_Theme_GitHub_Updater")) {
+              fwrite(STDERR, "Theme updater class did not load.\\n"); exit(1);
+            }
+            if (!method_exists("SedRazavi_Theme_GitHub_Updater", "theme_popup_information")) {
+              fwrite(STDERR, "Theme updater callback is missing.\\n"); exit(1);
+            }
+            echo "PASS: theme updater callback is registered and implemented.\\n";
+          '
+          curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/wp-login.php >/dev/null
+          curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
+          docker compose -f docker-compose.test.yml exec -T wordpress sh -lc '
+            if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then
+              echo "Fatal PHP errors were found in the WordPress debug log." >&2
+              exit 1
+            fi
+          '
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.test.yml ps
+          docker compose -f docker-compose.test.yml logs --no-color wordpress db wpcli || true
+          docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'cat /var/www/html/wp-content/debug.log 2>/dev/null || true' || true
+      - name: Tear down disposable runtime
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v

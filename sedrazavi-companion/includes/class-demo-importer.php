@@ -53,6 +53,15 @@ class SedRazavi_Demo_Importer {
             },
         ]);
 
+        // Backward-compatible namespace for existing Companion admin clients.
+        register_rest_route('sedrazavi-companion/v1', '/demo/list', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'rest_get_demo_list'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+
         register_rest_route('sedrazavi/v1', '/demo/import', [
             'methods'             => 'POST',
             'callback'            => [$this, 'rest_execute_import'],

@@ -62,6 +62,15 @@ async function buildZips() {
   fs.writeFileSync(path.join(rootDir, 'sedrazavi-companion.zip'), companionBuffer);
   console.log(`✅ sedrazavi-companion.zip created: ${(companionBuffer.length / 1024 / 1024).toFixed(2)} MB`);
 
+  // 3b. Secure Streamable HTTP MCP Bridge with OAuth 2.1 + PKCE
+  console.log('Packaging SedRazavi MCP Bridge Plugin ZIP...');
+  const mcpBridgeZip = new JSZip();
+  addDirectoryToZip(mcpBridgeZip, path.join(__dirname, '../sedrazavi-mcp-bridge'), 'sedrazavi-mcp-bridge');
+  const mcpBridgeBuffer = await mcpBridgeZip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  fs.writeFileSync(path.join(publicDir, 'sedrazavi-mcp-bridge.zip'), mcpBridgeBuffer);
+  fs.writeFileSync(path.join(rootDir, 'sedrazavi-mcp-bridge.zip'), mcpBridgeBuffer);
+  console.log(`✅ sedrazavi-mcp-bridge.zip created: ${(mcpBridgeBuffer.length / 1024 / 1024).toFixed(2)} MB`);
+
   // 4. WordPress Master Theme (Excluding child-themes and staging files to maintain sleek ~2MB size)
   console.log('Packaging WordPress Master Theme ZIP (Excluding child-themes)...');
   const themeZip = new JSZip();
@@ -181,6 +190,7 @@ async function buildZips() {
   suiteZip.file('1-افزونه-المنتور-elementor-addon-suite.zip', elementorBuffer, DETERMINISTIC_FILE_OPTS);
   suiteZip.file('2-افزونه-تخصصی-حقوقی-sedrazavi-addons.zip', addonsBuffer, DETERMINISTIC_FILE_OPTS);
   suiteZip.file('3-افزونه-هسته-و-ایمپورت-sedrazavi-companion.zip', companionBuffer, DETERMINISTIC_FILE_OPTS);
+  suiteZip.file('4-افزونه-MCP-Bridge-sedrazavi-mcp-bridge.zip', mcpBridgeBuffer, DETERMINISTIC_FILE_OPTS);
   suiteZip.file('4-پوسته-اصلی-sedrazavi-theme.zip', themeBuffer, DETERMINISTIC_FILE_OPTS);
 
   for (const name of Object.keys(standaloneZipBuffers).sort()) {
@@ -208,7 +218,11 @@ async function buildZips() {
    - سیستم مدیریت توکن‌های طراحی (Design Tokens)
    - موتور پایش سلامت سیستم و ابزارهای توسعه‌دهنده
 
-۴. پوسته اصلی مستقل (sedrazavi-theme.zip) به همراه ۸ پوسته کاملاً مستقل تخصصی (Standalone Parent Themes):
+۴. افزونه اتصال MCP و OAuth (sedrazavi-mcp-bridge.zip):
+   - اتصال استاندارد ChatGPT/MCP از طریق OAuth 2.1 و PKCE
+   - ابزارهای امن خواندن سایت، تمپلیت‌ها و ایجاد پیش‌نویس
+
+۵. پوسته اصلی مستقل (sedrazavi-theme.zip) به همراه ۸ پوسته کاملاً مستقل تخصصی (Standalone Parent Themes):
    - مناسب برای آژانس، کلینیک، حقوقی، فروشگاه، آموزشی، شرکتی، وکالت و مجله خبری (بدون هیچ وابستگی به پوسته والد)
 
 ------------------------------------------------------------------------

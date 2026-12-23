@@ -69,45 +69,89 @@ class SedRazavi_GitHub_Shield {
      * Check GitHub Releases for newer version of the parent theme
      */
     public function check_for_github_update($transient) {
-        if (empty($transient->checked)) {
+        $theme_slug = 'sedrazavi-theme';
+        if (!is_object($transient) || empty($transient->checked) || !isset($transient->checked[$theme_slug])) {
             return $transient;
         }
 
-        // Only allow if license or local dev permits
-        if (!SedRazavi_License_Manager::get_instance()->is_valid()) {
+        if (!class_exists('SedRazavi_License_Manager') || !SedRazavi_License_Manager::get_instance()->is_valid()) {
             return $transient;
         }
 
-        $theme_slug = 'wordpress-theme';
-        $current_version = defined('SEDRAZAVI_THEME_VERSION') ? SEDRAZAVI_THEME_VERSION : '3.0.0';
-
-        // Read cached release info to save GitHub rate limits
-        $remote_release = get_transient('sedrazavi_github_release_cache');
-        if (false === $remote_release) {
-            $remote_release = [
-                'version'     => '5.0.0',
-                'download_url'=> 'https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/archive/refs/tags/v5.0.0.zip',
-                'notes'       => 'Master Architectural Decoupling & Multi-Niche Child Themes Edition',
-            ];
-            set_transient('sedrazavi_github_release_cache', $remote_release, 12 * HOUR_IN_SECONDS);
+        $release = get_transient('sedrazavi_github_release_cache');
+        if (false === $release) {
+            $response = wp_remote_get(self::GITHUB_API_URL, [
+                'headers' => [
+                    'Accept' => 'application/vnd.github+json',
+                    'User-Agent' => 'SedRazavi-WordPress-Updater/' . get_bloginfo('version'),
+                ],
+                'timeout' => 10,
+            ]);
+            if (is_wp_error($response) || 200 !== (int) wp_remote_retrieve_response_code($response)) {
+                return $transient;
+            }
+            $release = json_decode(wp_remote_retrieve_body($response), true);
+            if (!is_array($release) || empty($release['tag_name']) || empty($release['assets']) || !is_array($release['assets'])) {
+                return $transient;
+            }
+            set_transient('sedrazavi_github_release_cache', $release, 12 * HOUR_IN_SECONDS);
         }
 
-        if (version_compare($current_version, $remote_release['version'], '<')) {
+        $download_url = '';
+        foreach ($release['assets'] as $asset) {
+            if (!empty($asset['name']) && 'sedrazavi-theme.zip' === $asset['name'] && !empty($asset['browser_download_url'])) {
+                $download_url = esc_url_raw($asset['browser_download_url']);
+                break;
+            }
+        }
+        if (!$download_url) {
+            return $transient;
+        }
+
+        $remote_version = ltrim((string) $release['tag_name'], 'v');
+        $current_theme = wp_get_theme($theme_slug);
+        if (!$current_theme || $current_theme->errors()) {
+            return $transient;
+        }
+        $current_version = (string) $current_theme->get('Version');
+        if ($remote_version && version_compare($current_version, $remote_version, '<')) {
             $transient->response[$theme_slug] = [
                 'theme'       => $theme_slug,
-                'new_version' => $remote_release['version'],
+                'new_version' => $remote_version,
                 'url'         => 'https://github.com/' . self::REPO,
-                'package'     => $remote_release['download_url'],
+                'package'     => $download_url,
             ];
         }
-
         return $transient;
     }
+
 
     /**
      * Register backup & export/import REST API endpoints
      */
     public function register_backup_restore_routes() {
+        // All GitHub REST capabilities are plugin-owned and survive theme switching.
+        register_rest_route('sedrazavi/v1', '/github/sync', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'handle_trigger_sync'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+        register_rest_route('sedrazavi/v1', '/github/webhook', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'handle_webhook'],
+            'permission_callback' => '__return_true',
+        ]);
+        // Keep GitHub status in the Companion plugin so it survives theme switches.
+        register_rest_route('sedrazavi/v1', '/github/status', [
+            'methods'             => 'GET',
+            'callback'            => [$this, 'get_github_status'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+
         register_rest_route('sedrazavi/v1', '/backup/export', [
             'methods'             => 'GET',
             'callback'            => [$this, 'export_theme_settings_json'],
@@ -122,6 +166,88 @@ class SedRazavi_GitHub_Shield {
             'permission_callback' => function() {
                 return current_user_can('manage_options');
             },
+        ]);
+    }
+
+    /**
+     * Return safe GitHub integration metadata without exposing credentials.
+     */
+    /**
+     * Trigger a manual GitHub metadata refresh. Only administrators can call this route.
+     *
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_trigger_sync($request) {
+        $params = $request->get_json_params() ?: [];
+        $repo = sanitize_text_field($params['repo'] ?? self::REPO);
+        if (!preg_match('/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/', $repo)) {
+            return new WP_Error('invalid_repository', __('A valid owner/repository value is required.', 'sedrazavi-companion'), ['status' => 400]);
+        }
+        update_option(self::OPTION_REPO, $repo);
+        if (!empty($params['token'])) {
+            update_option(self::OPTION_TOKEN, sanitize_text_field($params['token']));
+        }
+        delete_transient('sedrazavi_github_live_stats');
+        delete_transient('sedrazavi_github_release_cache');
+
+        return rest_ensure_response([
+            'success' => true,
+            'repository' => $repo,
+            'timestamp' => current_time('mysql'),
+        ]);
+    }
+
+    /**
+     * Verify and accept GitHub webhooks using fail-closed HMAC-SHA256 validation.
+     *
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function handle_webhook($request) {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $rate_key = 'sr_gh_hook_' . md5($ip . wp_salt('auth'));
+        $attempts = (int) get_transient($rate_key);
+        if ($attempts >= 30) {
+            return new WP_Error('rate_limited', __('Too many webhook requests.', 'sedrazavi-companion'), ['status' => 429]);
+        }
+        set_transient($rate_key, $attempts + 1, 5 * MINUTE_IN_SECONDS);
+
+        $secret = (string) get_option(self::OPTION_SECRET, '');
+        if ('' === $secret) {
+            return new WP_Error('webhook_secret_not_configured', __('GitHub webhook secret is not configured.', 'sedrazavi-companion'), ['status' => 403]);
+        }
+        $signature = (string) $request->get_header('x-hub-signature-256');
+        if ('' === $signature) {
+            return new WP_Error('missing_signature', __('GitHub webhook signature is missing.', 'sedrazavi-companion'), ['status' => 403]);
+        }
+
+        $expected = 'sha256=' . hash_hmac('sha256', (string) $request->get_body(), $secret);
+        if (!hash_equals($expected, $signature)) {
+            return new WP_Error('invalid_signature', __('GitHub webhook signature is invalid.', 'sedrazavi-companion'), ['status' => 403]);
+        }
+
+        delete_transient('sedrazavi_github_live_stats');
+        delete_transient('sedrazavi_github_release_cache');
+
+        return rest_ensure_response([
+            'success' => true,
+            'event' => sanitize_key($request->get_header('x-github-event') ?: 'push'),
+            'action' => 'synced',
+        ]);
+    }
+
+    public function get_github_status() {
+        $repo = sanitize_text_field(get_option('sedrazavi_github_repo', self::REPO));
+        $repo_is_valid = (bool) preg_match('/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/', $repo);
+        return rest_ensure_response([
+            'success' => true,
+            'data' => [
+                'repository' => $repo,
+                'repository_configured' => $repo_is_valid,
+                'webhook_secret_configured' => '' !== (string) get_option('sedrazavi_github_webhook_secret', ''),
+                'last_sync' => get_option('sedrazavi_github_last_sync', null),
+            ],
         ]);
     }
 

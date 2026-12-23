@@ -637,6 +637,26 @@ if (!function_exists('enqueue_react_assets')) {
             }
         }
 
+        // Elementor stores widget markup in _elementor_data, not post_content.
+        // Load the React runtime only for widgets that actually render React roots.
+        if (!$needs_react && is_a($post, 'WP_Post') && function_exists('get_post_meta')) {
+            $elementor_data = get_post_meta($post->ID, '_elementor_data', true);
+            if (is_string($elementor_data) && '' !== $elementor_data) {
+                $react_widget_types = array(
+                    'uas_case_timeline',
+                    'uas_email_otp',
+                    'uas_firm_milestones',
+                    'uas_radar_chart',
+                );
+                foreach ($react_widget_types as $react_widget_type) {
+                    if (false !== strpos($elementor_data, $react_widget_type)) {
+                        $needs_react = true;
+                        break;
+                    }
+                }
+            }
+        }
+
         // Preview mode explicitly requested by authorized administrators/designers
         if ((current_user_can('edit_theme_options') && isset($_GET['app_preview'])) || is_page('designer') || is_page('portal')) {
             $needs_react = true;
@@ -797,8 +817,6 @@ $sedrazavi_essential_includes = [
     'inc/educational-tour.php',          // Admin onboarding interactive tours
     'inc/integrations.php',              // WooCommerce, SEO breadcrumbs & cache hooks
     'inc/ux-improvements.php',           // Client experience & skeleton loaders
-    'inc/class-github-sync.php',         // GitHub Real-Time Sync & Webhook Engine
-    'inc/class-demo-importer.php',       // One-click demo content and pages importer
     'inc/class-setup-wizard.php',        // 30-Second Quick Setup Wizard in WP Admin
     'inc/scenario-controller.php',       // Universal Scenario Controller & Layout Archetypes
     'inc/class-realtime-notifications.php', // Real-Time Lead Notification & Sound Engine

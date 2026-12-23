@@ -348,12 +348,12 @@ async function main() {
     );
   }
 
-  // Bootstrap & Guard Checks
-  const themeDemo = fs.readFileSync(path.join(ROOT, 'wordpress-theme/inc/class-demo-importer.php'), 'utf8');
+  // Bootstrap & Ownership Checks
+  const themeDemoPath = path.join(ROOT, 'wordpress-theme/inc/class-demo-importer.php');
+  const companionBootstrap = fs.readFileSync(path.join(ROOT, 'sedrazavi-companion/sedrazavi-companion.php'), 'utf8');
   assert(
-    /if\s*\(\s*!class_exists\s*\(\s*['"]SedRazavi_Demo_Importer['"]\s*\)\s*\)/.test(themeDemo) &&
-    themeDemo.trim().endsWith('}'),
-    'wordpress-theme/inc/class-demo-importer.php guards both class and ::init() with class_exists'
+    !fs.existsSync(themeDemoPath) && companionBootstrap.includes("'includes/class-demo-importer.php'"),
+    'Demo importer is owned and loaded only by the Companion plugin'
   );
 
   const cockpit = fs.readFileSync(path.join(ROOT, 'sedrazavi-companion/includes/class-frontend-cockpit.php'), 'utf8');

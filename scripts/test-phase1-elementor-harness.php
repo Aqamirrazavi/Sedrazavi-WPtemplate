@@ -43,7 +43,9 @@ namespace Elementor {
 }
 
 namespace {
-    define('ABSPATH', __DIR__ . '/../');
+    $project_root = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html' : dirname(__DIR__);
+    $uas_path = is_dir('/var/www/html/wp-content/plugins/elementor-addon-suite') ? '/var/www/html/wp-content/plugins/elementor-addon-suite/' : $project_root . '/elementor-addon-suite/';
+    define('ABSPATH', rtrim($project_root, '/') . '/');
 
     echo "========================================================================\n";
     echo "   UNIVERSAL ELEMENTOR ADDON SUITE - PHASE 1 VALIDATION HARNESS         \n";
@@ -52,6 +54,9 @@ namespace {
     $GLOBALS['mock_actions'] = [];
     $GLOBALS['mock_filters'] = [];
 
+    function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
+    function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
+    function is_admin() { return false; }
     function add_action($hook, $callback, $priority = 10, $accepted_args = 1) {
         $GLOBALS['mock_actions'][$hook][] = ['callback' => $callback, 'priority' => $priority, 'args' => $accepted_args];
     }
@@ -81,9 +86,13 @@ namespace {
     function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); }
     function load_plugin_textdomain($d, $deprecated = false, $path = false) { return true; }
     function current_user_can($cap) { return true; }
+    function get_option($key, $default = false) { return $GLOBALS['mock_options'][$key] ?? $default; }
+    function update_option($key, $value) { $GLOBALS['mock_options'][$key] = $value; return true; }
+    function delete_option($key) { unset($GLOBALS['mock_options'][$key]); return true; }
     function get_current_screen() { return (object)['parent_file' => 'plugins.php', 'id' => 'plugins']; }
     function wp_nonce_url($actionurl, $action = -1, $name = '_wpnonce') { return $actionurl . '&_wpnonce=test1234'; }
     function self_admin_url($path = '', $scheme = 'admin') { return 'http://example.com/wp-admin/' . $path; }
+    function admin_url($path = '') { return 'http://example.com/wp-admin/' . $path; }
     function esc_html__($s, $d = '') { return $s; }
     function esc_html($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     function esc_url($s) { return (string)$s; }
@@ -99,7 +108,7 @@ namespace {
     $GLOBALS['did_actions'] = [];
     $GLOBALS['admin_notices_output'] = '';
 
-    require_once __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    require_once $uas_path . 'elementor-addon-suite.php';
 
     // Trigger plugins_loaded when Elementor is NOT loaded
     do_action('plugins_loaded');

@@ -15,17 +15,9 @@ export interface IndustryCatalogItem {
   badge: string;
   description: string;
   version: string;
-  author: string;
-  rating: number;
-  downloads: string;
-  zipSize: string;
   accentColor: string;
   features: string[];
-  cptCount: number;
-  shortcodesCount: number;
-  templatesCount: number;
   previewUrl?: string;
-  githubBranch: string;
 }
 
 const CATALOG_ITEMS: IndustryCatalogItem[] = [
@@ -34,114 +26,66 @@ const CATALOG_ITEMS: IndustryCatalogItem[] = [
     title: 'دفتر وکالت و دعاوی حقوقی (SedRazavi Legal Core)',
     category: 'legal',
     categoryLabel: 'حقوقی و وکالت',
-    badge: 'پیش‌فرض هسته',
+    badge: 'نمونه نمایشی',
     description: 'تمپلیت‌های تخصصی دادگاه، محاسبه‌گر تمبر مالیاتی، رادار ریسک پرونده و پرونده الکترونیک موکلین.',
-    version: '3.4.0',
-    author: 'گروه وکلای سیدرضوی',
-    rating: 4.9,
-    downloads: '14,250+',
-    zipSize: '1.8 MB',
+    version: 'نمونه',
     accentColor: '#D97706',
     features: ['محاسبه‌گر هزینه دادرسی', 'پیگیری آنلاین پرونده', 'استعلام موکل با پیامک', 'سامانه داوری آنلاین'],
-    cptCount: 6,
-    shortcodesCount: 14,
-    templatesCount: 8,
-    githubBranch: 'main'
   },
   {
     id: 'ecommerce-shop',
     title: 'فروشگاه تخصصی و فایل‌های دیجیتال (SedRazavi Commerce)',
     category: 'ecommerce',
     categoryLabel: 'فروشگاه و تجارت',
-    badge: 'پرفروش‌ترین',
+    badge: 'نمونه نمایشی',
     description: 'سبد خرید شناور ایجکس، درگاه بانکی شاپرک، فیلتر محصولات پیشرفته، صدور فاکتور و دانلود امن فایل‌ها.',
-    version: '2.8.2',
-    author: 'تیم توسعه فروشگاهی',
-    rating: 4.8,
-    downloads: '9,840+',
-    zipSize: '2.1 MB',
+    version: 'نمونه',
     accentColor: '#10B981',
     features: ['سبد خرید کشویی Real-time', 'صدور فاکتور رسمی PDF', 'فروش خدمات و لایسنس', 'درگاه‌های زرین‌پال و سامان'],
-    cptCount: 4,
-    shortcodesCount: 11,
-    templatesCount: 6,
-    githubBranch: 'ecommerce-pack'
   },
   {
     id: 'medical-health',
     title: 'کلینیک و سلامت هوشمند (SedRazavi Clinic & Med)',
     category: 'medical',
     categoryLabel: 'پزشکی و سلامت',
-    badge: 'جدید',
+    badge: 'نمونه نمایشی',
     description: 'سیستم پیشرفته نوبت‌دهی آنلاین، پرونده الکترونیک بیمار، تریاژ علائم بیماری و مشاوره تصویری پزشک.',
-    version: '1.9.0',
-    author: 'شبکه سلامت پارس',
-    rating: 4.9,
-    downloads: '5,120+',
-    zipSize: '1.9 MB',
+    version: 'نمونه',
     accentColor: '#06B6D4',
     features: ['تقویم نوبت‌دهی ساعتی', 'پرونده امن پزشکی', 'پنل اختصاصی بیمار', 'فرم غربالگری هوشمند'],
-    cptCount: 5,
-    shortcodesCount: 9,
-    templatesCount: 7,
-    githubBranch: 'medical-pack'
   },
   {
     id: 'corporate-enterprise',
     title: 'شرکت مهندسی و بازرگانی بین‌الملل (SedRazavi Enterprise)',
     category: 'corporate',
     categoryLabel: 'مهندسی و شرکتی',
-    badge: 'سازمانی',
+    badge: 'نمونه نمایشی',
     description: 'شبیه‌ساز قراردادهای اینکوترمز، پورتال مناقصات و ضمانت‌نامه‌ها، نمودار ماتریس تحلیل ریسک و رزومه شرکتی.',
-    version: '2.3.1',
-    author: 'مهندسین توسعه بین‌الملل',
-    rating: 4.7,
-    downloads: '7,300+',
-    zipSize: '2.4 MB',
+    version: 'نمونه',
     accentColor: '#6366F1',
     features: ['محاسبه‌گر اینکوترمز ۲۰۲۰', 'پورتفولیو پروژه‌های صنعتی', 'مدیریت شرکای تجاری', 'چندزبانه WPML/Polylang'],
-    cptCount: 7,
-    shortcodesCount: 12,
-    templatesCount: 9,
-    githubBranch: 'enterprise-pack'
   },
   {
     id: 'media-podcast-hub',
     title: 'استودیو چندرسانه‌ای، پادکست و ویدئو (SedRazavi Media)',
     category: 'media',
     categoryLabel: 'رسانه و پادکست',
-    badge: 'محبوب سازندگان',
+    badge: 'نمونه نمایشی',
     description: 'پخش‌کننده استریم صوتی پیشرفته، آرشیو ویدئوهای HD، فیلتر موضوعی و قابلیت دانلود در کیفیت‌های مختلف.',
-    version: '2.6.0',
-    author: 'کانون صوت و تصویر',
-    rating: 4.9,
-    downloads: '11,400+',
-    zipSize: '1.7 MB',
+    version: 'نمونه',
     accentColor: '#EC4899',
     features: ['پلیر اختصاصی Waveform', 'دانلود چندکیفیتی ویدیو', 'اشتراک و پلی‌لیست کاربر', 'فید RSS اپل پادکست و اسپاتیفای'],
-    cptCount: 3,
-    shortcodesCount: 8,
-    templatesCount: 5,
-    githubBranch: 'media-pack'
   },
   {
     id: 'creative-agency',
     title: 'پورتفولیو و آژانس خلاق دیجیتال (SedRazavi Creative Studio)',
     category: 'creative',
     categoryLabel: 'طراحی و دیزاین',
-    badge: 'مدرن و تعاملی',
+    badge: 'نمونه نمایشی',
     description: 'طراحی مینیمال و نئومورفیک، بنتوگرید نمونه‌کارها، شوکیس انیمیشن‌دار پروژه‌ها و پنل ثبت سفارش هوشمند.',
-    version: '1.8.5',
-    author: 'استودیو دیزاین خلاق',
-    rating: 4.8,
-    downloads: '6,200+',
-    zipSize: '1.6 MB',
+    version: 'نمونه',
     accentColor: '#F59E0B',
     features: ['گرید بنتو نمونه‌کارها', 'تاریک/روشن خودکار', 'فرم برآورد قیمت آنلاین', 'طراحی بدون وابستگی به افزونه سنگین'],
-    cptCount: 4,
-    shortcodesCount: 10,
-    templatesCount: 6,
-    githubBranch: 'creative-pack'
   }
 ];
 
@@ -159,7 +103,6 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
   const { info, success, error } = useToast();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [installingId, setInstallingId] = useState<string | null>(null);
   const [activeThemeId, setActiveThemeId] = useState<string>('law-core');
   const [showJsonModal, setShowJsonModal] = useState(false);
   const [customJsonInput, setCustomJsonInput] = useState('');
@@ -172,41 +115,27 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
     return matchesCategory && matchesQuery;
   });
 
-  const handleInstallTheme = (item: IndustryCatalogItem) => {
-    setInstallingId(item.id);
-    info(`در حال واکشی پکیج "${item.title}" از مخزن گیت‌هاب...`);
-
-    setTimeout(() => {
-      setInstallingId(null);
-      setActiveThemeId(item.id);
-      if (onApplyPreset) {
-        onApplyPreset(item.id);
-      }
-      success(`پکیج و پوسته مستقل "${item.title}" با موفقیت نصب و روی سایت فعال شد!`);
-    }, 1400);
+  const handlePreviewTheme = (item: IndustryCatalogItem) => {
+    setActiveThemeId(item.id);
+    onApplyPreset?.(item.id);
+    info(`پیش‌نمایش «${item.title}» در محیط نمایشی انتخاب شد؛ این کار چیزی را روی وردپرس نصب یا فعال نمی‌کند.`);
   };
 
   const handleDownloadZip = (item: IndustryCatalogItem) => {
-    success(`دانلود فایل زیپ پوسته مستقل "${item.id}-standalone.zip" آغاز شد.`);
-    const element = document.createElement("a");
-    const file = new Blob([
-      `/*\nTheme Name: ${item.title}\nTheme URI: https://sedrazavi.ir\nVersion: ${item.version}\nAuthor: ${item.author}\nText Domain: ${item.id}\n*/\n\n:root { --primary-hue: ${item.accentColor}; }`
-    ], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = `${item.id}-standalone.txt`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    info(`برای «${item.title}» هنوز بسته ZIP واقعی و نسخه‌بندی‌شده منتشر نشده است؛ دانلود غیرفعال است.`);
   };
 
   const handleImportCustomJson = () => {
     try {
       const parsed = JSON.parse(customJsonInput);
-      success(`صنف سفارشی "${parsed.industry_name || 'سفارشی'}" با موفقیت ایمپورت و فعال شد!`);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Invalid catalog JSON object');
+      }
+      success('ساختار JSON معتبر است؛ اما این فرم هنوز به نصب واقعی پکیج در وردپرس متصل نیست.');
       setShowJsonModal(false);
       setCustomJsonInput('');
     } catch {
-      error('خطا: فرمت فایل جیسون نامعتبر است. لطفاً ساختار JSON را بررسی کنید.');
+      error('خطا: ساختار JSON معتبر نیست. لطفاً فایل را بررسی کنید.');
     }
   };
 
@@ -223,11 +152,11 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <h3 className="text-base sm:text-lg font-bold text-white">
-                  کاتالوگ ابری پوسته‌های مستقل و پکیج‌های اصناف (Cloud Presets Store)
+                  کاتالوگ پیش‌نمایش طرح‌ها (Preview Catalog)
                 </h3>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                انتخاب، پیش‌نمایش و فعال‌سازی مستقیم پکیج کامل هر صنف و موضوع روی سایت با یک کلیک
+                این موارد نمونه‌های نمایشی هستند؛ نصب و دانلود واقعی فقط پس از انتشار بسته ZIP معتبر فعال می‌شود.
               </p>
             </div>
           </div>
@@ -298,7 +227,6 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredItems.map(item => {
               const isActive = activeThemeId === item.id;
-              const isInstalling = installingId === item.id;
 
               return (
                 <div
@@ -336,7 +264,7 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
                         {isActive && (
                           <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded flex items-center gap-1">
                             <Check className="w-3 h-3" />
-                            <span>فعال روی سایت</span>
+                            <span>پیش‌نمایش انتخاب‌شده</span>
                           </span>
                         )}
                       </div>
@@ -360,59 +288,42 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
                       ))}
                     </div>
 
-                    {/* Technical Specs Pill Bar */}
-                    <div className="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 text-center mb-4">
-                      <div>
-                        <div className="text-[10px] text-slate-500">پست‌تایپ</div>
-                        <div className="text-xs font-bold text-white font-mono">{item.cptCount} عدد</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-slate-500">شورت‌کد</div>
-                        <div className="text-xs font-bold text-white font-mono">{item.shortcodesCount} عدد</div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-slate-500">تمپلیت</div>
-                        <div className="text-xs font-bold text-white font-mono">{item.templatesCount} برگ</div>
-                      </div>
+                    <div className="rounded-2xl bg-amber-500/5 border border-amber-500/20 p-3 mb-4 text-[11px] text-amber-200 leading-relaxed">
+                      نمونه نمایشی؛ تعداد اجزا، آمار دانلود و بسته نصب واقعی هنوز منتشر نشده‌اند.
                     </div>
                   </div>
 
-                  {/* Actions Toolbar */}
+                  {/* Preview-only actions; no fake package install or download. */}
                   <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => handleDownloadZip(item)}
-                      className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors flex items-center gap-1"
-                      title="دانلود فایل مشخصات پوسته مستقل"
+                      disabled
+                      className="p-2 rounded-xl bg-slate-800/60 text-slate-500 text-xs flex items-center gap-1 cursor-not-allowed"
+                      title="بسته ZIP واقعی هنوز منتشر نشده است"
                     >
                       <Download className="w-4 h-4" />
-                      <span className="text-[10px] font-mono">{item.zipSize}</span>
+                      <span className="text-[10px]">ZIP منتشر نشده</span>
                     </button>
 
                     <button
                       type="button"
-                      disabled={isInstalling || isActive}
-                      onClick={() => handleInstallTheme(item)}
+                      disabled={isActive}
+                      onClick={() => handlePreviewTheme(item)}
                       className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                         isActive
                           ? 'bg-slate-800 text-slate-400 cursor-not-allowed'
                           : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-md shadow-cyan-500/20'
                       }`}
                     >
-                      {isInstalling ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>در حال نصب...</span>
-                        </>
-                      ) : isActive ? (
+                      {isActive ? (
                         <>
                           <Check className="w-3.5 h-3.5" />
-                          <span>قالب فعال است</span>
+                          <span>پیش‌نمایش انتخاب‌شده</span>
                         </>
                       ) : (
                         <>
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>فعال‌سازی در وردپرس</span>
+                          <span>نمایش پیش‌نمایش</span>
                         </>
                       )}
                     </button>
@@ -481,7 +392,7 @@ export const CloudThemeCatalogModal: React.FC<CloudThemeCatalogModalProps> = ({
                 onClick={handleImportCustomJson}
                 className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs"
               >
-                ایمپورت و فعال‌سازی فوری
+                اعتبارسنجی JSON
               </button>
             </div>
           </div>

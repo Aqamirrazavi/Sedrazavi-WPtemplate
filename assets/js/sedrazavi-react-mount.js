@@ -26,7 +26,7 @@
      * متد اصلی مانت کردن همه ریشه‌های React در صفحه
      */
     window.SedRazaviMountReactComponents = function() {
-        var targets = document.querySelectorAll('.sedrazavi-react-root:not([data-mounted="true"])');
+        var targets = document.querySelectorAll('.sedrazavi-react-root:not([data-mounted="true"]), .uas-react-root:not([data-mounted="true"]), .uas-widget-root:not([data-mounted="true"])');
         if (!targets || targets.length === 0) return;
 
         var React = window.React || (window.wp && window.wp.element);

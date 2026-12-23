@@ -29,11 +29,24 @@ namespace Elementor {
         const MEDIA = 'media';
         const ICONS = 'icons';
         const REPEATER = 'repeater';
+        const CHOOSE = 'choose';
+        const DIMENSIONS = 'dimensions';
+        const SLIDER = 'slider';
+        const HIDDEN = 'hidden';
+        const HEADING = 'heading';
+        const WYSIWYG = 'wysiwyg';
+        const HTML = 'html';
+        const CODE = 'code';
+        const DATE_TIME = 'date_time';
+        const GALLERY = 'gallery';
+        const SELECT2 = 'select2';
+        const RAW_HTML = 'raw_html';
     }
 
     class Group_Control_Typography { public static function get_type() { return 'typography'; } }
     class Group_Control_Border { public static function get_type() { return 'border'; } }
     class Group_Control_Box_Shadow { public static function get_type() { return 'box_shadow'; } }
+    class Group_Control_Background { public static function get_type() { return 'background'; } }
 
     class Repeater {
         private $controls = [];
@@ -64,9 +77,11 @@ namespace Elementor {
         public function start_controls_section($id, $args = []) {}
         public function end_controls_section() {}
         public function add_control($id, $args = []) { $this->controls[$id] = $args; }
+        public function add_responsive_control($id, $args = []) { $this->controls[$id] = $args; }
         public function add_group_control($type, $args = []) {}
 
         public function set_custom_settings($settings) { $this->custom_settings = $settings; }
+        public function get_id() { return 'test-widget'; }
 
         public function get_settings_for_display() {
             $display_settings = [];
@@ -133,6 +148,15 @@ namespace {
     $GLOBALS['auto_id'] = 500;
 
     function add_action($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_actions'][$h][] = $cb; }
+    $GLOBALS['mock_filters'] = [];
+    function add_filter($h, $cb, $p = 10, $args = 1) { $GLOBALS['mock_filters'][$h][] = $cb; return true; }
+    function remove_filter($h, $cb, $p = 10) { return true; }
+    function apply_filters($h, $value, ...$args) {
+        foreach ($GLOBALS['mock_filters'][$h] ?? [] as $callback) {
+            $value = call_user_func_array($callback, array_merge([$value], $args));
+        }
+        return $value;
+    }
     function do_action($h, ...$params) {
         if (isset($GLOBALS['mock_actions'][$h])) {
             foreach ($GLOBALS['mock_actions'][$h] as $cb) {
@@ -146,6 +170,7 @@ namespace {
     function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f); }
     function load_plugin_textdomain($d, $dep = false, $p = false) { return true; }
     function is_admin() { return true; }
+    function is_user_logged_in() { return false; }
     function current_user_can($c) { return true; }
     function get_option($k, $def = false) { return $GLOBALS['mock_options'][$k] ?? $def; }
     function update_option($k, $v) { $GLOBALS['mock_options'][$k] = $v; return true; }
@@ -162,13 +187,34 @@ namespace {
     function register_activation_hook($file, $callback) {}
     function esc_html__($s) { return $s; }
     function esc_html($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+    function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }
+    function wp_json_encode($value, $flags = 0, $depth = 512) { return json_encode($value, $flags, $depth); }
+    function rest_url($path = '') { return 'http://example.com/wp-json/' . ltrim((string) $path, '/'); }
     function esc_attr($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+    function esc_attr__($s, $domain = null) { return esc_attr($s); }
+    function esc_attr_e($s, $domain = null) { echo esc_attr($s); }
+    function esc_html_e($s, $domain = null) { echo esc_html($s); }
     function esc_url($s) { return (string)$s; }
     function sanitize_text_field($s) { return trim(strip_tags((string)$s)); }
     function sanitize_key($s) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)$s)); }
+    function sanitize_html_class($class, $fallback = '') { $clean = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $class); return $clean !== '' ? $clean : $fallback; }
+    function absint($maybeint) { return abs((int) $maybeint); }
+    function trailingslashit($value) { return rtrim((string) $value, '/\\\\') . '/'; }
     function wp_slash($s) { return $s; }
     function is_wp_error($s) { return false; }
     function taxonomy_exists($t) { return true; }
+    // Model shortcode registration used by the standalone addon layer.
+    $GLOBALS['mock_shortcodes'] = [];
+    function add_shortcode($tag, $callback) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
+    function shortcode_exists($tag) { return isset($GLOBALS['mock_shortcodes'][$tag]); }
+    function do_shortcode($content) { return (string) $content; }
+
+    // Model transient cache APIs used by dynamic widget queries in this isolated harness.
+    $GLOBALS['mock_transients'] = [];
+    function get_transient($key) { return $GLOBALS['mock_transients'][$key] ?? false; }
+    function set_transient($key, $value, $expiration = 0) { $GLOBALS['mock_transients'][$key] = $value; return true; }
+    function delete_transient($key) { unset($GLOBALS['mock_transients'][$key]); return true; }
+
     // Model the public post types available in this isolated harness.
     // WordPress provides post_type_exists(); this stub is only for the
     // standalone test double and must never be loaded in a real WP runtime.
@@ -197,6 +243,8 @@ namespace {
         return $res;
     }
     class WP_Query {
+        public $found_posts = 0;
+        public $max_num_pages = 0;
         public function __construct($a = []) {}
         public function have_posts() { return false; }
         public function the_post() {}
@@ -221,7 +269,15 @@ namespace {
     // STEP 2: LOAD & BOOTSTRAP UNIVERSAL ELEMENTOR ADDON SUITE
     // -------------------------------------------------------------------------
     echo "[STEP 2] Bootstrapping Universal Elementor Addon Suite...\n";
-    require_once __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    $uas_entry = __DIR__ . '/../elementor-addon-suite/elementor-addon-suite.php';
+    if (!file_exists($uas_entry)) {
+        $uas_entry = '/var/www/html/wp-content/plugins/elementor-addon-suite/elementor-addon-suite.php';
+    }
+    if (!file_exists($uas_entry)) {
+        echo "  ✗ Universal Elementor Addon Suite bootstrap file not found.\\n";
+        exit(1);
+    }
+    require_once $uas_entry;
     \Universal_Elementor_Addon_Suite::instance()->init();
 
     $elements_manager = new \Elementor\Elements_Manager();
@@ -236,13 +292,17 @@ namespace {
         exit(1);
     }
     echo "  ✓ Category registered: '{$cat['title']}' (Icon: {$cat['icon']})\n";
-    echo "  ✓ Registered Widgets Count: " . count($widgets_manager->widgets) . " / 13 widgets\n\n";
+    echo "  ✓ Registered Widgets Count: " . count($widgets_manager->widgets) . " / 31 widgets\n\n";
 
     // -------------------------------------------------------------------------
-    // STEP 3: EXECUTE RENDER & CONTROL TESTING ON ALL 13 WIDGETS
+    // STEP 3: EXECUTE RENDER & CONTROL TESTING ON ALL 31 WIDGETS
     // -------------------------------------------------------------------------
-    echo "[STEP 3] Rendering all 13 widgets on Hello Elementor & checking output...\n";
+    echo "[STEP 3] Rendering all 31 widgets on Hello Elementor & checking output...\n";
     $widgets = $widgets_manager->widgets;
+    if (31 !== count($widgets)) {
+        echo "  ✗ Expected 31 registered widgets, found " . count($widgets) . "\\n";
+        exit(1);
+    }
 
     foreach ($widgets as $slug => $widget) {
         $reflection = new \ReflectionClass($widget);
@@ -258,8 +318,8 @@ namespace {
         }
 
         // Verify that classes start with uas- and don't rely on sedrazavi
-        if (strpos($html, 'sedrazavi') !== false) {
-            echo "  ✗ Widget {$slug} still contains legacy 'sedrazavi' class name!\n";
+        if (preg_match("~class=[\"'][^\"']*\\bsedrazavi[-_][^\"']*[\"']~i", $html)) {
+            echo "  ✗ Widget {$slug} still contains a theme-coupled 'sedrazavi' CSS class!\\n";
             exit(1);
         }
 
@@ -283,11 +343,18 @@ namespace {
     echo "  - Section Templates imported: {$tmpl_report['imported']} (Skipped: {$tmpl_report['skipped']})\n";
     echo "  - Popups imported: {$popup_report['imported']} (Skipped: {$popup_report['skipped']})\n";
 
-    if ($tmpl_report['imported'] !== 5 || $popup_report['imported'] !== 3) {
-        echo "  ✗ Template / Popup import mismatch!\n";
+    $expected_templates = count(glob(UAS_PATH . 'templates/*.json') ?: []);
+    $expected_popups = count(glob(UAS_PATH . 'templates/popups/*.json') ?: []);
+    $templates_covered = (($tmpl_report['imported'] + $tmpl_report['skipped']) === $expected_templates)
+        && (empty($tmpl_report['blocked']));
+    $popups_covered = (($popup_report['imported'] + $popup_report['skipped']) === $expected_popups)
+        && (empty($popup_report['blocked']));
+
+    if (!$templates_covered || !$popups_covered) {
+        echo "  ✗ Template / Popup import mismatch! Expected {$expected_templates} templates and {$expected_popups} popups; blocked templates: " . (int) ($tmpl_report['blocked'] ?? 0) . "\\n";
         exit(1);
     }
-    echo "  ✓ 100% of templates (5 sections + 3 popups = 8 packages) successfully imported.\n";
+    echo "  ✓ 100% of packaged templates ({$expected_templates}) and popups ({$expected_popups}) imported or idempotently skipped.\\n";
 
     // -------------------------------------------------------------------------
     // STEP 5: VERIFY ZERO PHP ERRORS / NOTICES

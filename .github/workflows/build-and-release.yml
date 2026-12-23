@@ -13,6 +13,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-package:
     name: Build Bundle & Package Complete Ecosystem
@@ -47,6 +51,7 @@ jobs:
           test -f sedrazavi-companion/includes/class-snapshot-engine.php || { echo "Missing snapshot engine"; exit 1; }
           test -f sedrazavi-companion/includes/class-vector-patterns.php || { echo "Missing vector patterns engine"; exit 1; }
           test -f sedrazavi-companion/includes/class-role-manager.php || { echo "Missing role manager"; exit 1; }
+          test -f sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php || { echo "Missing MCP bridge plugin"; exit 1; }
           test -f sedrazavi-companion/includes/class-modern-comments.php || { echo "Missing modern comments"; exit 1; }
           test -f sedrazavi-companion/includes/class-mega-menu.php || { echo "Missing mega menu engine"; exit 1; }
           test -f sedrazavi-companion/includes/class-woocommerce-kit.php || { echo "Missing woocommerce kit"; exit 1; }
@@ -63,6 +68,7 @@ jobs:
           node scripts/pack-theme-zips.cjs
           cp -f public/*.zip release-artifacts/
           cp -f public/themes/*.zip release-artifacts/themes/
+          test -s public/sedrazavi-mcp-bridge.zip || { echo "Missing installable MCP bridge ZIP"; exit 1; }
           ls -la release-artifacts/
           echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
 
@@ -86,6 +92,58 @@ jobs:
           name: sedrazavi-production-suite
           path: release-artifacts/**/*
           retention-days: 30
+
+  mcp-bridge-runtime:
+    name: MCP Bridge OAuth and WordPress Runtime
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download canonical release ZIPs
+        uses: actions/download-artifact@v4
+        with:
+          name: sedrazavi-production-suite
+          path: artifacts
+
+      - name: Start clean WordPress and MariaDB
+        run: docker compose -f docker-compose.test.yml up -d db wordpress
+
+      - name: Install clean WordPress
+        run: |
+          PASSWORD="$(openssl rand -hex 24)"
+          docker compose -f docker-compose.test.yml run --rm wpcli wp core install \
+            --url="http://localhost:8088" \
+            --title="SedRazavi MCP QA" \
+            --admin_user="qa_admin" \
+            --admin_password="$PASSWORD" \
+            --admin_email="qa@example.invalid" \
+            --skip-email
+          unset PASSWORD
+          docker compose -f docker-compose.test.yml run --rm wpcli wp rewrite structure "/%postname%/" --hard
+
+      - name: Install MCP Bridge from release ZIP
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install /artifacts/sedrazavi-mcp-bridge.zip --activate
+
+      - name: Exercise OAuth PKCE and MCP tools inside WordPress
+        run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-mcp-bridge-runtime.php
+
+      - name: Verify public OAuth discovery and unauthenticated challenge
+        run: |
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-protected-resource | jq -e '.authorization_servers | length == 1'
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-protected-resource/wp-json/sedrazavi-mcp/v1/mcp | jq -e '.resource | contains("/wp-json/sedrazavi-mcp/v1/mcp")'
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/.well-known/oauth-authorization-server | jq -e '.code_challenge_methods_supported | index("S256") != null'
+          curl -sS -D /tmp/mcp-headers.txt -o /tmp/mcp-body.txt -X POST \
+            -H "Content-Type: application/json" \
+            --data '{"jsonrpc":"2.0","id":1,"method":"initialize"}' \
+            http://localhost:8088/wp-json/sedrazavi-mcp/v1/mcp
+          grep -qi 'HTTP/1.1 401' /tmp/mcp-headers.txt
+          grep -qi 'WWW-Authenticate: Bearer' /tmp/mcp-headers.txt
+
+      - name: Tear down disposable MCP runtime
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
 
   wp-live-e2e:
     name: Live WordPress + WP-CLI E2E Verification
