@@ -269,6 +269,7 @@ namespace {
     if (!function_exists('esc_html__')) { function esc_html__($s, $d = '') { return (string) $s; } }
     if (!function_exists('__')) { function __($s, $d = '') { return (string) $s; } }
     if (!function_exists('esc_attr_e')) { function esc_attr_e($s, $d = '') { echo esc_attr($s); } }
+    if (!function_exists('esc_attr__')) { function esc_attr__($s, $d = '') { return esc_attr(__($s, $d)); } }
     if (!function_exists('wp_kses_post')) { function wp_kses_post($s) { return (string) $s; } }
     if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($s) { return strip_tags((string) $s); } }
     if (!function_exists('wp_unslash')) { function wp_unslash($s) { return $s; } }
