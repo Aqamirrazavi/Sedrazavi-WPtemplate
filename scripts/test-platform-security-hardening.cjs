@@ -15,6 +15,8 @@ const check = (label, fn) => {
   catch (error) { checks.push({ label, ok: false, error: error.message }); }
 };
 
+const liveWorkflow = read('.github/workflows/build-and-release.yml');
+const liveVerifier = read('scripts/wp-e2e-verify.sh');
 const otp = read('wordpress-theme/inc/rest-api.php');
 const comments = read('sedrazavi-companion/includes/class-modern-comments.php');
 const notifications = read('sedrazavi-companion/includes/class-notification-router.php');
@@ -24,6 +26,14 @@ const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
 const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
 const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
+
+check('Live WP-CLI E2E prepares a writable evidence directory for container UID 33', () => {
+  const job = liveWorkflow.slice(liveWorkflow.indexOf('wp-live-e2e:'));
+  assert.match(job, /mkdir -p artifacts\/evidence\/live-e2e/);
+  assert.match(job, /sudo chown -R 33:33 artifacts\/evidence\/live-e2e/);
+  assert.match(job, /test -w artifacts\/evidence\/live-e2e/);
+  assert.match(liveVerifier, /REPORT_DIR="\/artifacts\/evidence\/live-e2e"/);
+});
 
 check('OTP generation uses cryptographically secure random_int', () =>
   assert.match(otp, /random_int\(100000,\s*999999\)/));
