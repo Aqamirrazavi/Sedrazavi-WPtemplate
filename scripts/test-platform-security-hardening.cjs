@@ -29,9 +29,9 @@ const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 
 check('Live WP-CLI E2E prepares a writable evidence directory for container UID 33', () => {
   const job = liveWorkflow.slice(liveWorkflow.indexOf('wp-live-e2e:'));
-  assert.match(job, /mkdir -p artifacts\/evidence\/live-e2e/);
+  assert.match(job, /sudo mkdir -p artifacts\\/evidence\\/live-e2e/);
   assert.match(job, /sudo chown -R 33:33 artifacts\/evidence\/live-e2e/);
-  assert.match(job, /test -w artifacts\/evidence\/live-e2e/);
+  assert.match(job, /docker compose[\\s\\S]*test -w \\/artifacts\\/evidence\\/live-e2e/);
   assert.match(liveVerifier, /REPORT_DIR="\/artifacts\/evidence\/live-e2e"/);
 });
 
