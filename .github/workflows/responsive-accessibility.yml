@@ -1,0 +1,29 @@
+name: Responsive and Accessibility Contract
+on:
+  pull_request:
+    paths:
+      - 'wordpress-theme/assets/js/main.js'
+      - 'wordpress-theme/style.css'
+      - 'scripts/test-responsive-accessibility-contract.cjs'
+      - '.github/workflows/responsive-accessibility.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wordpress-theme/assets/js/main.js'
+      - 'wordpress-theme/style.css'
+      - 'scripts/test-responsive-accessibility-contract.cjs'
+      - '.github/workflows/responsive-accessibility.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript syntax
+        run: node --check wordpress-theme/assets/js/main.js
+      - name: Run responsive and accessibility contracts
+        run: node scripts/test-responsive-accessibility-contract.cjs
