@@ -26,6 +26,14 @@ const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
 const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
 const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
+const emailOtpWidget = read('elementor-addon-suite/includes/widgets/class-widget-email-otp.php');
+
+check('Email OTP widget uses REST URL when available and a safe relative fallback in isolated render contexts', () => {
+  assert.ok(emailOtpWidget.includes("function_exists('rest_url')"));
+  assert.ok(emailOtpWidget.includes("\\rest_url('sedrazavi/v1/auth/email-otp-send')"));
+  assert.ok(emailOtpWidget.includes("'/wp-json/sedrazavi/v1/auth/email-otp-send'"));
+  assert.ok(emailOtpWidget.includes('esc_url($otp_endpoint)'));
+});
 
 check('Live WP-CLI E2E prepares a writable evidence directory for container UID 33', () => {
   const job = liveWorkflow.slice(liveWorkflow.indexOf('wp-live-e2e:'));
