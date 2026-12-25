@@ -15,6 +15,8 @@ set -euo pipefail
 
 WP_PATH="${WP_PATH:-/var/www/html}"
 WP_URL="${WP_SITE_URL:-http://wordpress}"
+# WP-CLI expects HTTP_HOST in some core URL helpers even during non-HTTP installs.
+export HTTP_HOST="${HTTP_HOST:-wordpress}"
 PLUGIN_ROOT="/var/www/html/wp-content/plugins"
 THEME_ROOT="/var/www/html/wp-content/themes"
 STANDALONE_POOL="${THEME_ROOT}/sedrazavi-standalone-pool"
@@ -89,7 +91,7 @@ KIT_ZIP_PATH=$(wp eval '
 ' --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
-if ! unzip -Z1 "${KIT_ZIP_PATH}" | grep -Fxq "e2e-legal-sovereign-kit/templates/template-hero-section.json"; then
+if ! unzip -l "${KIT_ZIP_PATH}" | grep -Fq "e2e-legal-sovereign-kit/templates/template-hero-section.json"; then
   echo "FAIL: requested Elementor template was not included in the generated custom kit."
   exit 1
 fi
