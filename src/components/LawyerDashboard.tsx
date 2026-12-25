@@ -118,6 +118,7 @@ interface LawyerDashboardProps {
   lawyerProfile?: LawyerSiteProfile;
   onUpdateLawyerProfile?: (profile: LawyerSiteProfile) => void;
   onSwitchToAdminPortal?: () => void;
+  demoMode?: boolean;
   serverContext?: any;
 }
 
@@ -132,9 +133,11 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
   lawyerProfile: externalProfile,
   onUpdateLawyerProfile,
   onSwitchToAdminPortal,
+  demoMode: demoModeProp,
   serverContext,
 }) => {
   const { preset, modularSettings } = usePresetConfig();
+  const isDemoMode = demoModeProp === true || serverContext?.demoMode === true;
   const [portalMode, setPortalMode] = useState<'attorney' | 'client'>(initialPortalMode);
   const [activeCategory, setActiveCategory] = useState<'docket' | 'comms' | 'finance' | 'branding' | 'system'>('docket');
   const [activeSubTab, setActiveSubTabState] = useState<AdminSubTabKey>('dashboard');
@@ -182,7 +185,18 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
     }
   };
 
-  const [cases, setCases] = useState<CaseItem[]>(CASES_INITIAL_DATA);
+  const serverCases = Array.isArray(serverContext?.cases) ? serverContext.cases as CaseItem[] : [];
+  const [cases, setCases] = useState<CaseItem[]>(() => isDemoMode ? CASES_INITIAL_DATA : serverCases);
+
+  useEffect(() => {
+    if (Array.isArray(serverContext?.cases)) {
+      setCases(serverContext.cases as CaseItem[]);
+    } else if (isDemoMode) {
+      setCases(CASES_INITIAL_DATA);
+    } else {
+      setCases([]);
+    }
+  }, [serverContext?.cases, isDemoMode]);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showManualAccountModal, setShowManualAccountModal] = useState(false);
@@ -294,6 +308,8 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
 
         {portalMode === 'client' ? (
           <ClientPortalView
+            cases={Array.isArray(serverContext?.clientPortal?.cases) ? serverContext.clientPortal.cases : []}
+            demoMode={isDemoMode}
             userPhoneNumber={userPhoneNumber}
             userName={userName}
             onLogout={onLogout}
@@ -1112,6 +1128,7 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
             {/* 7 Sections of the Attorney Executive Dashboard */}
             <AttorneyExecutiveDashboard
               cases={cases}
+              demoMode={isDemoMode}
               onOpenAddCaseModal={() => setShowAddModal(true)}
               onOpenManualAccountModal={() => setShowManualAccountModal(true)}
             />
