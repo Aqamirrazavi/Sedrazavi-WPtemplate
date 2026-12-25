@@ -88,7 +88,7 @@ get_header();
                     صفحات فرود ما با تمرکز بر سرعت و روانشناسی تصمیم‌گیری کاربر طراحی می‌شوند. با بهره‌گیری از تیترهای گیرا، سلسله‌مراتب بصری اصولی و فرم‌های تعاملی با صدور آنی کد رهگیری، کاربر به سادگی به مشتری نهایی تبدیل می‌شود.
                 </p>
                 <div class="sr-detail-tags">
-                    <span class="sr-badge-pill">تحویل ۳ روز کاری</span>
+                    <span class="sr-badge-pill">زمان‌بندی پس از بررسی پروژه</span>
                     <span class="sr-badge-pill">المنتور پرو اختصاصی</span>
                     <span class="sr-badge-pill">بدون ری‌اکت در فرانت</span>
                 </div>
@@ -107,9 +107,9 @@ get_header();
                     یکپارچه‌سازی کامل تمام صفحات سازمانی به کمک Elementor Theme Builder شامل هدرهای چسبان، فوترهای نئونی چندستونه، برگه درباره ما، قوانین و مقررات، و سیستم مقالات با نمایش همزمان ۳ تقویم هجری شمسی، میلادی و قمری.
                 </p>
                 <div class="sr-detail-tags">
-                    <span class="sr-badge-pill">تحویل ۵ الی ۷ روز کاری</span>
+                    <span class="sr-badge-pill">زمان‌بندی پس از بررسی پروژه</span>
                     <span class="sr-badge-pill">پورتال ورود کارفرما</span>
-                    <span class="sr-badge-pill">طراحی ریسپانسیو بی‌نقص</span>
+                    <span class="sr-badge-pill">طراحی واکنش‌گرا</span>
                 </div>
             </div>
 
@@ -126,7 +126,7 @@ get_header();
                     فروشگاه‌های ساخته‌شده با این سیستم به گونه‌ای مهندسی می‌شوند که فرآیند خرید با کمترین کلیک ممکن انجام شود. استفاده از کش‌های هوشمند و حذف کدهای زاید باعث می‌شود کاربران در اوج ترافیک بدون هیچ کندی خرید کنند.
                 </p>
                 <div class="sr-detail-tags">
-                    <span class="sr-badge-pill">تحویل ۱۰ الی ۱۲ روز کاری</span>
+                    <span class="sr-badge-pill">زمان‌بندی پس از بررسی پروژه</span>
                     <span class="sr-badge-pill">تسویه حساب تک‌مرحله‌ای</span>
                     <span class="sr-badge-pill">اتصال پیامک و درگاه بانکی</span>
                 </div>
