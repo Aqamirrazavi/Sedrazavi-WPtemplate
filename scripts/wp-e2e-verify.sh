@@ -212,6 +212,17 @@ echo "[STEP 7/7] Verifying Clean Kit Deactivation & Rollback..."
 wp plugin deactivate e2e-legal-sovereign-kit --allow-root
 rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
+# The temporary kit must not shadow the parent suite's global path or Plugin class.
+wp eval '
+    $expected = realpath(WP_PLUGIN_DIR . "/elementor-addon-suite");
+    $actual = defined("UAS_PATH") ? realpath(UAS_PATH) : false;
+    if (!$expected || !$actual || $actual !== $expected || !class_exists("\\UniversalElementorSuite\\Plugin")) {
+        fwrite(STDERR, "FAIL: parent UAS runtime was not restored after custom kit removal\\n");
+        exit(1);
+    }
+    echo "  PASS: parent UAS path and Plugin class remain intact after custom kit removal.\\n";
+' --allow-root
+
 echo "========================================================================"
 echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
 echo "========================================================================"
