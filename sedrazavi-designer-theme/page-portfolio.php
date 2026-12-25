@@ -95,7 +95,7 @@ get_header();
                     <div class="sr-portfolio-tags">
                         <span>المنتور پرو</span>
                         <span>Cyan Neon</span>
-                        <span>نرخ تبدیل ۲۴٪</span>
+                        <span>نمونه طراحی نمایشی</span>
                     </div>
                 </div>
             </div>
@@ -133,7 +133,7 @@ get_header();
                     <div class="sr-portfolio-tags">
                         <span>ووکامرس مدرن</span>
                         <span>پالت بنفش نئونی</span>
-                        <span>سرعت لود ۹۸</span>
+                        <span>نمونه طراحی نمایشی</span>
                     </div>
                 </div>
             </div>
@@ -152,7 +152,7 @@ get_header();
                     <div class="sr-portfolio-tags">
                         <span>تایمر نئونی</span>
                         <span>ساعت ۳ تقویمی</span>
-                        <span>فروش ۱۲۰۰ نسخه</span>
+                        <span>نمونه طراحی نمایشی</span>
                     </div>
                 </div>
             </div>
