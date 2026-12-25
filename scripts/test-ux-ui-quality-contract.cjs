@@ -54,7 +54,7 @@ for (const selector of ["document.getElementById('sr-theme-toggle')", "document.
 assert.ok(designerJs.includes('function storageGet(key, fallback)'));
 assert.ok(designerJs.includes('function storageSet(key, value)'));
 assert.equal((designerJs.match(/localStorage\\./g) || []).length, 2, 'storage is accessed only inside guarded helpers');
-assert.ok(designerJs.includes("storageGet('sr_sound_enabled', '0') === '1'));
+assert.ok(designerJs.includes("storageGet('sr_sound_enabled', '0') === '1'"));
 assert.ok(designerJs.includes("mobileDrawer.addEventListener('keydown'"));
 assert.ok(designerJs.includes("consultationModal.addEventListener('keydown'"));
 assert.ok(designerJs.includes("event.key === 'Escape'"));
