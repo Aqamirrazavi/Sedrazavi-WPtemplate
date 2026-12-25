@@ -77,6 +77,15 @@ check('Custom project kit generator emits syntactically valid single-leading-sla
   assert.ok(!packageExporter.includes('isset(\\\\\\\\Elementor\\\\\\\\Plugin::\\$instance->files_manager)'));
 });
 
+check('Custom kit packaging rejects missing or invalid templates and E2E selects a real template', () => {
+  assert.ok(packageExporter.includes("if (!file_exists($t_file))"));
+  assert.ok(packageExporter.includes("$template_data = json_decode"));
+  assert.ok(packageExporter.includes("empty($template_data['title'])"));
+  assert.ok(packageExporter.includes("empty($template_data['content'])"));
+  assert.ok(liveVerifier.includes('"template-hero-section"'));
+  assert.ok(fs.existsSync(path.join(root, 'elementor-addon-suite/templates/template-hero-section.json')));
+});
+
 check('SpotPlayer widget safely defaults to protected identity when WordPress user context is unavailable', () => {
   assert.ok(spotPlayerWidget.includes("function_exists('is_user_logged_in')"));
   assert.ok(spotPlayerWidget.includes("\\is_user_logged_in()"));
