@@ -118,22 +118,22 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
                         <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                     </svg>
                 </button>
-                <div id="sr-palette-menu" class="palette-popup-menu" hidden>
+                <div id="sr-palette-menu" class="palette-popup-menu" role="group" aria-label="<?php esc_attr_e('انتخاب طرح رنگی', 'sedrazavi-designer'); ?>" hidden>
                     <div class="palette-menu-header">
                         <span>انتخاب پالت نئونی</span>
                         <span class="palette-count-badge">۶۶ طرح</span>
                     </div>
                     <div class="palette-chips-grid">
-                        <button type="button" class="palette-chip" data-palette-set="dark-01" style="background:#6C5CE7;" title="Cyberpunk Neon"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-02" style="background:#00FF66;" title="Deep Matrix"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-03" style="background:#FF2E56;" title="Bloodline Crimson"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-04" style="background:#D4AF37;" title="Royal Gold Cyber"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-05" style="background:#F43F5E;" title="Synthwave Sunset"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-08" style="background:#0EA5E9;" title="Arctic Circuit"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-09" style="background:#10B981;" title="Emerald Terminal"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-16" style="background:#2563EB;" title="Persian Sapphire"></button>
-                        <button type="button" class="palette-chip" data-palette-set="light-01" style="background:#2563EB;" title="Minimalist Paper"></button>
-                        <button type="button" class="palette-chip" data-palette-set="light-08" style="background:#0D9488;" title="Persian Turquoise"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-01" style="background:#6C5CE7;" aria-label="Cyberpunk Neon" title="Cyberpunk Neon"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-02" style="background:#00FF66;" aria-label="Deep Matrix" title="Deep Matrix"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-03" style="background:#FF2E56;" aria-label="Bloodline Crimson" title="Bloodline Crimson"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-04" style="background:#D4AF37;" aria-label="Royal Gold Cyber" title="Royal Gold Cyber"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-05" style="background:#F43F5E;" aria-label="Synthwave Sunset" title="Synthwave Sunset"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-08" style="background:#0EA5E9;" aria-label="Arctic Circuit" title="Arctic Circuit"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-09" style="background:#10B981;" aria-label="Emerald Terminal" title="Emerald Terminal"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-16" style="background:#2563EB;" aria-label="Persian Sapphire" title="Persian Sapphire"></button>
+                        <button type="button" class="palette-chip" data-palette-set="light-01" style="background:#2563EB;" aria-label="Minimalist Paper" title="Minimalist Paper"></button>
+                        <button type="button" class="palette-chip" data-palette-set="light-08" style="background:#0D9488;" aria-label="Persian Turquoise" title="Persian Turquoise"></button>
                     </div>
                 </div>
             </div>
