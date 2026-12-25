@@ -694,7 +694,8 @@ add_action('elementor/elements/categories_registered', function(\$elements_manag
     );
 });
 
-// 1. Self-Checksum Verification, Rewrite Flush & Dependency-Gated Template Importer on Activation
+// 1. Verify the archive at activation and defer Elementor template hydration
+// until the next init request, after Elementor has registered elementor_library.
 register_activation_hook(__FILE__, function() {
     \$integrity = uas_verify_bundle_checksums_{$fn_slug}();
     update_option('uas_bundle_integrity_{$slug}', \$integrity);
@@ -703,12 +704,27 @@ register_activation_hook(__FILE__, function() {
         return;
     }
 
+    update_option('uas_bundle_templates_pending_{$slug}', true);
     if (function_exists('flush_rewrite_rules')) {
         flush_rewrite_rules();
     }
+});
+
+add_action('init', function() {
+    if (!get_option('uas_bundle_templates_pending_{$slug}')) {
+        return;
+    }
+    // Elementor registers its library post type during init. Retry on the
+    // next request instead of silently losing the selected templates.
+    if (!function_exists('post_type_exists') || !post_type_exists('elementor_library')) {
+        return;
+    }
 
     \$tpl_dir = __DIR__ . '/templates/';
-    if (!is_dir(\$tpl_dir)) return;
+    if (!is_dir(\$tpl_dir)) {
+        delete_option('uas_bundle_templates_pending_{$slug}');
+        return;
+    }
 
     \$widget_file_map = [
         'uas_posts_grid' => 'class-widget-posts.php',
@@ -773,7 +789,6 @@ register_activation_hook(__FILE__, function() {
         }
 
         \$relink_media(\$data['content']);
-
         \$exists = get_posts([
             'post_type'      => 'elementor_library',
             'post_status'    => 'any',
@@ -808,11 +823,11 @@ register_activation_hook(__FILE__, function() {
     if (!empty(\$skipped_missing)) {
         update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
     }
-
     if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
         \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
     }
-});
+    delete_option('uas_bundle_templates_pending_{$slug}');
+}, 99);
 
 // 2. Load Optional Theme Builder Bridge
 {$bridge_code}
