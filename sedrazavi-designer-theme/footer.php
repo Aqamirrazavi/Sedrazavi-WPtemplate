@@ -115,10 +115,10 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
 </button>
 
 <!-- Quick Consultation Modal Dialog -->
-<div class="sr-modal-backdrop" id="sr-consultation-modal" aria-hidden="true" role="dialog">
+<div class="sr-modal-backdrop" id="sr-consultation-modal" aria-hidden="true" aria-modal="true" aria-labelledby="sr-consultation-title" role="dialog">
     <div class="sr-modal-card">
         <div class="sr-modal-header">
-            <h3 class="sr-modal-title">⚡ مشاوره سریع و ثبت پروژه طراحی</h3>
+            <h3 class="sr-modal-title" id="sr-consultation-title">⚡ مشاوره سریع و ثبت پروژه طراحی</h3>
             <button type="button" class="sr-modal-close" id="sr-modal-close" aria-label="بستن پنجره">&times;</button>
         </div>
         <div class="sr-modal-body">
@@ -167,7 +167,7 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                         <span class="sr-btn-icon">⚡</span>
                     </button>
                 </div>
-                <div class="sr-form-response" id="sr-lead-form-feedback"></div>
+                <div class="sr-form-response" id="sr-lead-form-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
             </form>
         </div>
     </div>
