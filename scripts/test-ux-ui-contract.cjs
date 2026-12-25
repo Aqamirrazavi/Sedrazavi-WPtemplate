@@ -80,6 +80,8 @@ check(!themeCss.includes('html {\\n  direction: rtl;'),
   'theme stylesheet does not override locale-aware RTL/LTR document direction');
 check(themeCss.includes(':focus-visible') && themeCss.includes('outline: 3px solid var(--sr-border-focus)'),
   'theme provides a visible global keyboard focus indicator');
+check(themeCss.includes('min-height: 44px') && themeCss.includes('.skip-link:focus-visible') && themeCss.includes('clip-path: none'),
+  'theme controls meet preferred touch target sizing and skip link is visually revealed on focus');
 check(themeCss.includes('prefers-reduced-motion') && themeCss.includes('scroll-behavior: auto'),
   'theme disables smooth scrolling and reduces animation for reduced-motion users');
 check(contrast('#8A6908', '#FFFFFF') >= 3 && contrast('#E5C158', '#060B18') >= 3,
