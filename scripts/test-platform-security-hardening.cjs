@@ -29,6 +29,7 @@ const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
 const emailOtpWidget = read('elementor-addon-suite/includes/widgets/class-widget-email-otp.php');
 const spotPlayerWidget = read('elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php');
 const clientPortalWidget = read('elementor-addon-suite/includes/widgets/class-widget-client-portal.php');
+const dynamicClientDashboard = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
 
 check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
@@ -43,6 +44,25 @@ check('Client Portal widget safely renders logged-out when WordPress user APIs a
   assert.ok(clientPortalWidget.includes("? wp_get_current_user()"));
   assert.ok(clientPortalWidget.includes('wp_get_current_user()'));
   assert.ok(clientPortalWidget.includes("function_exists('shortcode_exists')"));
+});
+
+check('Elementor client portal invokes registered live shortcodes and never shows fabricated KPI values', () => {
+  assert.ok(clientPortalWidget.includes("shortcode_exists('sedrazavi_dynamic_portal')"));
+  assert.ok(clientPortalWidget.includes("do_shortcode('[sedrazavi_dynamic_portal]')"));
+  assert.ok(clientPortalWidget.includes("shortcode_exists('sedrazavi_client_portal')"));
+  assert.ok(!clientPortalWidget.includes("shortcode_exists('sedrazavi_client_dashboard')"));
+  assert.ok(!clientPortalWidget.includes('SR-9820'));
+  assert.ok(!clientPortalWidget.includes('۱۰۰٪'));
+  assert.ok(clientPortalWidget.includes('aria-labelledby='));
+});
+
+check('Customer dashboard uses real WooCommerce downloads and an honest empty state', () => {
+  assert.ok(dynamicClientDashboard.includes('wc_get_customer_available_downloads'));
+  assert.ok(dynamicClientDashboard.includes('download_url'));
+  assert.ok(dynamicClientDashboard.includes('download_name'));
+  assert.ok(dynamicClientDashboard.includes('role="status"'));
+  assert.ok(!dynamicClientDashboard.includes('پکیج تمپلت‌های المنتور Pro (نسخه ۵.۰)'));
+  assert.ok(!dynamicClientDashboard.includes('کتابچه راهنمای جامع معماری وردپرس مدرن'));
 });
 
 check('SpotPlayer widget safely defaults to protected identity when WordPress user context is unavailable', () => {
