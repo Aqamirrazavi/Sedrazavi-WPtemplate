@@ -71,6 +71,8 @@ check('Custom project kit generator emits syntactically valid single-leading-sla
   assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();'));
   assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks::instance();'));
   assert.ok(packageExporter.includes('isset(\\\\Elementor\\\\Plugin::$instance->files_manager)'));
+  assert.ok(packageExporter.includes('\\\\Elementor\\\\Plugin::$instance->files_manager->clear_cache();'));
+  assert.ok(!packageExporter.includes('\\\\\\\\Elementor\\\\\\\\Plugin::$instance->files_manager->clear_cache();'));
   assert.ok(!packageExporter.includes('\\\\\\\\UniversalElementorSuite\\\\\\\\Theme_Builder_Bridge::instance();'));
   assert.ok(!packageExporter.includes('isset(\\\\\\\\Elementor\\\\\\\\Plugin::$instance->files_manager)'));
 });
