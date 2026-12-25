@@ -66,8 +66,7 @@ body {
   background-color: var(--sr-bg);
   color: var(--sr-text);
   line-height: 1.8;
-  direction: rtl;
-  text-align: right;
+  text-align: start;
   min-height: 100vh;
   overflow-x: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -191,5 +190,116 @@ img, svg, video {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ==========================================================================
+   Accessible interaction layer — shared by native templates and Elementor
+   ========================================================================== */
+:root {
+  --sr-focus-color: #93C5FD;
+  --sr-focus-offset: 3px;
+  --sr-motion-fast: 120ms;
+  --sr-motion-standard: 200ms;
+  --sr-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html {
+  scroll-padding-block-start: 6rem;
+}
+
+body {
+  text-align: start;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--sr-focus-color);
+  outline-offset: var(--sr-focus-offset);
+  box-shadow: 0 0 0 2px var(--sr-bg, #060B18), 0 0 0 4px var(--sr-focus-color);
+}
+
+:where(button, input[type="button"], input[type="submit"], input[type="reset"], select) {
+  min-height: 44px;
+}
+
+.sr-icon-btn,
+.sr-tool-btn,
+.sr-mobile-toggle,
+.sr-back-to-top {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.sr-btn,
+.sr-btn-primary,
+.sr-btn-secondary {
+  min-height: 44px;
+  line-height: 1.4;
+}
+
+.sr-lead-form :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: var(--sr-radius-sm, 8px);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed !important;
+  z-index: 10000;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  background: var(--sr-surface, #0B132B);
+  color: var(--sr-text, #F8FAFC);
+  border: 2px solid var(--sr-focus-color);
+  border-radius: var(--sr-radius-sm, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+@media (max-width: 480px) {
+  .container,
+  .sr-container {
+    padding-inline: 1rem;
+  }
+  .sr-section {
+    padding-block: 3.25rem;
+  }
+  .sr-hero-title {
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+    overflow-wrap: anywhere;
+  }
+  .sr-hero-actions > :where(a, button) {
+    width: 100%;
+  }
+  .sr-hero-status-strip {
+    padding: 1rem;
+    align-items: stretch;
+  }
+  .sr-hero-metrics {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
