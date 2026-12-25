@@ -1666,3 +1666,35 @@
 @media (forced-colors: active) {
     :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: Highlight; }
 }
+
+
+/* UX quality layer: semantic text colors, readable content links and honest empty states. */
+.sr-empty-state {
+    display: grid;
+    gap: .75rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px dashed var(--sr-border, rgba(148, 163, 184, .35));
+    border-radius: 1rem;
+    background: var(--sr-surface, #0B132B);
+    color: var(--sr-text, #F8FAFC);
+}
+.sr-empty-state h3 { margin: 0; font-size: 1rem; color: inherit; }
+.sr-empty-state p { margin: 0; color: var(--sr-muted, #94A3B8); line-height: 1.8; }
+:where(.entry-content, .sr-article-content, .sr-legal-content) a:not(.sr-btn):not(.button) {
+    text-decoration: underline;
+    text-decoration-thickness: .08em;
+    text-underline-offset: .18em;
+}
+.sr-text-accent { color: var(--sr-text-accent, #D4AF37); }
+.sr-text-success { color: var(--sr-text-success, #34D399); }
+.sr-text-warning { color: var(--sr-text-warning, #FBBF24); }
+.sr-text-danger { color: var(--sr-text-danger, #FCA5A5); }
+.sr-preloader-backdrop:not(.is-hidden) {
+    animation: sr-preloader-failsafe 2.4s ease 1.8s forwards;
+}
+@keyframes sr-preloader-failsafe {
+    to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sr-preloader-backdrop:not(.is-hidden) { animation-duration: .01ms; animation-delay: 0ms; }
+}
