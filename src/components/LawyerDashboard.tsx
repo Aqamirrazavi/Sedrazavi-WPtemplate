@@ -397,7 +397,7 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
         {portalMode === 'client' ? (
           <ClientPortalView
             cases={Array.isArray(serverContext?.clientPortal?.cases) ? serverContext.clientPortal.cases : undefined}
-            demoMode={isDemoMode}
+            demoMode={explicitDemoMode}
             serverContext={serverContext}
             userPhoneNumber={userPhoneNumber}
             userName={userName}
