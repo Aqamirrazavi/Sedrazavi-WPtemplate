@@ -161,7 +161,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   serverContext,
 }) => {
   const casesEndpoint = typeof serverContext?.rest?.endpoint === 'string'
-    ? serverContext.rest.endpoint.replace(/\\/+$/, '') + '/cases'
+    ? serverContext.rest.endpoint.replace(/\/+$/, '') + '/cases'
     : '';
   const restNonce = typeof serverContext?.rest?.nonce === 'string' ? serverContext.rest.nonce : '';
   const [remoteCases, setRemoteCases] = useState<ClientCase[]>([]);
