@@ -83,6 +83,8 @@ check('Custom kit packaging rejects missing or invalid templates and E2E selects
   assert.ok(packageExporter.includes("empty($template_data['title'])"));
   assert.ok(packageExporter.includes("empty($template_data['content'])"));
   assert.ok(liveVerifier.includes('"template-hero-section"'));
+  assert.ok(phase2Harness.includes("'selected_templates' => ['template-hero-section']"));
+  assert.ok(!phase2Harness.includes('hero-legal-luxury'));
   assert.ok(fs.existsSync(path.join(root, 'elementor-addon-suite/templates/template-hero-section.json')));
 });
 
