@@ -571,7 +571,7 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $query_code = $has_query ? "if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
     require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
     if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-        \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+        \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
     }
 }" : "";
 
@@ -796,7 +796,7 @@ register_activation_hook(__FILE__, function() {
         update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
     }
 
-    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\\\Elementor\\\\Plugin::\$instance->files_manager)) {
+    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
         \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
     }
 });
