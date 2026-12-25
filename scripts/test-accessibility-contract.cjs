@@ -8,6 +8,7 @@ const header = fs.readFileSync('sedrazavi-designer-theme/header.php', 'utf8');
 const footer = fs.readFileSync('sedrazavi-designer-theme/footer.php', 'utf8');
 const interactions = fs.readFileSync('sedrazavi-designer-theme/assets/js/main.js', 'utf8');
 const landing = fs.readFileSync('sedrazavi-designer-theme/front-page.php', 'utf8');
+const verticalGenerator = fs.readFileSync('scripts/convert-to-standalone-themes.cjs', 'utf8');
 
 const checks = [
   ['design tokens define WCAG contrast and target-size baselines', tokens.accessibility?.contrast?.normal_text === '4.5:1' && tokens.accessibility?.preferred_target_size_css_px === 44],
@@ -29,6 +30,7 @@ const checks = [
   ['lead form feedback is announced and does not fabricate tracking codes', footer.includes('role="status" aria-live="polite"') && !interactions.includes("'SR-' + Math.floor(10000") && interactions.includes('response.ok')],
   ['theme respects reduced motion and opt-in audio only', interactions.includes("prefers-reduced-motion: reduce") && interactions.includes('let soundEnabled = false')],
   ['landing page no longer publishes placeholder conversion or Lighthouse claims', !landing.includes('+۱۲۰') && !landing.includes('۹۹.۸٪') && !landing.includes('۹۸') && !landing.includes('۲ اسلات خالی')],
+  ['vertical theme generator emits locale direction, skip-link focus, reduced-motion and control target rules', verticalGenerator.includes('<html <?php language_attributes(); ?>>') && verticalGenerator.includes('.sr-skip-link:focus') && verticalGenerator.includes('prefers-reduced-motion: reduce') && verticalGenerator.includes('min-height: 44px')],
 ];
 
 for (const [label, passed] of checks) {
