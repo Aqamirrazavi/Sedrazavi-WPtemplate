@@ -75,7 +75,7 @@ KIT_ZIP_PATH=$(wp eval '
     "project_name"       => "E2E Legal Sovereign Kit",
     "project_slug"       => "e2e-legal-sovereign-kit",
     "selected_widgets"   => ["hero", "pricing_switcher", "case_timeline"],
-    "selected_templates" => ["hero-legal-luxury"],
+    "selected_templates" => ["template-hero-section"],
     "selected_blocks"    => ["sovereign-section", "sovereign-badge"],
     "selected_cpts"      => ["portfolio", "services"],
     "design_tokens"      => ["primary_color" => "#D4AF37", "secondary_color" => "#0B132B", "font_family" => "Vazirmatn"],
