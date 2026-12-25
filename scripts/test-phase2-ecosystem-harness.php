@@ -318,6 +318,9 @@ namespace {
     if (!function_exists('get_posts')) { function get_posts($args = []) { return []; } }
     if (!function_exists('get_post_type')) { function get_post_type($id) { return false; } }
     if (!function_exists('post_type_exists')) { function post_type_exists($pt) { return false; } }
+    // Package_Installer runs in this offline harness without WordPress taxonomy.php.
+    // Model an unavailable Elementor taxonomy so the importer safely skips term assignment.
+    if (!function_exists('taxonomy_exists')) { function taxonomy_exists($taxonomy) { return false; } }
     if (!function_exists('is_admin')) { function is_admin() { return false; } }
     if (!function_exists('is_wp_error')) { function is_wp_error($thing) { return false; } }
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $opts = 0) { return json_encode($data, $opts); } }
