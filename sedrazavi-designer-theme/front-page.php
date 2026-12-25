@@ -49,12 +49,12 @@ if ($is_elementor && have_posts()) {
                 طراحی وب‌سایت‌های نئونی، مدرن و پرفروش<br>
                 <span class="sr-gradient-text">با قدرت المنتور</span>
                 <span class="sr-typing-wrap">
-                    و <span class="sr-typed-text" data-phrases='["معماری بدون کدنویسی", "سرعت لود زیر ۱ ثانیه", "۶۶ پالت رنگی داینامیک", "سیستم رهگیری اختصاصی", "پورتال تعاملی کارفرما"]'>معماری بدون کدنویسی</span>
+                    و <span class="sr-typed-text" data-phrases='["طراحی واکنش‌گرا", "۶۶ پالت رنگی", "ویجت‌های قابل تنظیم", "پشتیبانی فارسی و RTL", "پورتال تعاملی مشتری"]'>معماری بدون کدنویسی</span>
                 </span>
             </h1>
 
             <p class="sr-hero-subtitle">
-                من سیدرضوی هستم؛ طراح ارشد رابط و تجربه کاربری (UI/UX) و معمار سیستم‌های وردپرسی بدون کدنویسی. به کسب‌وکارها کمک می‌کنم تا با صفحات فرود جذاب، ویجت‌های فوق‌حرفه‌ای و ساختار ۱۰۰٪ قابل ویرایش در المنتور، نرخ تبدیل مشتریان خود را چند برابر کنند.
+                من سیدرضوی هستم؛ طراح رابط و تجربه کاربری (UI/UX) و معمار سیستم‌های وردپرسی. با طراحی صفحات هدفمند، ویجت‌های قابل تنظیم و ساختار قابل توسعه با المنتور، به بهبود تجربه کاربری و مسیر تبدیل بازدیدکننده به مشتری کمک می‌کنم.
             </p>
 
             <div class="sr-hero-actions">
@@ -68,31 +68,30 @@ if ($is_elementor && have_posts()) {
                 </a>
             </div>
 
-            <!-- Live Status & Stats Bar -->
+            <!-- Product capabilities — no unverified business or conversion claims. -->
             <div class="sr-hero-status-strip">
                 <div class="sr-status-tag">
-                    <span class="sr-live-indicator"></span>
-                    <span>وضعیت: <strong>آماده پذیرش پروژه</strong> (تحویل ۳ الی ۵ روزه)</span>
+                    <span>برای بررسی ظرفیت، دامنه کار و زمان‌بندی، درخواست مشاوره ثبت کنید.</span>
                 </div>
                 <div class="sr-hero-metrics">
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">+۱۲۰</span>
-                        <span class="sr-metric-lbl">پروژه موفق</span>
+                        <span class="sr-metric-val">۶۶</span>
+                        <span class="sr-metric-lbl">پالت رنگی قابل انتخاب</span>
                     </div>
                     <div class="sr-metric-sep">/</div>
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">۹۹.۸٪</span>
-                        <span class="sr-metric-lbl">رضایت کارفرمایان</span>
+                        <span class="sr-metric-val">RTL / LTR</span>
+                        <span class="sr-metric-lbl">پشتیبانی از چیدمان راست‌چین و چپ‌چین</span>
                     </div>
                     <div class="sr-metric-sep">/</div>
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">۰ خط</span>
-                        <span class="sr-metric-lbl">کدنویسی پیچیده برای شما</span>
+                        <span class="sr-metric-val">Elementor</span>
+                        <span class="sr-metric-lbl">کنترل‌های قابل تنظیم در ویرایشگر</span>
                     </div>
                     <div class="sr-metric-sep">/</div>
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">۱۰۰٪</span>
-                        <span class="sr-metric-lbl">سازگار با المنتور پرو</span>
+                        <span class="sr-metric-val">PHP</span>
+                        <span class="sr-metric-lbl">هسته وردپرسی ماژولار</span>
                     </div>
                 </div>
             </div>
@@ -106,7 +105,7 @@ if ($is_elementor && have_posts()) {
                 <span class="sr-badge-pill">چرا سیدرضوی استودیو؟</span>
                 <h2 class="sr-section-title">معماری سایت مدرن بدون درگیر شدن با کد</h2>
                 <p class="sr-section-desc">
-                    تمام اجزا به صورت اختصاصی با استانداردهای رسمی المنتور ساخته شده‌اند تا پس از تحویل، مدیریت تمام بخش‌ها برای شما مثل آب خوردن باشد.
+                    اجزا با الگوهای توسعه وردپرس و کنترل‌های المنتور طراحی شده‌اند تا ویرایش محتوای پشتیبانی‌شده از طریق پیشخوان و ویرایشگر ساده‌تر باشد.
                 </p>
             </div>
 
@@ -114,7 +113,7 @@ if ($is_elementor && have_posts()) {
                 <!-- Bento 1: Large Feature -->
                 <div class="sr-bento-card sr-bento-lg">
                     <div class="sr-card-icon">⚡</div>
-                    <h3 class="sr-card-title">۱۰۰٪ بدون کدنویسی و با نهایت انعطاف</h3>
+                    <h3 class="sr-card-title">ویرایش آسان با المنتور و بدون کدنویسی روزمره</h3>
                     <p class="sr-card-text">
                         تمام تیترها، تصاویر، پالت‌های رنگی و فرم‌ها به کمک کنترل‌های استاندارد المنتور و Theme Builder طراحی شده‌اند. شما هیچ نیازی به دانش برنامه‌نویسی، ری‌اکت یا ویرایش فایل‌های پیچیده نخواهید داشت.
                     </p>
@@ -500,29 +499,29 @@ if ($is_elementor && have_posts()) {
                 <!-- Plan 1 -->
                 <div class="sr-pricing-card">
                     <h3 class="sr-plan-name">لندینگ‌پیج سریع (Quick Launch)</h3>
-                    <div class="sr-plan-price">از ۷.۵ <span class="sr-price-unit">میلیون تومان</span></div>
+                    <div class="sr-plan-price">استعلام قیمت</div>
                     <p class="sr-plan-lead">مناسب کمپین‌های فصلی، معرفی دوره‌ها، همایش‌ها یا فروش محصول خاص.</p>
                     <ul class="sr-plan-list">
                         <li>✓ طراحی صفحه فرود تک‌صفحه‌ای با المنتور</li>
                         <li>✓ تنظیم فرم دریافت لید با کد رهگیری اختصاصی</li>
                         <li>✓ بهینه‌سازی نمایش در تمام سایزهای موبایل</li>
-                        <li>✓ زمان تحویل: ۳ روز کاری</li>
+                        <li>✓ زمان‌بندی پس از بررسی نیازمندی‌ها اعلام می‌شود</li>
                     </ul>
                     <button type="button" class="sr-btn sr-btn-sm sr-btn-outline sr-btn-full sr-open-consultation" data-modal="sr-consultation-modal">انتخاب پکیج لندینگ</button>
                 </div>
 
                 <!-- Plan 2 -->
                 <div class="sr-pricing-card sr-pricing-featured">
-                    <div class="sr-plan-ribbon">انتخاب اول کارفرمایان</div>
+                    <div class="sr-plan-ribbon">پکیج جامع</div>
                     <h3 class="sr-plan-name">وب‌سایت جامع شرکتی و خدماتی</h3>
-                    <div class="sr-plan-price">از ۱۴.۵ <span class="sr-price-unit">میلیون تومان</span></div>
+                    <div class="sr-plan-price">استعلام قیمت</div>
                     <p class="sr-plan-lead">طراحی هویت بصری کامل شرکت، صفحات خدمات و پورتال اختصاصی تعامل با مشتریان.</p>
                     <ul class="sr-plan-list">
                         <li>✓ طراحی ۵ الی ۸ برگه اختصاصی با Theme Builder</li>
                         <li>✓ سامانه رهگیری آنلاین درخواست با کد SR-XXXXX</li>
                         <li>✓ وبلاگ و سیستم مقالات با ۳ تقویم هوشمند</li>
                         <li>✓ آموزش ویدئویی کامل برای تیم اداری شما</li>
-                        <li>✓ زمان تحویل: ۵ الی ۷ روز کاری</li>
+                        <li>✓ زمان‌بندی پس از بررسی نیازمندی‌ها اعلام می‌شود</li>
                     </ul>
                     <button type="button" class="sr-btn sr-btn-sm sr-btn-glow sr-btn-full sr-open-consultation" data-modal="sr-consultation-modal">ثبت سفارش شرکتی ⚡</button>
                 </div>
@@ -530,13 +529,13 @@ if ($is_elementor && have_posts()) {
                 <!-- Plan 3 -->
                 <div class="sr-pricing-card">
                     <h3 class="sr-plan-name">فروشگاه آنلاین ووکامرس اختصاصی</h3>
-                    <div class="sr-plan-price">از ۲۱ <span class="sr-price-unit">میلیون تومان</span></div>
+                    <div class="sr-plan-price">استعلام قیمت</div>
                     <p class="sr-plan-lead">فروشگاهی کامل با تجربه خرید کم‌نظیر، فیلترهای آنی و درگاه پرداخت مستقیم.</p>
                     <ul class="sr-plan-list">
                         <li>✓ طراحی صفحات کاتالوگ، محصول تکی و تسویه</li>
                         <li>✓ اتصال درگاه‌های بانکی و پیامک اطلاع‌رسانی</li>
                         <li>✓ سرعت بارگذاری ویژه فروشگاه‌های پرترافیک</li>
-                        <li>✓ زمان تحویل: ۱۰ الی ۱۲ روز کاری</li>
+                        <li>✓ زمان‌بندی پس از بررسی نیازمندی‌ها اعلام می‌شود</li>
                     </ul>
                     <button type="button" class="sr-btn sr-btn-sm sr-btn-outline sr-btn-full sr-open-consultation" data-modal="sr-consultation-modal">انتخاب پکیج فروشگاهی</button>
                 </div>
