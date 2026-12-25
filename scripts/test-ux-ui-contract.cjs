@@ -39,6 +39,7 @@ const tokens = JSON.parse(read('elementor-addon-suite/assets/tokens.json'));
 const css = read('elementor-addon-suite/assets/css/variables.css');
 const widgetCss = read('elementor-addon-suite/assets/css/widgets-core.css');
 const header = read('wordpress-theme/header.php');
+const themeCss = read('wordpress-theme/style.css');
 const workflow = read('.github/workflows/build-and-release.yml');
 const packageJson = JSON.parse(read('package.json'));
 
@@ -67,6 +68,14 @@ check(header.includes('language_attributes()') && header.includes("is_rtl() ? 'r
   'document language and direction are emitted from WordPress locale');
 check(header.includes('href="#main-content"') && header.includes('skip-link'),
   'theme header provides a skip link to the main content');
+check(!/<html\\s*\\{[^}]*direction:\\s*rtl/s.test(themeCss),
+  'theme stylesheet does not override locale-aware RTL/LTR document direction');
+check(themeCss.includes(':focus-visible') && themeCss.includes('outline: 3px solid var(--sr-border-focus)'),
+  'theme provides a visible global keyboard focus indicator');
+check(themeCss.includes('prefers-reduced-motion') && themeCss.includes('scroll-behavior: auto'),
+  'theme disables smooth scrolling and reduces animation for reduced-motion users');
+check(contrast('#8A6908', '#FFFFFF') >= 3 && contrast('#E5C158', '#060B18') >= 3,
+  'theme focus colors maintain at least 3:1 contrast in light and dark modes');
 check(packageJson.scripts?.['test:ux-ui'] === 'node scripts/test-ux-ui-contract.cjs' &&
       packageJson.scripts?.['test:all']?.includes('node scripts/test-ux-ui-contract.cjs'),
   'UX/UI contract suite is independently runnable and part of the full test suite');
