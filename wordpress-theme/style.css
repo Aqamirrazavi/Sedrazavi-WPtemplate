@@ -1896,3 +1896,25 @@ img, video, iframe, svg { max-width: 100%; }
   .site-branding { max-width: calc(100% - 84px); }
   .theme-btn, .hamburger-btn { flex: 0 0 auto; }
 }
+
+/* WCAG 2.2 AA refinements: focus visibility, comfortable targets and high contrast. */
+:root { --sr-focus-color: #60A5FA; --sr-focus-width: 3px; --sr-focus-offset: 3px; }
+[data-theme="light"] { --sr-focus-color: #1D4ED8; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--sr-focus-width) solid var(--sr-focus-color);
+  outline-offset: var(--sr-focus-offset);
+}
+:where(button, [type="button"], [type="submit"], [role="button"], .btn-gold, .sr-intake-btn, .sr-portal-doc-btn) {
+  min-block-size: 44px;
+  min-inline-size: 24px;
+}
+:where(input:not([type="hidden"]), select, textarea) { min-block-size: 44px; max-inline-size: 100%; }
+:where(.site-main, .entry-content, .sr-portal-page, .sr-cockpit-page-container) { overflow-wrap: anywhere; }
+:where(h1, h2, h3, h4, h5, h6, [id]) { scroll-margin-block-start: 6rem; }
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: Highlight; }
+  .skip-link.screen-reader-text:focus { color: CanvasText; background: Canvas; border-color: Highlight; }
+}
+@media (prefers-contrast: more) {
+  :root { --sr-border: #64748B; --sr-border-subtle: #64748B; }
+}
