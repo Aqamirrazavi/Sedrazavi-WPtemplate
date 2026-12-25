@@ -357,28 +357,33 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   };
 
   if (!activeCase) {
+    const feedbackStatus = caseDataStatus === 'loading'
+      ? 'loading'
+      : caseDataStatus === 'error'
+        ? 'error'
+        : caseDataStatus === 'unavailable'
+          ? 'warning'
+          : 'empty';
     return (
-      <section id="client-portal-module" dir="rtl" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 text-right shadow-sm dark:border-slate-700 dark:bg-slate-900" aria-labelledby="client-portal-empty-title" role={caseDataStatus === 'error' ? 'alert' : 'status'} aria-live="polite">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          <ShieldCheck className="h-7 w-7" aria-hidden="true" />
-        </div>
-        <h2 id="client-portal-empty-title" className="text-lg font-bold text-slate-900 dark:text-white">
-          {caseDataStatus === 'loading' ? 'در حال دریافت پرونده‌های مجاز شما' : caseDataStatus === 'error' ? 'دریافت اطلاعات پرونده ناموفق بود' : caseDataStatus === 'unavailable' ? 'اتصال امن اطلاعات پرونده در دسترس نیست' : 'هنوز پرونده‌ای برای این حساب در دسترس نیست'}
-        </h2>
-        <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">
-          {caseDataStatus === 'loading'
+      <div id="client-portal-module" className="space-y-4">
+        <FeedbackState
+          status={feedbackStatus}
+          title={caseDataStatus === 'loading' ? 'در حال دریافت پرونده‌های مجاز شما' : caseDataStatus === 'error' ? 'دریافت اطلاعات پرونده ناموفق بود' : caseDataStatus === 'unavailable' ? 'اتصال امن اطلاعات پرونده در دسترس نیست' : 'هنوز پرونده‌ای برای این حساب در دسترس نیست'}
+          description={caseDataStatus === 'loading'
             ? 'اطلاعات از سرویس امن وردپرس و بر اساس سطح دسترسی حساب شما دریافت می‌شود.'
             : caseDataStatus === 'error'
               ? 'اطلاعات نمونه جایگزین داده واقعی نشده است. اتصال وردپرس و مجوز دسترسی را بررسی و صفحه را تازه‌سازی کنید.'
               : caseDataStatus === 'unavailable'
                 ? 'پیکربندی REST API یا nonce وردپرس در این صفحه در دسترس نیست.'
                 : 'پس از اتصال حساب شما به پرونده و تأیید دسترسی، اطلاعات پرونده، اسناد و رویدادها در این بخش نمایش داده می‌شود. برای حفظ محرمانگی، اطلاعات نمونه یا پرونده‌های دیگران نمایش داده نمی‌شود.'}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {onOpenBooking && <button type="button" onClick={onOpenBooking} className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">درخواست مشاوره</button>}
-          {onBackToMainDashboard && <button type="button" onClick={onBackToMainDashboard} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">بازگشت</button>}
-        </div>
-      </section>
+          action={
+            <>
+              {onOpenBooking && <button type="button" onClick={onOpenBooking} className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">درخواست مشاوره</button>}
+              {onBackToMainDashboard && <button type="button" onClick={onBackToMainDashboard} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">بازگشت</button>}
+            </>
+          }
+        />
+      </div>
     );
   }
 
@@ -386,7 +391,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     <div className="space-y-8 text-right font-persian" id="client-portal-module">
       
       {integrationNotice && <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200" role="status">{integrationNotice}</p>}
-      {(demoMode || apiDemoMode) && <p className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs font-semibold text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-200" role="status">حالت نمایشی فعال است؛ داده‌ها واقعی نیستند و برای عملیات حقوقی استفاده نمی‌شوند.</p>}
+      {(demoMode || apiDemoMode) && <p className="flex items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-200" role="status"><StatusBadge tone="info">حالت نمایشی</StatusBadge><span>داده‌ها واقعی نیستند و برای عملیات حقوقی استفاده نمی‌شوند.</span></p>}
 
       {/* Client Identity Header Card */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#0B132B] via-[#1C2541] to-[#0B132B] text-white border border-[#D4AF37]/40 shadow-xl relative overflow-hidden">
