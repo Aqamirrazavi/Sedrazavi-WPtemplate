@@ -83,6 +83,13 @@ check('Offline phase-two harness supplies WordPress taxonomy APIs used by the pa
   assert.ok(phase2Harness.includes("function wp_set_object_terms($object_id"));
 });
 
+check('Generated kit defers Elementor template hydration until the library post type is registered', () => {
+  assert.ok(packageExporter.includes("uas_bundle_templates_pending_{$slug}"));
+  assert.ok(packageExporter.includes("add_action('init', function()"));
+  assert.ok(packageExporter.includes("post_type_exists('elementor_library')"));
+  assert.ok(packageExporter.includes("}, 99);"));
+});
+
 check('Custom kit packaging rejects missing or invalid templates and E2E selects a real template', () => {
   assert.ok(packageExporter.includes("if (!file_exists($t_file))"));
   assert.ok(packageExporter.includes("$template_data = json_decode"));
