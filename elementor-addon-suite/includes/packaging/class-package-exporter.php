@@ -176,6 +176,8 @@ class Package_Exporter {
         if (empty($project_slug)) {
             $project_slug = 'custom-elementor-suite';
         }
+        // Match the generated plugin's slug-scoped constants exactly.
+        $fn_slug = str_replace('-', '_', sanitize_key($project_slug));
 
         $selected_widgets   = !empty($params['selected_widgets']) && is_array($params['selected_widgets']) ? array_map('sanitize_key', $params['selected_widgets']) : [];
         $templates          = !empty($params['selected_templates']) && is_array($params['selected_templates']) ? array_map('sanitize_key', $params['selected_templates']) : [];
