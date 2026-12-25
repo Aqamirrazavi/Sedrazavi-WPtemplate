@@ -20,6 +20,7 @@ const checks = [
   ['template hydration validates only bundled UAS widgets, not native Elementor widgets', source.includes(customWidgetOnlyGuard)],
   ['class_exists checks retain escaped namespace strings', source.includes("class_exists('" + slash.repeat(4) + "UniversalElementorSuite")],
   ['custom kit exporter rejects missing selected templates instead of silently omitting them', source.includes("missing_template") && source.includes("is_readable($template_path)") && source.includes("قالب انتخاب‌شده")],
+  ['custom kit activation records template import diagnostics and safely reuses only identical existing templates', source.includes("uas_template_import_diagnostics_") && source.includes("reused_existing_identical") && source.includes("conflict_existing_slug") && source.includes("insert_failed")],
   ['live portability fixtures only request the canonical existing Elementor template', liveHarness.includes("'template-hero-section'") && liveE2E.includes('"template-hero-section"') && !liveHarness.includes('hero-legal-luxury') && !liveE2E.includes('hero-legal-luxury')],
   ['live ZIP template assertion uses portable unzip listing supported by BusyBox', liveE2E.includes('unzip -l') && !liveE2E.includes('unzip -Z1')],
 ];
