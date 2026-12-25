@@ -158,7 +158,7 @@ class Dependency_Resolver {
         $normalized_selected = [];
         $canonical_selected_widgets = [];
         foreach ($widgets as $w_raw) {
-            $normalized_key = strtolower(str_replace(['uas_', 'class-widget-', '.php', '-'], ['', '', '', '_'], sanitize_key($w_raw)));
+            $normalized_key = strtolower(str_replace(['uas_', 'class-widget-', '.php', '-'], ['', '', '', '_'], (string) $w_raw));
             $normalized_selected[] = $normalized_key;
 
             // Normalize aliases such as "hero" and "class-widget-hero.php" to
