@@ -138,5 +138,7 @@ assert.ok(lawyerDashboard.includes("setCaseDataStatus('error')"), 'lawyer dashbo
 assert.ok(lawyerDashboard.includes('caseDataStatus={caseDataStatus}'), 'executive dashboard receives the real case-loading state');
 assert.ok(executiveDashboard.includes('demoMode?: boolean'), 'executive dashboard receives explicit demo-mode state');
 assert.ok(executiveDashboard.includes('if (!demoMode)'), 'executive dashboard suppresses fabricated operational metrics outside demo mode');
+assert.ok(lawyerDashboard.includes('demoMode={explicitDemoMode}'), 'client portal local mock mode requires explicit demo configuration');
+assert.ok(lawyerDashboard.includes('{isDemoMode && <KeyPracticeAreasRadarChart />'), 'fabricated practice-area success metrics are hidden outside demo mode');
 console.log('UX/UI quality contract: PASS');
 console.log('Verified semantic contrast tokens, WCAG-oriented CSS, control wiring, guarded storage, keyboard interaction and real-data dashboard shell.');
