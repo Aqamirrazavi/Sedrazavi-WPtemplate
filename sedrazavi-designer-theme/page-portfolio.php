@@ -19,7 +19,7 @@ get_header();
     <div class="sr-page-header text-center">
         <span class="sr-badge-pill">نمونه‌کارهای زنده</span>
         <h1 class="sr-page-title">ویترین پروژه‌های طراحی وب بدون کدنویسی</h1>
-        <p class="sr-page-desc">مجموعه‌ای از صفحات فرود با نرخ تبدیل بالا، سایت‌های شرکتی و فروشگاه‌های موفق</p>
+        <p class="sr-page-desc">نمونه‌های طراحی و دموی رابط کاربری برای صفحات فرود، وب‌سایت‌های شرکتی و فروشگاه‌های آنلاین</p>
     </div>
 
     <!-- Category Filters -->
@@ -81,6 +81,7 @@ get_header();
             <?php endwhile; wp_reset_postdata(); ?>
         <?php else : ?>
             <!-- Fallback Sample Projects if no CPT posts published yet -->
+            <p class="sr-portfolio-note" role="note">کارت‌های زیر نمونه‌های نمایشی برای معرفی سبک و قابلیت‌های طراحی هستند؛ این موارد به معنی پروژه واقعی مشتری یا نتیجه تجاری ثبت‌شده نیستند.</p>
             <!-- Project 1 -->
             <div class="sr-portfolio-card" data-category="landing">
                 <div class="sr-portfolio-thumb">
