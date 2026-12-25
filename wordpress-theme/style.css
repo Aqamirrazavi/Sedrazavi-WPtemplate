@@ -1906,7 +1906,7 @@ img, video, iframe, svg { max-width: 100%; }
 }
 :where(button, [type="button"], [type="submit"], [role="button"], .btn-gold, .sr-intake-btn, .sr-portal-doc-btn) {
   min-block-size: 44px;
-  min-inline-size: 24px;
+  min-inline-size: 44px;
 }
 :where(input:not([type="hidden"]), select, textarea) { min-block-size: 44px; max-inline-size: 100%; }
 :where(.site-main, .entry-content, .sr-portal-page, .sr-cockpit-page-container) { overflow-wrap: anywhere; }
