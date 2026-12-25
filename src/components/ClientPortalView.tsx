@@ -122,7 +122,33 @@ interface ClientPortalViewProps {
   onLogout?: () => void;
   cases?: ClientCase[];
   demoMode?: boolean;
+  serverContext?: any;
 }
+
+const normalizeServerClientCase = (row: any): ClientCase | null => {
+  if (!row || (typeof row.id !== 'string' && typeof row.id !== 'number')) return null;
+  const progress = Number(row.progress ?? row.progressPercentage ?? 0);
+  return {
+    id: String(row.id),
+    caseNumber: String(row.case_number ?? row.caseNumber ?? ''),
+    courtBranch: String(row.court_branch ?? row.courtBranch ?? 'اطلاعات ثبت نشده'),
+    judgeName: 'اطلاعات در سامانه ثبت نشده',
+    subject: String(row.subject ?? 'شرح پرونده در سامانه ثبت نشده'),
+    type: String(row.case_type ?? row.type ?? 'حقوقی'),
+    progressPercentage: Number.isFinite(progress) ? Math.min(100, Math.max(0, progress)) : 0,
+    stage: String(row.status ?? row.stage ?? 'وضعیت ثبت نشده'),
+    lastUpdate: 'اطلاعات به‌روزرسانی در این نما در دسترس نیست',
+    nextSessionDate: String(row.next_session ?? row.nextSessionDate ?? 'تعیین نشده'),
+    lawyerNotes: 'یادداشت‌های محرمانه در این نمای خلاصه بارگذاری نشده‌اند',
+    documents: [],
+    financials: {
+      totalFee: 'در سامانه ثبت نشده',
+      paidAmount: 'در سامانه ثبت نشده',
+      remainingAmount: 'در سامانه ثبت نشده',
+      nextDue: 'در سامانه ثبت نشده',
+    },
+  };
+};
 
 export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   onBackToMainDashboard,
@@ -132,11 +158,65 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   onLogout,
   cases,
   demoMode = false,
+  serverContext,
 }) => {
-  const casesForView = demoMode ? (cases?.length ? cases : MOCK_CLIENT_CASES) : (cases ?? []);
+  const casesEndpoint = typeof serverContext?.rest?.endpoint === 'string'
+    ? serverContext.rest.endpoint.replace(/\\/+$/, '') + '/cases'
+    : '';
+  const restNonce = typeof serverContext?.rest?.nonce === 'string' ? serverContext.rest.nonce : '';
+  const [remoteCases, setRemoteCases] = useState<ClientCase[]>([]);
+  const [caseDataStatus, setCaseDataStatus] = useState<'loading' | 'ready' | 'error' | 'unavailable'>(
+    () => demoMode || Array.isArray(cases) ? 'ready' : casesEndpoint && restNonce ? 'loading' : 'unavailable'
+  );
+  const casesForView = demoMode
+    ? (cases?.length ? cases : MOCK_CLIENT_CASES)
+    : (Array.isArray(cases) ? cases : remoteCases);
   const [selectedCaseId, setSelectedCaseId] = useState<string>(casesForView[0]?.id ?? '');
   const [activeTab, setActiveTab] = useState<'case' | 'timeline' | 'documents' | 'financial' | 'messages' | 'profile'>('case');
-  
+
+  useEffect(() => {
+    if (demoMode || Array.isArray(cases)) {
+      setCaseDataStatus('ready');
+      return;
+    }
+    if (!casesEndpoint || !restNonce) {
+      setCaseDataStatus('unavailable');
+      return;
+    }
+
+    let isCurrent = true;
+    setCaseDataStatus('loading');
+    fetch(casesEndpoint, {
+      credentials: 'same-origin',
+      headers: {
+        'X-WP-Nonce': restNonce,
+        Accept: 'application/json',
+      },
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok || payload?.success === false) {
+          throw new Error('Unable to load authorized client cases');
+        }
+        return payload;
+      })
+      .then((payload) => {
+        if (!isCurrent) return;
+        const rows = Array.isArray(payload?.cases) ? payload.cases : [];
+        setRemoteCases(rows.map(normalizeServerClientCase).filter((item): item is ClientCase => item !== null));
+        setCaseDataStatus('ready');
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        setRemoteCases([]);
+        setCaseDataStatus('error');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [cases, demoMode, casesEndpoint, restNonce]);
+
   // Profile & Contact Info Form State (as requested by user)
   const [profileForm, setProfileForm] = useState({
     name: userName || '',
@@ -275,12 +355,22 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
 
   if (!activeCase) {
     return (
-      <section id="client-portal-module" dir="rtl" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 text-right shadow-sm dark:border-slate-700 dark:bg-slate-900" aria-labelledby="client-portal-empty-title">
+      <section id="client-portal-module" dir="rtl" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 text-right shadow-sm dark:border-slate-700 dark:bg-slate-900" aria-labelledby="client-portal-empty-title" role={caseDataStatus === 'error' ? 'alert' : 'status'} aria-live="polite">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           <ShieldCheck className="h-7 w-7" aria-hidden="true" />
         </div>
-        <h2 id="client-portal-empty-title" className="text-lg font-bold text-slate-900 dark:text-white">هنوز پرونده‌ای برای این حساب در دسترس نیست</h2>
-        <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">پس از اتصال حساب شما به پرونده و تأیید دسترسی، اطلاعات پرونده، اسناد و رویدادها در این بخش نمایش داده می‌شود. برای حفظ محرمانگی، اطلاعات نمونه یا پرونده‌های دیگران نمایش داده نمی‌شود.</p>
+        <h2 id="client-portal-empty-title" className="text-lg font-bold text-slate-900 dark:text-white">
+          {caseDataStatus === 'loading' ? 'در حال دریافت پرونده‌های مجاز شما' : caseDataStatus === 'error' ? 'دریافت اطلاعات پرونده ناموفق بود' : caseDataStatus === 'unavailable' ? 'اتصال امن اطلاعات پرونده در دسترس نیست' : 'هنوز پرونده‌ای برای این حساب در دسترس نیست'}
+        </h2>
+        <p className="text-sm leading-7 text-slate-600 dark:text-slate-300">
+          {caseDataStatus === 'loading'
+            ? 'اطلاعات از سرویس امن وردپرس و بر اساس سطح دسترسی حساب شما دریافت می‌شود.'
+            : caseDataStatus === 'error'
+              ? 'اطلاعات نمونه جایگزین داده واقعی نشده است. اتصال وردپرس و مجوز دسترسی را بررسی و صفحه را تازه‌سازی کنید.'
+              : caseDataStatus === 'unavailable'
+                ? 'پیکربندی REST API یا nonce وردپرس در این صفحه در دسترس نیست.'
+                : 'پس از اتصال حساب شما به پرونده و تأیید دسترسی، اطلاعات پرونده، اسناد و رویدادها در این بخش نمایش داده می‌شود. برای حفظ محرمانگی، اطلاعات نمونه یا پرونده‌های دیگران نمایش داده نمی‌شود.'}
+        </p>
         <div className="flex flex-wrap gap-3">
           {onOpenBooking && <button type="button" onClick={onOpenBooking} className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">درخواست مشاوره</button>}
           {onBackToMainDashboard && <button type="button" onClick={onBackToMainDashboard} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">بازگشت</button>}
