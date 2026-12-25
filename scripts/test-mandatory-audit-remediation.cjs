@@ -145,8 +145,8 @@ assert(fs.existsSync(headerPath), 'wordpress-theme/header.php exists');
 const headerContent = fs.readFileSync(headerPath, 'utf8');
 
 assert(
-  headerContent.includes('is_rtl() ? \'rtl\' : \'ltr\''),
-  'header.php uses dynamic is_rtl() ? "rtl" : "ltr" for locale-aware text direction'
+  headerContent.includes('language_attributes()') && !headerContent.includes('dir="<?php echo is_rtl()'),
+  'header.php delegates locale-aware language and direction to WordPress without duplicate dir attributes'
 );
 
 assert(
