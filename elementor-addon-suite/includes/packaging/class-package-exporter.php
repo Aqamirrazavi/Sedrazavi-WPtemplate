@@ -75,7 +75,8 @@ class Package_Exporter {
 
         if (!empty($target_package['components']['widget'])) {
             $widget_name = $target_package['components']['widget'];
-            $widget_filename = 'class-widget-' . str_replace('uas_', '', str_replace('_', '-', $widget_name)) . '.php';
+            \$widget_suffix = strpos(\$w_type, 'uas_') === 0 ? substr(\$w_type, 4) : \$w_type;
+            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('_', '-', \$widget_suffix) . '.php');
             $widget_src = UAS_PATH . 'includes/widgets/' . $widget_filename;
             if (!file_exists($widget_src)) {
                 return [
