@@ -470,7 +470,7 @@ namespace {
                 'project_name'       => 'Phase 2 Live Kit',
                 'project_slug'       => 'phase2-live-kit',
                 'selected_widgets'   => ['hero', 'pricing_switcher'],
-                'selected_templates' => ['hero-legal-luxury'],
+                'selected_templates' => ['template-hero-section'],
                 'selected_blocks'    => ['sovereign-section', 'sovereign-badge'],
                 'selected_cpts'      => ['portfolio', 'case_study'],
                 'design_tokens'      => [
