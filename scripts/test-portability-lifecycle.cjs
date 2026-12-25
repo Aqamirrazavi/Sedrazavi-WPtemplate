@@ -53,6 +53,7 @@ async function runTestSuite() {
     `Modular packaging suite contains >= 6 single-responsibility modules (Found: ${packagingFiles.length})`
   );
 
+  const widgetBaseCode = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/class-widget-base.php'), 'utf8');
   const pkgMgrCode = [
     fs.readFileSync(pkgMgrPath, 'utf8'),
     ...packagingFiles.map(f => fs.readFileSync(path.join(packagingDir, f), 'utf8')),
@@ -104,10 +105,12 @@ async function runTestSuite() {
   );
 
   assert(
-    pkgMgrCode.includes('class UniversalElementorSuite_Plugin_Fallback') &&
-    /class_alias\('UniversalElementorSuite_Plugin_Fallback',\s*'UniversalElementorSuite\\+Plugin'\)/.test(pkgMgrCode) &&
-    pkgMgrCode.includes("const CATEGORY_SLUG = 'universal-addon-suite'"),
-    'Standalone loader defines fallback class and canonical Plugin::CATEGORY_SLUG = universal-addon-suite (zero parent dependency)'
+    pkgMgrCode.includes("add_action('plugins_loaded', function()") &&
+    !pkgMgrCode.includes("class_alias('UniversalElementorSuite_Plugin_Fallback'") &&
+    /if \(class_exists\(.+UniversalElementorSuite.+Plugin/.test(pkgMgrCode) &&
+    widgetBaseCode.includes("class_exists(__NAMESPACE__ . '\\\\Plugin')") &&
+    widgetBaseCode.includes("'universal-addon-suite'"),
+    'Standalone loader defers shared constants, avoids core class aliasing, and falls back to the canonical widget category safely'
   );
 
   assert(
