@@ -188,9 +188,9 @@ namespace UniversalElementorSuite\Widgets {
         }
     }
 
-    if (!function_exists(__NAMESPACE__ . '\\is_user_logged_in')) {
+    if (!function_exists(__NAMESPACE__ . '\is_user_logged_in')) {
         function is_user_logged_in() {
-            return \\function_exists('is_user_logged_in') ? \\is_user_logged_in() : false;
+            return \function_exists('is_user_logged_in') ? \is_user_logged_in() : false;
         }
     }
 
@@ -553,7 +553,7 @@ namespace {
         }
 
         if ($w_id === 'uas_spotplayer_course' && strpos($html, 'Protected-Stream') === false) {
-            fwrite(STDERR, "FAIL: SpotPlayer widget must render a safe anonymous-user watermark in the offline harness.\\n");
+            fwrite(STDERR, "FAIL: SpotPlayer widget must render a safe anonymous-user watermark in the offline harness.\n");
             exit(1);
         }
         $rendered_widgets++;
