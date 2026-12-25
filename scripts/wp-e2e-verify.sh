@@ -188,11 +188,23 @@ for route in \
   "/wp-json/sedrazavi/v1/github/status" \
   "/wp-json/sedrazavi-companion/v1/license/status" \
   "/wp-json/sedrazavi-companion/v1/demo/list"; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}${route}")
+  RESPONSE_FILE=$(mktemp)
+  STATUS=$(curl -sS -o "${RESPONSE_FILE}" -w "%{http_code}" "${WP_URL}${route}")
   if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
     echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
+    echo "Response body:"
+    head -c 4000 "${RESPONSE_FILE}" || true
+    echo
+    if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+      echo "Recent WordPress debug.log:"
+      tail -n 100 "${WP_PATH}/wp-content/debug.log" || true
+    fi
+    echo "Portal runtime registration diagnostics:"
+    wp eval 'echo "portal_class=" . (class_exists("SedRazavi_Dynamic_Client_Dashboard") ? "yes" : "no") . PHP_EOL; echo "portal_instance=" . (method_exists("SedRazavi_Dynamic_Client_Dashboard", "get_instance") ? "yes" : "no") . PHP_EOL; echo "vip_class=" . (class_exists("SedRazavi_VIP_Paywall") ? "yes" : "no") . PHP_EOL;' --allow-root || true
+    rm -f "${RESPONSE_FILE}"
     exit 1
   fi
+  rm -f "${RESPONSE_FILE}"
 done
 echo "  PASS: Protected REST routes reject anonymous access with 401/403."
 
