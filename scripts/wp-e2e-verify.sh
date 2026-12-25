@@ -178,11 +178,25 @@ for route in \
   "/wp-json/sedrazavi/v1/github/status" \
   "/wp-json/sedrazavi-companion/v1/license/status" \
   "/wp-json/sedrazavi-companion/v1/demo/list"; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}${route}")
+  RESPONSE_FILE="$(mktemp)"
+  STATUS=$(curl -sS -o "${RESPONSE_FILE}" -w "%{http_code}" "${WP_URL}${route}")
   if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
     echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
+    echo "Response body:"
+    cat "${RESPONSE_FILE}" || true
+    if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+      echo "WordPress debug.log tail:"
+      tail -n 40 "${WP_PATH}/wp-content/debug.log" || true
+    fi
+    wp eval '
+      $route = rest_get_server()->get_routes()["/sedrazavi/v1/portal/summary"][0] ?? [];
+      echo "Portal callback callable: " . (is_callable($route["callback"] ?? null) ? "yes" : "no") . PHP_EOL;
+      echo "Portal permission callable: " . (is_callable($route["permission_callback"] ?? null) ? "yes" : "no") . PHP_EOL;
+    ' --allow-root || true
+    rm -f "${RESPONSE_FILE}"
     exit 1
   fi
+  rm -f "${RESPONSE_FILE}"
 done
 echo "  PASS: Protected REST routes reject anonymous access with 401/403."
 
