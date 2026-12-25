@@ -23,6 +23,9 @@ const clientPortal = read('sedrazavi-companion/includes/class-dynamic-client-das
 const reactClientPortal = read('src/components/ClientPortalView.tsx');
 const lawyerDashboard = read('src/components/LawyerDashboard.tsx');
 const executiveDashboard = read('src/components/admin/AttorneyExecutiveDashboard.tsx');
+const feedbackState = read('src/components/ui/FeedbackState.tsx');
+const statCard = read('src/components/ui/StatCard.tsx');
+const statusBadge = read('src/components/ui/StatusBadge.tsx');
 const clientPortalCss = read('sedrazavi-companion/assets/css/dynamic-client-dashboard.css');
 function luminance(hex) {
   const value = hex.replace('#', '');
@@ -138,6 +141,14 @@ assert.ok(lawyerDashboard.includes("setCaseDataStatus('error')"), 'lawyer dashbo
 assert.ok(lawyerDashboard.includes('caseDataStatus={caseDataStatus}'), 'executive dashboard receives the real case-loading state');
 assert.ok(executiveDashboard.includes('demoMode?: boolean'), 'executive dashboard receives explicit demo-mode state');
 assert.ok(executiveDashboard.includes('if (!demoMode)'), 'executive dashboard suppresses fabricated operational metrics outside demo mode');
+assert.ok(feedbackState.includes('aria-live={status === \'error\' ? \'assertive\' : \'polite\'}'), 'shared feedback state announces asynchronous updates accessibly');
+assert.ok(feedbackState.includes('data-feedback-status={status}'), 'shared feedback state exposes a testable semantic status');
+assert.ok(statCard.includes('<article'), 'shared dashboard metrics use semantic article cards');
+assert.ok(statCard.includes('tabular-nums'), 'shared metric cards keep numerical columns visually stable');
+assert.ok(statusBadge.includes('TONE_CLASSES'), 'shared status badge uses semantic tone variants with visible labels');
+assert.ok(executiveDashboard.includes("from '../ui/FeedbackState'"), 'executive dashboard reuses shared feedback primitives');
+assert.ok(executiveDashboard.includes("from '../ui/StatCard'"), 'executive dashboard reuses shared metric cards');
+assert.ok(reactClientPortal.includes("from './ui/FeedbackState'"), 'client portal reuses shared feedback primitives');
 assert.ok(lawyerDashboard.includes('demoMode={explicitDemoMode}'), 'client portal local mock mode requires explicit demo configuration');
 assert.ok(lawyerDashboard.includes('{isDemoMode && <KeyPracticeAreasRadarChart />'), 'fabricated practice-area success metrics are hidden outside demo mode');
 console.log('UX/UI quality contract: PASS');
