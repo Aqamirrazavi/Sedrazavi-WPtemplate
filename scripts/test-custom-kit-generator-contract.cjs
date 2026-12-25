@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const source = fs.readFileSync('elementor-addon-suite/includes/packaging/class-package-exporter.php', 'utf8');
+const liveHarness = fs.readFileSync('scripts/test-phase2-ecosystem-harness.php', 'utf8');
+const liveE2E = fs.readFileSync('scripts/wp-e2e-verify.sh', 'utf8');
 const slash = String.fromCharCode(92);
 const validQuery = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Dynamic_Query_Engine::instance();';
 const invalidQuery = slash.repeat(4) + 'UniversalElementorSuite' + slash.repeat(4) + 'Dynamic_Query_Engine::instance();';
@@ -18,6 +20,7 @@ const checks = [
   ['template hydration validates only bundled UAS widgets, not native Elementor widgets', source.includes(customWidgetOnlyGuard)],
   ['class_exists checks retain escaped namespace strings', source.includes("class_exists('" + slash.repeat(4) + "UniversalElementorSuite")],
   ['custom kit exporter rejects missing selected templates instead of silently omitting them', source.includes("missing_template") && source.includes("is_readable($template_path)") && source.includes("قالب انتخاب‌شده")],
+  ['live portability fixtures only request the canonical existing Elementor template', liveHarness.includes("'template-hero-section'") && liveE2E.includes('"template-hero-section"') && !liveHarness.includes('hero-legal-luxury') && !liveE2E.includes('hero-legal-luxury')],
 ];
 
 for (const [label, passed] of checks) {
