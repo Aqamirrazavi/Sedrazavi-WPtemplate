@@ -369,7 +369,7 @@ class Package_Exporter {
             if (file_exists($bridge_php)) {
                 // A portable kit must never claim the parent plugin's global UAS_PATH constant.
                 // Give each kit a unique path constant so it can coexist with the full suite and other kits.
-                $kit_path_constant = 'UAS_KIT_PATH_' . strtoupper($fn_slug);
+                $kit_path_constant = 'UAS_KIT_PATH_' . $fn_slug;
                 $bridge_source = (string) file_get_contents($bridge_php);
                 $bundle_files['includes/class-theme-builder-bridge.php'] = str_replace('UAS_PATH', $kit_path_constant, $bridge_source);
             }
@@ -385,7 +385,7 @@ class Package_Exporter {
         if ($include_gutenberg) {
             $gb_php = UAS_PATH . 'includes/class-gutenberg-blocks.php';
             if (file_exists($gb_php)) {
-                $kit_path_constant = 'UAS_KIT_PATH_' . strtoupper($fn_slug);
+                $kit_path_constant = 'UAS_KIT_PATH_' . $fn_slug;
                 $gutenberg_source = (string) file_get_contents($gb_php);
                 $bundle_files['includes/class-gutenberg-blocks.php'] = str_replace('UAS_PATH', $kit_path_constant, $gutenberg_source);
             }
