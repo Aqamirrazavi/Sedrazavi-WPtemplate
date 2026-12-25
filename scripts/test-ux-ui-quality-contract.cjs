@@ -133,6 +133,8 @@ assert.ok(reactClientPortal.includes("setCaseDataStatus('error')"), 'client port
 assert.ok(!reactClientPortal.includes("userName || 'مهندس علیرضا رادمنش'"), 'React client portal must not inject a fabricated client identity');
 assert.ok(lawyerDashboard.includes('demoMode?: boolean'), 'lawyer dashboard exposes an explicit demo-mode switch');
 assert.ok(lawyerDashboard.includes('serverContext?.demoMode === true'), 'sample records require explicit server-side demo-mode opt-in');
+assert.ok(lawyerDashboard.includes("userRole = 'client'"), 'React dashboard defaults to the least-privileged client role');
+assert.ok(lawyerDashboard.includes('return false; // Default deny'), 'dashboard UI capabilities fail closed when role context is absent');
 assert.ok(lawyerDashboard.includes('Array.isArray(serverContext?.cases)'), 'lawyer dashboard consumes only an explicit server-provided case array');
 assert.ok(lawyerDashboard.includes("fetch(casesEndpoint"), 'lawyer dashboard retrieves authorized cases from the WordPress REST API');
 assert.ok(lawyerDashboard.includes("'X-WP-Nonce': restNonce"), 'lawyer dashboard sends the WordPress REST nonce');
