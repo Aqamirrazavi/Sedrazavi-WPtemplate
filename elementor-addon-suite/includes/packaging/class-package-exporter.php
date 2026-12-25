@@ -758,11 +758,15 @@ register_activation_hook(__FILE__, function() {
     };
 
     \$skipped_missing = [];
+    \$import_diagnostics = [];
     foreach (glob(\$tpl_dir . '*.json') as \$file) {
         \$tpl_slug = basename(\$file, '.json');
         \$raw = @file_get_contents(\$file);
         \$data = @json_decode(\$raw, true);
-        if (!is_array(\$data) || empty(\$data['title']) || empty(\$data['content'])) continue;
+        if (!is_array(\$data) || empty(\$data['title']) || empty(\$data['content'])) {
+            \$import_diagnostics[\$tpl_slug] = ['status' => 'invalid_template_json'];
+            continue;
+        }
 
         \$required_widgets = \$extract_widgets(\$data['content']);
         \$missing_for_tpl = [];
@@ -779,6 +783,7 @@ register_activation_hook(__FILE__, function() {
         }
         if (!empty(\$missing_for_tpl)) {
             \$skipped_missing[\$tpl_slug] = \$missing_for_tpl;
+            \$import_diagnostics[\$tpl_slug] = ['status' => 'missing_widget_files', 'missing_widgets' => \$missing_for_tpl];
             continue;
         }
 
@@ -792,8 +797,22 @@ register_activation_hook(__FILE__, function() {
             'meta_value'     => \$tpl_slug,
         ]);
 
-        if (empty(\$exists)) {
-            \$type = \$data['type'] ?? 'section';
+        if (!empty(\$exists)) {
+            \$existing_id = (int) \$exists[0]->ID;
+            \$existing_data = get_post_meta(\$existing_id, '_elementor_data', true);
+            \$existing_decoded = is_string(\$existing_data) ? json_decode(\$existing_data, true) : [];
+            if (is_array(\$existing_decoded) && \$existing_decoded === \$data['content']) {
+                // Reuse only an identical existing template; never overwrite a customer's edited content.
+                update_post_meta(\$existing_id, '_uas_package_id', '{$slug}');
+                update_post_meta(\$existing_id, '_uas_required_widgets', \$required_widgets);
+                \$import_diagnostics[\$tpl_slug] = ['status' => 'reused_existing_identical', 'post_id' => \$existing_id];
+            } else {
+                \$import_diagnostics[\$tpl_slug] = ['status' => 'conflict_existing_slug', 'post_id' => \$existing_id];
+            }
+            continue;
+        }
+
+        \$type = \$data['type'] ?? 'section';
             \$pid = wp_insert_post([
                 'post_title'   => sanitize_text_field(\$data['title']),
                 'post_type'    => 'elementor_library',
@@ -811,13 +830,18 @@ register_activation_hook(__FILE__, function() {
                 update_post_meta(\$pid, '_uas_custom_tpl_slug', \$tpl_slug);
                 update_post_meta(\$pid, '_uas_package_id', '{$slug}');
                 update_post_meta(\$pid, '_uas_required_widgets', \$required_widgets);
+                \$import_diagnostics[\$tpl_slug] = ['status' => 'imported', 'post_id' => (int) \$pid];
+            } else {
+                \$import_diagnostics[\$tpl_slug] = [
+                    'status' => 'insert_failed',
+                    'error' => is_wp_error(\$pid) ? \$pid->get_error_message() : 'empty_post_id',
+                ];
             }
         }
     }
 
-    if (!empty(\$skipped_missing)) {
-        update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
-    }
+    update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
+    update_option('uas_template_import_diagnostics_{$slug}', \$import_diagnostics);
 
     if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
         \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
