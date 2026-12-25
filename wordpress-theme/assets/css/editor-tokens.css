@@ -1,0 +1,60 @@
+/**
+ * SedRazavi Gutenberg editor token bridge.
+ * Mirrors the theme's canonical semantic tokens without importing front-end layout CSS.
+ */
+:root,
+.editor-styles-wrapper {
+  --sr-bg: #060B18;
+  --sr-text-primary: #F8FAFC;
+  --sr-font-family: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sr-gold-text: #D4AF37;
+  --sr-gold-accent: #D4AF37;
+  --sr-text-inverted: #0B132B;
+  --sr-border: rgba(212, 175, 55, 0.22);
+}
+
+[data-theme="light"],
+.editor-styles-wrapper[data-theme="light"],
+[data-color-scheme="light"] .editor-styles-wrapper {
+  --sr-bg: #F8FAFC;
+  --sr-text-primary: #0F172A;
+  --sr-gold-text: #8A6908;
+  --sr-gold-accent: #AA820A;
+  --sr-text-inverted: #F8FAFC;
+  --sr-border: rgba(170, 130, 10, 0.22);
+}
+
+.editor-styles-wrapper {
+  font-family: var(--sr-font-family);
+  line-height: 1.75;
+}
+
+html[dir="rtl"] .editor-styles-wrapper {
+  direction: rtl;
+  text-align: start;
+}
+
+html[dir="ltr"] .editor-styles-wrapper {
+  direction: ltr;
+  text-align: start;
+}
+
+.editor-styles-wrapper :where(button, .wp-element-button, input, select, textarea) {
+  min-block-size: 44px;
+}
+
+.editor-styles-wrapper :focus-visible {
+  outline: 3px solid var(--sr-gold-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-styles-wrapper *,
+  .editor-styles-wrapper *::before,
+  .editor-styles-wrapper *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
