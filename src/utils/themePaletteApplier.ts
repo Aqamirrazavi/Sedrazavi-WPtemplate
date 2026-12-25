@@ -83,7 +83,7 @@ export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteC
   --e-global-color-primary: ${light.goldPrimary};
   --e-global-color-secondary: ${light.goldSecondary};
   --e-global-color-text: ${light.text};
-  --e-global-color-accent: ${light.goldPrimary};
+  --e-global-color-accent: ${lightGoldText};
   --e-global-color-sr_gold_main: ${light.goldPrimary};
   --e-global-color-sr_gold_secondary: ${light.goldSecondary};
   --e-global-color-sr_court_navy: ${light.text};
@@ -113,7 +113,7 @@ export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteC
   --e-global-color-primary: ${dark.goldPrimary};
   --e-global-color-secondary: ${dark.goldGlow};
   --e-global-color-text: ${dark.text};
-  --e-global-color-accent: ${dark.goldGlow};
+  --e-global-color-accent: ${darkGoldText};
   --e-global-color-sr_gold_main: ${dark.goldPrimary};
   --e-global-color-sr_gold_secondary: ${dark.goldGlow};
   --e-global-color-sr_court_navy: ${dark.cardBg};
@@ -185,8 +185,8 @@ button, select, input, a {
 .elementor-widget-icon .elementor-icon,
 .elementor-icon-box-icon .elementor-icon,
 .elementor-view-stacked .elementor-icon {
-  fill: var(--sr-gold-primary, #D4AF37) !important;
-  color: var(--sr-gold-primary, #D4AF37) !important;
+  fill: var(--sr-gold-text, var(--sr-gold-primary, #D4AF37)) !important;
+  color: var(--sr-gold-text, var(--sr-gold-primary, #D4AF37)) !important;
 }
 
 .elementor-button,
