@@ -695,7 +695,7 @@ add_action('elementor/elements/categories_registered', function(\$elements_manag
 });
 
 // 1. Verify the archive at activation and defer Elementor template hydration
-// until the next init request, after Elementor has registered elementor_library.
+// until wp_loaded, after all active plugins have registered their post types.
 register_activation_hook(__FILE__, function() {
     \$integrity = uas_verify_bundle_checksums_{$fn_slug}();
     update_option('uas_bundle_integrity_{$slug}', \$integrity);
@@ -710,7 +710,7 @@ register_activation_hook(__FILE__, function() {
     }
 });
 
-add_action('init', function() {
+add_action('wp_loaded', function() {
     if (!get_option('uas_bundle_templates_pending_{$slug}')) {
         return;
     }
