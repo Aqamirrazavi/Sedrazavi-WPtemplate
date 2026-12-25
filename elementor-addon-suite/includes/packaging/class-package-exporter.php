@@ -486,6 +486,9 @@ add_action('plugins_loaded', function() {
 
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return;
+    }
     \$elements_manager->add_category(
         'universal-addon-suite',
         [
@@ -686,6 +689,9 @@ function uas_verify_bundle_checksums_{$fn_slug}() {
 }
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return;
+    }
     \$elements_manager->add_category(
         'universal-addon-suite',
         [
