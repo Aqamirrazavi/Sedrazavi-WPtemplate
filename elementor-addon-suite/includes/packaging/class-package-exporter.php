@@ -474,12 +474,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Category fallback definition if parent suite is not active
-if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
-    class UniversalElementorSuite_Plugin_Fallback {
-        const CATEGORY_SLUG = 'universal-addon-suite';
-    }
-    class_alias('UniversalElementorSuite_Plugin_Fallback', 'UniversalElementorSuite\\\\Plugin');
-}
+
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
     \$elements_manager->add_category(
@@ -499,6 +494,11 @@ add_action('elementor/elements/categories_registered', function(\$elements_manag
 });
 
 add_action('elementor/widgets/register', function(\$widgets_manager) {
+    // The canonical suite already registers the same widget classes. Do not load
+    // a second copy from this custom kit when the core suite is active.
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return;
+    }
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
@@ -574,25 +574,25 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $has_cpts      = !empty($manifest['capabilities']['cpt_schemas']);
         $fn_slug       = str_replace('-', '_', sanitize_key($slug));
 
-        $bridge_code = $has_bridge ? "if (file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
+        $bridge_code = $has_bridge ? "if (!class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge') && file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
     require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
-        \\UniversalElementorSuite\\Theme_Builder_Bridge::instance();
-    }
+}
+if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
+    \\UniversalElementorSuite\\Theme_Builder_Bridge::instance();
 }" : "";
 
-        $query_code = $has_query ? "if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
+        $query_code = $has_query ? "if (!class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine') && file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
     require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-        \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
-    }
+}
+if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
+    \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
 }" : "";
 
-        $gutenberg_code = $has_gutenberg ? "if (file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
+        $gutenberg_code = $has_gutenberg ? "if (!class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks') && file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
     require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
-        \\UniversalElementorSuite\\Gutenberg_Blocks::instance();
-    }
+}
+if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
+    \\UniversalElementorSuite\\Gutenberg_Blocks::instance();
 }" : "";
 
         $cpt_code = $has_cpts ? "if (file_exists(__DIR__ . '/includes/class-kit-cpt-schemas.php')) {
@@ -838,17 +838,18 @@ add_action('wp_loaded', function() {
     delete_option('uas_bundle_templates_pending_{$slug}');
 }, 99);
 
-// 2. Load Optional Theme Builder Bridge
-{$bridge_code}
-
-// 3. Load Optional Dynamic Query Engine
-{$query_code}
-
-// 3B. Load Optional Selected Gutenberg Blocks
-{$gutenberg_code}
-
-// 3C. Load Optional Portable CPT Schemas
-{$cpt_code}
+// Load optional shared modules after the canonical suite has initialized.
+// This prevents duplicate class declarations when the full suite is also active.
+add_action('plugins_loaded', function() {
+    // 2. Optional Theme Builder Bridge
+    {$bridge_code}
+    // 3. Optional Dynamic Query Engine
+    {$query_code}
+    // 3B. Optional Selected Gutenberg Blocks
+    {$gutenberg_code}
+    // 3C. Portable CPT Schemas (kit-specific, safe to load alongside the core)
+    {$cpt_code}
+}, 30);
 
 // 4. Register Custom Selected Widgets in Elementor
 add_action('elementor/widgets/register', function(\$widgets_manager) {
