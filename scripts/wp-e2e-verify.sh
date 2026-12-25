@@ -137,7 +137,18 @@ wp eval '
   }
   $tpls = get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_package_id", "meta_value" => "e2e-legal-sovereign-kit"]);
   if (empty($tpls)) {
-    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\n");
+    $existing_by_slug = get_posts(["post_type" => "elementor_library", "post_status" => "any", "posts_per_page" => 5, "meta_key" => "_uas_custom_tpl_slug", "meta_value" => "template-hero-section"]);
+    $diagnostics = [
+      "plugin_main_file_exists" => file_exists(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/e2e-legal-sovereign-kit.php"),
+      "template_dir_exists" => is_dir(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/templates"),
+      "template_file_exists" => is_file(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/templates/template-hero-section.json"),
+      "elementor_library_registered" => post_type_exists("elementor_library"),
+      "bundle_integrity" => get_option("uas_bundle_integrity_e2e-legal-sovereign-kit"),
+      "template_import_diagnostics" => get_option("uas_template_import_diagnostics_e2e-legal-sovereign-kit"),
+      "skipped_templates" => get_option("uas_skipped_templates_e2e-legal-sovereign-kit"),
+      "existing_template_ids" => array_map(static function($post) { return (int) $post->ID; }, $existing_by_slug),
+    ];
+    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit! Diagnostics: " . wp_json_encode($diagnostics) . "\n");
     exit(1);
   }
   if (!post_type_exists("portfolio") || !post_type_exists("services")) {
