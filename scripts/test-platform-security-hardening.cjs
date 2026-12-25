@@ -77,6 +77,12 @@ check('Custom project kit generator emits syntactically valid single-leading-sla
   assert.ok(!packageExporter.includes('isset(\\\\\\\\Elementor\\\\\\\\Plugin::\\$instance->files_manager)'));
 });
 
+check('Offline phase-two harness supplies WordPress taxonomy APIs used by the package installer', () => {
+  assert.ok(phase2Harness.includes("function taxonomy_exists($taxonomy)"));
+  assert.ok(phase2Harness.includes("function register_taxonomy($taxonomy"));
+  assert.ok(phase2Harness.includes("function wp_set_object_terms($object_id"));
+});
+
 check('Custom kit packaging rejects missing or invalid templates and E2E selects a real template', () => {
   assert.ok(packageExporter.includes("if (!file_exists($t_file))"));
   assert.ok(packageExporter.includes("$template_data = json_decode"));
