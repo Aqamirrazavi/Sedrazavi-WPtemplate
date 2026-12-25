@@ -142,7 +142,6 @@ class SedRazavi_Dynamic_Client_Dashboard {
                         </div>
                     <?php endif; ?>
                 </div>
-div>
             </div>
         </div>
         <?php
@@ -159,8 +158,18 @@ div>
 
     public function rest_get_portal_summary() {
         $user_id = get_current_user_id();
-        $vip_status = SedRazavi_VIP_Paywall::get_instance()->get_user_vip_status($user_id);
-        $licenses = $user_id ? (get_user_meta($user_id, '_sedrazavi_spotplayer_licenses', true) ?: []) : [];
+        $vip_status = ['isVip' => false, 'daysRemaining' => 0];
+        if (class_exists('SedRazavi_VIP_Paywall')) {
+            $vip_service = SedRazavi_VIP_Paywall::get_instance();
+            if (is_object($vip_service) && method_exists($vip_service, 'get_user_vip_status')) {
+                $status = $vip_service->get_user_vip_status($user_id);
+                if (is_array($status)) {
+                    $vip_status = wp_parse_args($status, $vip_status);
+                }
+            }
+        }
+        $licenses = $user_id ? get_user_meta($user_id, '_sedrazavi_spotplayer_licenses', true) : [];
+        $licenses = is_array($licenses) ? $licenses : [];
 
         return rest_ensure_response([
             'isLoggedIn' => is_user_logged_in(),
