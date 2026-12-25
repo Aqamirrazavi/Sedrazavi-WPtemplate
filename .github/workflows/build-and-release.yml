@@ -148,7 +148,9 @@ jobs:
   wp-live-e2e:
     name: Live WordPress + WP-CLI E2E Verification
     needs: build-and-package
-    if: github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true
+    # Run the disposable Docker WordPress E2E suite on pull requests by default;
+    # manual runs can still opt in through the workflow_dispatch input.
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
