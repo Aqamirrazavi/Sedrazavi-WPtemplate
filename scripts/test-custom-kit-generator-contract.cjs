@@ -17,6 +17,7 @@ const checks = [
   ['custom kit generator does not contain over-escaped dynamic query expression', !source.includes(invalidQuery)],
   ['template hydration validates only bundled UAS widgets, not native Elementor widgets', source.includes(customWidgetOnlyGuard)],
   ['class_exists checks retain escaped namespace strings', source.includes("class_exists('" + slash.repeat(4) + "UniversalElementorSuite")],
+  ['custom kit exporter rejects missing selected templates instead of silently omitting them', source.includes("missing_template") && source.includes("is_readable($template_path)") && source.includes("قالب انتخاب‌شده")],
 ];
 
 for (const [label, passed] of checks) {
