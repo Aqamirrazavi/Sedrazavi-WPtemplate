@@ -297,7 +297,7 @@ class Package_Exporter {
                     }
                 }
             } else {
-                $base_name = str_replace('uas_', '', str_replace('_', '-', $w_raw));
+                $base_name = str_replace('_', '-', str_replace('uas_', '', $w_raw));
                 $w_file = 'class-widget-' . $base_name . '.php';
                 $src_w = UAS_PATH . 'includes/widgets/' . $w_file;
                 if (file_exists($src_w) && empty($added_files['w:' . $w_file])) {
