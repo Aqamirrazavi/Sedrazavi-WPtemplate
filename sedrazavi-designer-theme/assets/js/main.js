@@ -100,6 +100,7 @@
         if (modeToggleBtn) {
             const icon = modeToggleBtn.querySelector('.sr-mode-icon');
             if (icon) icon.textContent = mode === 'dark' ? '🌙' : '☀️';
+            modeToggleBtn.setAttribute('aria-pressed', mode === 'light' ? 'true' : 'false');
         }
         if (save) {
             storageSet('sr_theme_mode', mode);
