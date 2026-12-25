@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const read = (file) => fs.readFileSync(file, 'utf8');
 const tokens = JSON.parse(read('elementor-addon-suite/assets/tokens.json'));
+const blockTheme = JSON.parse(read('wordpress-theme/theme.json'));
 const variables = read('elementor-addon-suite/assets/css/variables.css');
 const coreCss = read('elementor-addon-suite/assets/css/widgets-core.css');
 const lawThemeCss = read('wordpress-theme/style.css');
@@ -50,6 +51,10 @@ assert.ok(lawThemeCss.includes('color: var(--sr-gold-text, var(--sr-gold-accent)
 assert.ok(lawThemeCss.includes('prefers-reduced-motion: reduce'));
 assert.ok(lawThemeCss.includes('forced-colors: active'));
 assert.ok(lawThemeCss.includes('min-block-size: 44px'));
+const blockPalette = blockTheme.settings.color.palette;
+for (const slug of ['gold-text-accessible', 'success-text-accessible', 'warning-text-accessible', 'danger-text-accessible', 'muted-text-accessible']) {
+  assert.ok(blockPalette.some((item) => item.slug === slug), 'Gutenberg exposes accessible semantic color: ' + slug);
+}
 for (const id of ['sr-theme-toggle', 'sr-palette-trigger', 'sr-palette-menu', 'sr-mobile-menu-btn', 'sr-mobile-drawer', 'sr-drawer-backdrop']) assert.ok(designerHeader.includes('id="' + id + '"'));
 assert.ok(!designerHeader.includes('aria-controls="document"'));
 assert.ok(designerFooter.includes('aria-labelledby="sr-consultation-title"'));
