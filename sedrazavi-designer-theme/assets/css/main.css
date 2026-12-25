@@ -1691,7 +1691,7 @@ html[data-theme="light"] {
     color: var(--sr-text, #F8FAFC);
 }
 .sr-empty-state h3 { margin: 0; font-size: 1rem; color: inherit; }
-.sr-empty-state p { margin: 0; color: var(--sr-muted, #94A3B8); line-height: 1.8; }
+.sr-empty-state p { margin: 0; color: var(--sr-muted-text, var(--sr-muted, #94A3B8)); line-height: 1.8; }
 :where(.entry-content, .sr-article-content, .sr-legal-content) a:not(.sr-btn):not(.button) {
     text-decoration: underline;
     text-decoration-thickness: .08em;
