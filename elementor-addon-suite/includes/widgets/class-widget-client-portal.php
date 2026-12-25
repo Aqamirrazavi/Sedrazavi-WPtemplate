@@ -117,10 +117,10 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
                         <?php
                         // Prefer the live multi-niche customer dashboard; fall back to the
                         // legal client portal only when the companion dashboard is absent.
-                        if (function_exists('shortcode_exists') && \\shortcode_exists('sedrazavi_dynamic_portal')) {
-                            echo \\do_shortcode('[sedrazavi_dynamic_portal]');
-                        } elseif (function_exists('shortcode_exists') && \\shortcode_exists('sedrazavi_client_portal')) {
-                            echo \\do_shortcode('[sedrazavi_client_portal]');
+                        if (function_exists('shortcode_exists') && \shortcode_exists('sedrazavi_dynamic_portal')) {
+                            echo \do_shortcode('[sedrazavi_dynamic_portal]');
+                        } elseif (function_exists('shortcode_exists') && \shortcode_exists('sedrazavi_client_portal')) {
+                            echo \do_shortcode('[sedrazavi_client_portal]');
                         } else {
                             echo '<p class="uas-client-portal-empty" role="status">' .
                                 esc_html__('برای نمایش اطلاعات پنل، افزونه خدمات مشتری را فعال کنید.', 'universal-elementor-suite') .
