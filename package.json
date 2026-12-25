@@ -41,7 +41,8 @@
     "test:design-tokens": "node scripts/test-design-token-sync-guard.cjs",
     "test:mcp-bridge": "node scripts/test-mcp-bridge-contract.cjs",
     "test:news-ticker": "node scripts/test-news-ticker-count.cjs",
-    "test:react-mount": "node scripts/test-react-widget-mount-contract.cjs && node scripts/test-cloud-catalog-security.cjs"
+    "test:react-mount": "node scripts/test-react-widget-mount-contract.cjs && node scripts/test-cloud-catalog-security.cjs",
+    "test:ux-a11y": "node scripts/test-phase4-design-system.cjs && node scripts/test-responsive-accessibility-contract.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
