@@ -42,11 +42,11 @@ if ($is_elementor && have_posts()) {
         <div class="sr-container sr-hero-container">
             <div class="sr-hero-badge">
                 <span class="sr-badge-dot"></span>
-                <span>معمار سیستم‌های بدون کدنویسی • لندینگ‌پیج‌های فوق‌سریع با المنتور</span>
+                <span>معمار سیستم‌های وردپرسی • لندینگ‌پیج‌های بهینه با المنتور</span>
             </div>
 
             <h1 class="sr-hero-title">
-                طراحی وب‌سایت‌های نئونی، مدرن و پرفروش<br>
+                طراحی وب‌سایت‌های نئونی، مدرن و هدفمند<br>
                 <span class="sr-gradient-text">با قدرت المنتور</span>
                 <span class="sr-typing-wrap">
                     و <span class="sr-typed-text" data-phrases='["طراحی واکنش‌گرا", "۶۶ پالت رنگی", "ویجت‌های قابل تنظیم", "پشتیبانی فارسی و RTL", "پورتال تعاملی مشتری"]'>معماری بدون کدنویسی</span>
