@@ -13,7 +13,7 @@
 }
 
 .uas-widget-container :focus-visible {
-  outline: 2px solid var(--uas-accent-color, #D4AF37);
+  outline: 2px solid var(--uas-focus-color, #1D4ED8);
   outline-offset: 2px;
 }
 
