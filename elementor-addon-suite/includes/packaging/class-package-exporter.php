@@ -837,7 +837,6 @@ register_activation_hook(__FILE__, function() {
                     'error' => is_wp_error(\$pid) ? \$pid->get_error_message() : 'empty_post_id',
                 ];
             }
-        }
     }
 
     update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
