@@ -121,6 +121,11 @@ assert.ok(!reactClientPortal.includes("userName || 'مهندس علیرضا را
 assert.ok(lawyerDashboard.includes('demoMode?: boolean'), 'lawyer dashboard exposes an explicit demo-mode switch');
 assert.ok(lawyerDashboard.includes('serverContext?.demoMode === true'), 'sample records require explicit server-side demo-mode opt-in');
 assert.ok(lawyerDashboard.includes('Array.isArray(serverContext?.cases)'), 'lawyer dashboard consumes only an explicit server-provided case array');
+assert.ok(lawyerDashboard.includes("fetch(casesEndpoint"), 'lawyer dashboard retrieves authorized cases from the WordPress REST API');
+assert.ok(lawyerDashboard.includes("'X-WP-Nonce': restNonce"), 'lawyer dashboard sends the WordPress REST nonce');
+assert.ok(lawyerDashboard.includes("credentials: 'same-origin'"), 'lawyer dashboard keeps REST requests same-origin');
+assert.ok(lawyerDashboard.includes("setCaseDataStatus('error')"), 'lawyer dashboard exposes REST load failures instead of inventing records');
+assert.ok(lawyerDashboard.includes('caseDataStatus={caseDataStatus}'), 'executive dashboard receives the real case-loading state');
 assert.ok(executiveDashboard.includes('demoMode?: boolean'), 'executive dashboard receives explicit demo-mode state');
 assert.ok(executiveDashboard.includes('if (!demoMode)'), 'executive dashboard suppresses fabricated operational metrics outside demo mode');
 console.log('UX/UI quality contract: PASS');
