@@ -17,9 +17,15 @@ html[data-theme="light"] {
 
   --uas-primary-color: #2563EB;
   --uas-primary-hover: #1D4ED8;
+  --uas-on-primary: #FFFFFF;
+  --uas-focus-color: #1D4ED8;
   --uas-secondary-color: #0B132B;
   --uas-accent-color: #D4AF37;
   --uas-accent-hover: #AA820A;
+  --uas-accent-text: #8A6908;
+  --uas-success-text: #047857;
+  --uas-warning-text: #92400E;
+  --uas-danger-text: #B91C1C;
 
   --uas-text-main: #0F172A;
   --uas-text-secondary: #334155;
@@ -87,8 +93,14 @@ body.dark-mode {
 
   --uas-primary-color: #3B82F6;
   --uas-primary-hover: #2563EB;
+  --uas-on-primary: #0B132B;
+  --uas-focus-color: #E5C158;
   --uas-accent-color: #D4AF37;
   --uas-accent-hover: #E5C158;
+  --uas-accent-text: #E5C158;
+  --uas-success-text: #6EE7B7;
+  --uas-warning-text: #FCD34D;
+  --uas-danger-text: #FCA5A5;
 
   --uas-text-main: #F8FAFC;
   --uas-text-secondary: #CBD5E1;
@@ -128,3 +140,64 @@ body.dark-mode {
 .uas-align-end {
   text-align: end;
 }
+
+
+/* Semantic interaction, accessibility and motion tokens (WCAG 2.2 AA baseline). */
+:root,
+html[data-theme="light"] {
+  --uas-focus-color: #1D4ED8;
+  --uas-focus-ring: 0 0 0 2px var(--uas-bg-surface), 0 0 0 4px var(--uas-focus-color);
+  --uas-focus-offset: 3px;
+  --uas-motion-fast: 120ms;
+  --uas-motion-standard: 200ms;
+  --uas-motion-slow: 320ms;
+  --uas-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --uas-layer-dropdown: 100;
+  --uas-layer-sticky: 200;
+  --uas-layer-overlay: 800;
+  --uas-layer-modal: 900;
+  --uas-layer-toast: 1000;
+}
+html[data-theme="dark"],
+html.dark,
+.dark,
+body.dark-mode {
+  --uas-focus-color: #E5C158;
+}
+
+/* Visible keyboard focus: never remove the browser's only focus indicator. */
+.uas-widget-container :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible,
+.uas-widget-container :where([role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"]):focus-visible {
+  outline: 2px solid var(--uas-focus-color, #1D4ED8);
+  outline-offset: var(--uas-focus-offset, 3px);
+  box-shadow: var(--uas-focus-ring);
+}
+.uas-widget-container :where(button, input[type="button"], input[type="submit"], input[type="reset"], select) {
+  min-height: 44px;
+}
+.uas-widget-container :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+}
+.uas-widget-container :where(img, video, iframe, table) {
+  max-width: 100%;
+}
+.uas-widget-container :where(a, button) {
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uas-widget-container *,
+  .uas-widget-container *::before,
+  .uas-widget-container *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Contrast-safe semantic foreground utilities. */
+.uas-text-accent { color: var(--uas-accent-text, #8A6908); }
+.uas-text-success { color: var(--uas-success-text, #047857); }
+.uas-text-warning { color: var(--uas-warning-text, #92400E); }
+.uas-text-danger { color: var(--uas-danger-text, #B91C1C); }

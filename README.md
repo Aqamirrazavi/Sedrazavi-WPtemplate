@@ -115,3 +115,15 @@ node scripts/pack-theme-zips.cjs
 - [دریافت بسته‌های نصب پوسته و افزونه‌های حقوقی (Artifact با checksum)](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/50906572233/artifacts/17484221378)
 
 > این پیوند، نسخه توسعه‌ای را معرفی می‌کند؛ انتشار نهایی منوط به عبور از آزمون‌های نصب، امنیت و پذیرش محیط staging است.
+
+
+---
+
+## استانداردهای تجربه کاربری، طراحی و کیفیت محصول (2026)
+
+برای معیارهای الزام‌آور طراحی و پذیرش، این اسناد را ببینید:
+- [استاندارد UX/UI و Design System](docs/UX_UI_DESIGN_SYSTEM_STANDARD.md)
+- [دفتر ثبت شکاف‌های کیفیت محصول و معیارهای انتشار](docs/PRODUCT_QUALITY_GAP_REGISTER_2026-12-25.md)
+- [قرارداد بومی Elementor/Gutenberg و قابلیت انتقال v31](docs/v31_spec/SedRazavi_Native_Elementor_Gutenberg_Portability_Spec_v31.md)
+
+**قاعده انتشار:** ادعاهای تعداد ویجت/قالب، تعداد تست، سازگاری و آمادگی تجاری باید به commit مشخص و شواهد اجرای متناظر متصل باشند. وجود مستند یا تعریف workflow به‌تنهایی اثبات اجرای موفق نیست. معیار دسترس‌پذیری پایه WCAG 2.2 AA است و نیازمند بررسی خودکار و دستی است.

@@ -62,7 +62,9 @@ class Package_Exporter {
 
         $base_php = UAS_PATH . 'includes/class-widget-base.php';
         if (file_exists($base_php)) {
-            $bundle_files['includes/class-widget-base.php'] = (string) file_get_contents($base_php);
+            $base_source = (string) file_get_contents($base_php);
+            // Keep the standalone base independent from the full-suite Plugin class.
+            $bundle_files['includes/class-widget-base.php'] = str_replace('Plugin::CATEGORY_SLUG', "'universal-addon-suite'", $base_source);
         }
         $core_css = UAS_PATH . 'assets/css/widgets-core.css';
         if (file_exists($core_css)) {
@@ -174,9 +176,29 @@ class Package_Exporter {
         if (empty($project_slug)) {
             $project_slug = 'custom-elementor-suite';
         }
+        // Match the generated plugin's slug-scoped constants exactly.
+        $fn_slug = str_replace('-', '_', sanitize_key($project_slug));
 
         $selected_widgets   = !empty($params['selected_widgets']) && is_array($params['selected_widgets']) ? array_map('sanitize_key', $params['selected_widgets']) : [];
         $templates          = !empty($params['selected_templates']) && is_array($params['selected_templates']) ? array_map('sanitize_key', $params['selected_templates']) : [];
+        // Fail closed when a requested template does not exist. Silently omitting it
+        // produces a valid-looking ZIP that cannot hydrate the promised Elementor library.
+        foreach ($templates as $template_slug) {
+            $template_path = UAS_PATH . 'templates/' . $template_slug . '.json';
+            if (!is_file($template_path)) {
+                $template_path = UAS_PATH . 'templates/popups/' . $template_slug . '.json';
+            }
+            if (!is_file($template_path) || !is_readable($template_path)) {
+                return [
+                    'success' => false,
+                    'error'   => sprintf(
+                        'قالب انتخاب‌شده «%s» در کتابخانه موجود یا قابل خواندن نیست؛ بسته بدون آن ساخته نشد.',
+                        $template_slug
+                    ),
+                    'missing_template' => $template_slug,
+                ];
+            }
+        }
         $raw_blocks         = !empty($params['selected_blocks']) && is_array($params['selected_blocks']) ? $params['selected_blocks'] : [];
         $raw_cpts           = !empty($params['selected_cpts']) && is_array($params['selected_cpts']) ? $params['selected_cpts'] : [];
         $design_tokens      = !empty($params['design_tokens']) && is_array($params['design_tokens']) ? $params['design_tokens'] : [];
@@ -308,7 +330,9 @@ class Package_Exporter {
 
         $base_php = UAS_PATH . 'includes/class-widget-base.php';
         if (file_exists($base_php)) {
-            $bundle_files['includes/class-widget-base.php'] = (string) file_get_contents($base_php);
+            $base_source = (string) file_get_contents($base_php);
+            // Keep the standalone base independent from the full-suite Plugin class.
+            $bundle_files['includes/class-widget-base.php'] = str_replace('Plugin::CATEGORY_SLUG', "'universal-addon-suite'", $base_source);
         }
         $core_css = UAS_PATH . 'assets/css/widgets-core.css';
         if (file_exists($core_css)) {
@@ -349,7 +373,11 @@ class Package_Exporter {
         if ($include_bridge) {
             $bridge_php = UAS_PATH . 'includes/class-theme-builder-bridge.php';
             if (file_exists($bridge_php)) {
-                $bundle_files['includes/class-theme-builder-bridge.php'] = (string) file_get_contents($bridge_php);
+                // A portable kit must never claim the parent plugin's global UAS_PATH constant.
+                // Give each kit a unique path constant so it can coexist with the full suite and other kits.
+                $kit_path_constant = 'UAS_KIT_PATH_' . $fn_slug;
+                $bridge_source = (string) file_get_contents($bridge_php);
+                $bundle_files['includes/class-theme-builder-bridge.php'] = str_replace('UAS_PATH', $kit_path_constant, $bridge_source);
             }
         }
 
@@ -363,7 +391,9 @@ class Package_Exporter {
         if ($include_gutenberg) {
             $gb_php = UAS_PATH . 'includes/class-gutenberg-blocks.php';
             if (file_exists($gb_php)) {
-                $bundle_files['includes/class-gutenberg-blocks.php'] = (string) file_get_contents($gb_php);
+                $kit_path_constant = 'UAS_KIT_PATH_' . $fn_slug;
+                $gutenberg_source = (string) file_get_contents($gb_php);
+                $bundle_files['includes/class-gutenberg-blocks.php'] = str_replace('UAS_PATH', $kit_path_constant, $gutenberg_source);
             }
             foreach ($gutenberg_blocks as $gb_slug) {
                 $block_dir = UAS_PATH . 'blocks/' . $gb_slug . '/';
@@ -461,14 +491,12 @@ if (!defined('ABSPATH')) {
 }
 
 // Category fallback definition if parent suite is not active
-if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
-    class UniversalElementorSuite_Plugin_Fallback {
-        const CATEGORY_SLUG = 'universal-addon-suite';
-    }
-    class_alias('UniversalElementorSuite_Plugin_Fallback', 'UniversalElementorSuite\\\\Plugin');
-}
+// Widget category slug is defined by this package; never alias the parent's Plugin class.
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // The full suite owns the shared category when active.
+    }
     \$elements_manager->add_category(
         'universal-addon-suite',
         [
@@ -486,13 +514,16 @@ add_action('elementor/elements/categories_registered', function(\$elements_manag
 });
 
 add_action('elementor/widgets/register', function(\$widgets_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Avoid loading duplicate widget classes; the parent suite registers them.
+    }
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
     if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
         require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
         if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-            \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+            \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
         }
     }
 
@@ -515,6 +546,9 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
 });
 
 \$uas_register_standalone_assets = function() {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Parent Asset_Manifest owns shared UAS handles and assets.
+    }
     if (file_exists(__DIR__ . '/assets/css/widgets-core.css')) {
         wp_register_style('uas-widgets-core', plugins_url('assets/css/widgets-core.css', __FILE__), [], '{$version}');
         wp_enqueue_style('uas-widgets-core');
@@ -561,26 +595,32 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $has_cpts      = !empty($manifest['capabilities']['cpt_schemas']);
         $fn_slug       = str_replace('-', '_', sanitize_key($slug));
 
-        $bridge_code = $has_bridge ? "if (file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
-    require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
-        \\\\UniversalElementorSuite\\\\Theme_Builder_Bridge::instance();
+        $bridge_code = $has_bridge ? "add_action('plugins_loaded', function() {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
+        require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
+        if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
+            \\UniversalElementorSuite\\Theme_Builder_Bridge::instance();
+        }
     }
-}" : "";
+}, 30);" : "";
 
-        $query_code = $has_query ? "if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
-    require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-        \\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();
+        $query_code = $has_query ? "add_action('plugins_loaded', function() {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
+        require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
+        if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
+            \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
+        }
     }
-}" : "";
+}, 30);" : "";
 
-        $gutenberg_code = $has_gutenberg ? "if (file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
-    require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
-        \\\\UniversalElementorSuite\\\\Gutenberg_Blocks::instance();
+        $gutenberg_code = $has_gutenberg ? "add_action('plugins_loaded', function() {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
+        require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
+        if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
+            \\UniversalElementorSuite\\Gutenberg_Blocks::instance();
+        }
     }
-}" : "";
+}, 30);" : "";
 
         $cpt_code = $has_cpts ? "if (file_exists(__DIR__ . '/includes/class-kit-cpt-schemas.php')) {
     require_once __DIR__ . '/includes/class-kit-cpt-schemas.php';
@@ -602,19 +642,15 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!defined('UAS_PATH')) {
-    define('UAS_PATH', plugin_dir_path(__FILE__));
+// Use kit-scoped constants: custom kits can coexist with the full UAS plugin and other kits.
+if (!defined('UAS_KIT_PATH_{$fn_slug}')) {
+    define('UAS_KIT_PATH_{$fn_slug}', plugin_dir_path(__FILE__));
 }
-if (!defined('UAS_VERSION')) {
-    define('UAS_VERSION', '{$version}');
+if (!defined('UAS_KIT_VERSION_{$fn_slug}')) {
+    define('UAS_KIT_VERSION_{$fn_slug}', '{$version}');
 }
 
-if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
-    class UniversalElementorSuite_Plugin_Fallback {
-        const CATEGORY_SLUG = 'universal-addon-suite';
-    }
-    class_alias('UniversalElementorSuite_Plugin_Fallback', 'UniversalElementorSuite\\\\Plugin');
-}
+// Widget category slug is defined by this package; never alias the parent's Plugin class.
 
 /**
  * Runtime self-verification against manifest.json per-file SHA-256 checksums.
@@ -658,6 +694,9 @@ function uas_verify_bundle_checksums_{$fn_slug}() {
 }
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // The full suite owns the shared category when active.
+    }
     \$elements_manager->add_category(
         'universal-addon-suite',
         [
@@ -740,22 +779,32 @@ register_activation_hook(__FILE__, function() {
     };
 
     \$skipped_missing = [];
+    \$import_diagnostics = [];
     foreach (glob(\$tpl_dir . '*.json') as \$file) {
         \$tpl_slug = basename(\$file, '.json');
         \$raw = @file_get_contents(\$file);
         \$data = @json_decode(\$raw, true);
-        if (!is_array(\$data) || empty(\$data['title']) || empty(\$data['content'])) continue;
+        if (!is_array(\$data) || empty(\$data['title']) || empty(\$data['content'])) {
+            \$import_diagnostics[\$tpl_slug] = ['status' => 'invalid_template_json'];
+            continue;
+        }
 
         \$required_widgets = \$extract_widgets(\$data['content']);
         \$missing_for_tpl = [];
         foreach (\$required_widgets as \$w_type) {
-            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('uas_', '', str_replace('_', '-', \$w_type)) . '.php');
+            // Core Elementor and Theme Builder widgets are provided by their declared platform dependencies.
+            // Only bundled UAS widgets must have a package-local PHP class file.
+            if (strpos(\$w_type, 'uas_') !== 0) {
+                continue;
+            }
+            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('_', '-', str_replace('uas_', '', \$w_type)) . '.php');
             if (!file_exists(__DIR__ . '/includes/widgets/' . \$expected)) {
                 \$missing_for_tpl[] = \$w_type;
             }
         }
         if (!empty(\$missing_for_tpl)) {
             \$skipped_missing[\$tpl_slug] = \$missing_for_tpl;
+            \$import_diagnostics[\$tpl_slug] = ['status' => 'missing_widget_files', 'missing_widgets' => \$missing_for_tpl];
             continue;
         }
 
@@ -769,8 +818,22 @@ register_activation_hook(__FILE__, function() {
             'meta_value'     => \$tpl_slug,
         ]);
 
-        if (empty(\$exists)) {
-            \$type = \$data['type'] ?? 'section';
+        if (!empty(\$exists)) {
+            \$existing_id = (int) \$exists[0]->ID;
+            \$existing_data = get_post_meta(\$existing_id, '_elementor_data', true);
+            \$existing_decoded = is_string(\$existing_data) ? json_decode(\$existing_data, true) : [];
+            if (is_array(\$existing_decoded) && \$existing_decoded === \$data['content']) {
+                // Reuse only an identical existing template; never overwrite a customer's edited content.
+                update_post_meta(\$existing_id, '_uas_package_id', '{$slug}');
+                update_post_meta(\$existing_id, '_uas_required_widgets', \$required_widgets);
+                \$import_diagnostics[\$tpl_slug] = ['status' => 'reused_existing_identical', 'post_id' => \$existing_id];
+            } else {
+                \$import_diagnostics[\$tpl_slug] = ['status' => 'conflict_existing_slug', 'post_id' => \$existing_id];
+            }
+            continue;
+        }
+
+        \$type = \$data['type'] ?? 'section';
             \$pid = wp_insert_post([
                 'post_title'   => sanitize_text_field(\$data['title']),
                 'post_type'    => 'elementor_library',
@@ -788,16 +851,20 @@ register_activation_hook(__FILE__, function() {
                 update_post_meta(\$pid, '_uas_custom_tpl_slug', \$tpl_slug);
                 update_post_meta(\$pid, '_uas_package_id', '{$slug}');
                 update_post_meta(\$pid, '_uas_required_widgets', \$required_widgets);
+                \$import_diagnostics[\$tpl_slug] = ['status' => 'imported', 'post_id' => (int) \$pid];
+            } else {
+                \$import_diagnostics[\$tpl_slug] = [
+                    'status' => 'insert_failed',
+                    'error' => is_wp_error(\$pid) ? \$pid->get_error_message() : 'empty_post_id',
+                ];
             }
-        }
     }
 
-    if (!empty(\$skipped_missing)) {
-        update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
-    }
+    update_option('uas_skipped_templates_{$slug}', \$skipped_missing);
+    update_option('uas_template_import_diagnostics_{$slug}', \$import_diagnostics);
 
-    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\\\Elementor\\\\Plugin::\$instance->files_manager)) {
-        \\\\Elementor\\\\Plugin::\$instance->files_manager->clear_cache();
+    if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
+        \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
     }
 });
 
@@ -815,6 +882,9 @@ register_activation_hook(__FILE__, function() {
 
 // 4. Register Custom Selected Widgets in Elementor
 add_action('elementor/widgets/register', function(\$widgets_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Avoid loading duplicate widget classes; the parent suite registers them.
+    }
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
@@ -839,6 +909,9 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
 
 // 5. Register Canonical uas-* Asset Handles & Enqueue Frontend Scripts & Styles
 \$uas_register_kit_assets = function() {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Parent Asset_Manifest owns shared UAS handles and assets.
+    }
     if (file_exists(__DIR__ . '/assets/css/widgets-core.css')) {
         wp_register_style('uas-widgets-core', plugins_url('assets/css/widgets-core.css', __FILE__), [], '{$version}');
         wp_enqueue_style('uas-widgets-core');

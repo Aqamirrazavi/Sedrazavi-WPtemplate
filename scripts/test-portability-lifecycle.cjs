@@ -104,10 +104,9 @@ async function runTestSuite() {
   );
 
   assert(
-    pkgMgrCode.includes('class UniversalElementorSuite_Plugin_Fallback') &&
-    /class_alias\('UniversalElementorSuite_Plugin_Fallback',\s*'UniversalElementorSuite\\+Plugin'\)/.test(pkgMgrCode) &&
-    pkgMgrCode.includes("const CATEGORY_SLUG = 'universal-addon-suite'"),
-    'Standalone loader defines fallback class and canonical Plugin::CATEGORY_SLUG = universal-addon-suite (zero parent dependency)'
+    !pkgMgrCode.includes("class_alias('UniversalElementorSuite_Plugin_Fallback'") &&
+    pkgMgrCode.includes("str_replace('Plugin::CATEGORY_SLUG', \"'universal-addon-suite'\", $base_source)"),
+    'Standalone loader avoids shadowing the parent Plugin class and embeds a parent-independent widget base'
   );
 
   assert(
@@ -420,10 +419,14 @@ async function runTestSuite() {
 
   assert(
     pkgMgrCode.includes('generate_kit_cpt_schemas_file') &&
-    pkgMgrCode.includes("define('UAS_PATH'") &&
-    pkgMgrCode.includes("define('UAS_VERSION'") &&
+    pkgMgrCode.includes("UAS_KIT_PATH_{$fn_slug}") &&
+    pkgMgrCode.includes("UAS_KIT_VERSION_{$fn_slug}") &&
+    pkgMgrCode.includes("str_replace('UAS_PATH', $kit_path_constant, $bridge_source)") &&
+    pkgMgrCode.includes("str_replace('UAS_PATH', $kit_path_constant, $gutenberg_source)") &&
+    !pkgMgrCode.includes("define('UAS_PATH'") &&
+    !pkgMgrCode.includes("define('UAS_VERSION'") &&
     pkgMgrCode.includes('uas_verify_bundle_checksums_'),
-    'Package_Exporter generates standalone UAS_PATH/UAS_VERSION constants, CPT bootstrap, and activation SHA-256 self-verification'
+    'Package_Exporter generates kit-scoped runtime constants, CPT bootstrap, and activation SHA-256 self-verification without parent collisions'
   );
 
   const adminSettingsPath = path.join(__dirname, '../elementor-addon-suite/includes/class-admin-settings.php');

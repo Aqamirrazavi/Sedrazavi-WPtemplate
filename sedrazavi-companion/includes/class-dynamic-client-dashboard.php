@@ -126,21 +126,69 @@ class SedRazavi_Dynamic_Client_Dashboard {
 
     public function register_rest_routes() {
         register_rest_route('sedrazavi/v1', '/portal/summary', [
-            'methods'             => 'GET',
+            'methods'             => WP_REST_Server::READABLE,
             'callback'            => [$this, 'rest_get_portal_summary'],
-            'permission_callback' => 'is_user_logged_in',
+            'permission_callback' => [$this, 'check_portal_summary_permission'],
         ]);
     }
 
-    public function rest_get_portal_summary() {
-        $user_id = get_current_user_id();
-        $vip_status = SedRazavi_VIP_Paywall::get_instance()->get_user_vip_status($user_id);
-        $licenses = $user_id ? (get_user_meta($user_id, '_sedrazavi_spotplayer_licenses', true) ?: []) : [];
+    /**
+     * Require an authenticated WordPress session and return a predictable REST 401.
+     *
+     * @param WP_REST_Request $request Current REST request.
+     * @return bool|WP_Error
+     */
+    public function check_portal_summary_permission($request) {
+        if (!is_user_logged_in()) {
+            return new WP_Error(
+                'rest_not_logged_in',
+                __('برای مشاهده اطلاعات پنل کاربری ابتدا وارد حساب خود شوید.', 'sedrazavi-companion'),
+                ['status' => rest_authorization_required_code()]
+            );
+        }
 
-        return rest_ensure_response([
-            'isLoggedIn' => is_user_logged_in(),
-            'vip'        => $vip_status,
-            'licenses'   => $licenses,
-        ]);
+        return true;
+    }
+
+    /**
+     * Return only the current user's portal summary.
+     *
+     * @param WP_REST_Request $request Current REST request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function rest_get_portal_summary($request) {
+        $user_id = get_current_user_id();
+        if (!$user_id) {
+            return new WP_Error(
+                'rest_not_logged_in',
+                __('نشست کاربری معتبر نیست.', 'sedrazavi-companion'),
+                ['status' => 401]
+            );
+        }
+
+        try {
+            $vip_status = class_exists('SedRazavi_VIP_Paywall')
+                ? SedRazavi_VIP_Paywall::get_instance()->get_user_vip_status($user_id)
+                : ['isVip' => false, 'daysRemaining' => 0];
+
+            $licenses = get_user_meta($user_id, '_sedrazavi_spotplayer_licenses', true);
+            if (!is_array($licenses)) {
+                $licenses = [];
+            }
+
+            return rest_ensure_response([
+                'isLoggedIn' => true,
+                'vip'        => is_array($vip_status) ? $vip_status : ['isVip' => false, 'daysRemaining' => 0],
+                'licenses'   => $licenses,
+            ]);
+        } catch (Throwable $error) {
+            error_log('[SedRazavi Portal] Summary request failed: ' . $error->getMessage());
+
+            return new WP_Error(
+                'portal_summary_unavailable',
+                __('در حال حاضر دریافت خلاصه پنل کاربری ممکن نیست.', 'sedrazavi-companion'),
+                ['status' => 500]
+            );
+        }
     }
 }

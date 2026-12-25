@@ -148,7 +148,7 @@ jobs:
   wp-live-e2e:
     name: Live WordPress + WP-CLI E2E Verification
     needs: build-and-package
-    if: github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true
+    if: github.event_name != 'workflow_dispatch' || inputs.run_live_e2e == true
     runs-on: ubuntu-latest
 
     steps:
@@ -158,8 +158,13 @@ jobs:
       - name: Boot WordPress + MariaDB E2E Stack
         run: docker compose -f docker-compose.test.yml up -d db wordpress
 
+      - name: Prepare writable E2E evidence directory
+        run: |
+          mkdir -p artifacts/evidence/live-e2e
+          sudo chown -R 33:33 artifacts/evidence
+
       - name: Run WP-CLI Live E2E Verification Script
-        run: docker compose -f docker-compose.test.yml run --rm wpcli bash /scripts/wp-e2e-verify.sh
+        run: docker compose -f docker-compose.test.yml run --rm --entrypoint bash wpcli -lc 'bash /scripts/wp-e2e-verify.sh'
 
       - name: Tear Down Test Stack
         if: always()

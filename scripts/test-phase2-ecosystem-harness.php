@@ -177,6 +177,32 @@ namespace UniversalElementorSuite\Widgets {
             echo htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
         }
     }
+    // WordPress core provides rest_url() in production. Keep offline widget
+    // rendering deterministic without requiring a full WP bootstrap.
+    if (!function_exists(__NAMESPACE__ . '\rest_url')) {
+        function rest_url($path = '') {
+            if (\function_exists('rest_url')) {
+                return \rest_url($path);
+            }
+            return 'http://example.com/wp-json/' . ltrim((string) $path, '/');
+        }
+    }
+
+    if (!function_exists(__NAMESPACE__ . '\is_user_logged_in')) {
+        function is_user_logged_in() {
+            return \function_exists('is_user_logged_in') ? \is_user_logged_in() : false;
+        }
+    }
+
+    if (!function_exists(__NAMESPACE__ . '\esc_attr__')) {
+        function esc_attr__($text, $domain = null) {
+            if (\function_exists('esc_attr__')) {
+                return \esc_attr__($text, $domain);
+            }
+            return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+        }
+    }
+
 }
 
 namespace {
@@ -292,6 +318,9 @@ namespace {
     if (!function_exists('get_posts')) { function get_posts($args = []) { return []; } }
     if (!function_exists('get_post_type')) { function get_post_type($id) { return false; } }
     if (!function_exists('post_type_exists')) { function post_type_exists($pt) { return false; } }
+    // Package_Installer runs in this offline harness without WordPress taxonomy.php.
+    // Model an unavailable Elementor taxonomy so the importer safely skips term assignment.
+    if (!function_exists('taxonomy_exists')) { function taxonomy_exists($taxonomy) { return false; } }
     if (!function_exists('is_admin')) { function is_admin() { return false; } }
     if (!function_exists('is_wp_error')) { function is_wp_error($thing) { return false; } }
     if (!function_exists('wp_json_encode')) { function wp_json_encode($data, $opts = 0) { return json_encode($data, $opts); } }
@@ -405,6 +434,23 @@ namespace {
     }
     echo "  PASS: Resolved selected blocks safely & filtered confidential CPTs.\n\n";
 
+    // Selected UI aliases must resolve to canonical Elementor widgetType slugs.
+    $resolved_widgets = $resolver->resolve_bundle_dependencies(
+        ['hero', 'pricing_switcher'],
+        ['template-hero-section'],
+        $registry->get_widget_catalog()
+    );
+    if (
+        !in_array('uas_hero', $resolved_widgets['widgets'], true) ||
+        !in_array('uas_pricing_switcher', $resolved_widgets['widgets'], true) ||
+        empty($resolved_widgets['template_widget_map']['template-hero-section']) ||
+        !in_array('uas_hero', $resolved_widgets['template_widget_map']['template-hero-section'], true)
+    ) {
+        fwrite(STDERR, "FAIL: Selected widget aliases were not canonicalized to the Elementor template widgetType slugs\n");
+        exit(1);
+    }
+    echo "  PASS: Selected widget aliases canonicalized to uas_* slugs and template dependencies retained.\n\n";
+
     // TEST 3: Generated Standalone Plugin Header & Checksum Self-Verifier
     echo "[TEST 3] Verifying Generated Standalone Bundle Header & Checksum Fn...\n";
     $fake_manifest = [
@@ -422,17 +468,21 @@ namespace {
     $plugin_php = $exporter->generate_custom_bundle_plugin_file($fake_manifest, 'phase2-smoke-kit');
     $cpt_php    = $exporter->generate_kit_cpt_schemas_file(['portfolio', 'services'], $cpts_catalog, 'phase2-smoke-kit');
 
-    foreach (["define('UAS_PATH'", "define('UAS_VERSION'", 'function uas_verify_bundle_checksums_phase2_smoke_kit()', 'uas_bundle_integrity_error_phase2-smoke-kit'] as $snip) {
+    foreach (["define('UAS_KIT_PATH_phase2_smoke_kit'", "define('UAS_KIT_VERSION_phase2_smoke_kit'", 'function uas_verify_bundle_checksums_phase2_smoke_kit()', 'uas_bundle_integrity_error_phase2-smoke-kit'] as $snip) {
         if (strpos($plugin_php, $snip) === false) {
-            fwrite(STDERR, "FAIL: Generated bundle plugin PHP missing '{$snip}'\n");
+            fwrite(STDERR, "FAIL: Generated bundle plugin PHP missing '{$snip}'\\n");
             exit(1);
         }
+    }
+    if (strpos($plugin_php, "define('UAS_PATH'") !== false || strpos($plugin_php, "define('UAS_VERSION'") !== false || strpos($plugin_php, "class_alias('UniversalElementorSuite_Plugin_Fallback'") !== false) {
+        fwrite(STDERR, "FAIL: Generated kit still shadows global UAS constants or parent Plugin class\\n");
+        exit(1);
     }
     if (strpos($cpt_php, "'portfolio'") === false || strpos($cpt_php, "'services'") === false) {
         fwrite(STDERR, "FAIL: Generated CPT schema PHP missing portfolio/services\n");
         exit(1);
     }
-    echo "  PASS: Generated bundle loader includes standalone constants, checksum verifier, Gutenberg & CPT hooks.\n\n";
+    echo "  PASS: Generated bundle loader includes kit-scoped constants, checksum verifier, Gutenberg & CPT hooks without parent collisions.\n\n";
 
     // TEST 4: Real Custom Kit ZIP Build & Archive Security Verification + Overwrite Guard
     echo "[TEST 4] Verifying Custom Kit ZIP Build, Security Check & Overwrite Guard...\n";
@@ -444,7 +494,7 @@ namespace {
                 'project_name'       => 'Phase 2 Live Kit',
                 'project_slug'       => 'phase2-live-kit',
                 'selected_widgets'   => ['hero', 'pricing_switcher'],
-                'selected_templates' => ['hero-legal-luxury'],
+                'selected_templates' => ['template-hero-section'],
                 'selected_blocks'    => ['sovereign-section', 'sovereign-badge'],
                 'selected_cpts'      => ['portfolio', 'case_study'],
                 'design_tokens'      => [
@@ -525,6 +575,24 @@ namespace {
                 fwrite(STDERR, "FAIL: Phase 5 Golden Widget uas_hero failed preset/sovereign-media render assertion\n");
                 exit(1);
             }
+        }
+
+        if ($w_id === 'uas_email_otp') {
+            if (strpos($html, 'action="http://example.com/wp-json/sedrazavi/v1/auth/email-otp-send"') === false ||
+                strpos($html, 'type="email"') === false) {
+                fwrite(STDERR, "FAIL: Email OTP widget must render a valid REST form action and email input.\n");
+                exit(1);
+            }
+        }
+
+        if ($w_id === 'uas_spotplayer_course' && strpos($html, 'Protected-Stream') === false) {
+            fwrite(STDERR, "FAIL: SpotPlayer widget must render a safe anonymous-user watermark in the offline harness.\n");
+            exit(1);
+        }
+
+        if ($w_id === 'uas_before_after' && strpos($html, 'aria-label="کنترل اسلایدر مقایسه"') === false) {
+            fwrite(STDERR, "FAIL: Before/After range control must expose its localized accessible name.\n");
+            exit(1);
         }
         $rendered_widgets++;
     }

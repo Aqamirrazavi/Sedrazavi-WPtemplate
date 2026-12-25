@@ -43,7 +43,7 @@ Creator Eitaa: @sedrazavi
   --sr-border: rgba(212, 175, 55, 0.22);
   --sr-border-subtle: rgba(255, 255, 255, 0.08);
   --sr-border-card: rgba(255, 255, 255, 0.1);
-  --sr-border-focus: #D4AF37;
+  --sr-border-focus: #E5C158;
 
   --sr-text-primary: #F8FAFC;
   --sr-text-secondary: #CBD5E1;
@@ -71,7 +71,7 @@ Creator Eitaa: @sedrazavi
   --sr-border: rgba(170, 130, 10, 0.22);
   --sr-border-subtle: rgba(15, 23, 42, 0.08);
   --sr-border-card: rgba(15, 23, 42, 0.1);
-  --sr-border-focus: #AA820A;
+  --sr-border-focus: #8A6908;
 
   --sr-text-primary: #0B132B;
   --sr-text-secondary: #334155;
@@ -122,7 +122,7 @@ Creator Eitaa: @sedrazavi
 
 html {
   font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, Arial, sans-serif;
-  direction: rtl;
+  /* Direction is inherited from the locale-aware dir attribute in header.php. */
   scroll-behavior: smooth;
   background-color: var(--sr-bg);
   color: var(--sr-text-primary);
@@ -144,6 +144,28 @@ a {
   color: inherit;
   text-decoration: none;
   transition: color 0.2s ease;
+}
+
+/* Visible keyboard focus: high-contrast semantic color in both themes. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--sr-border-focus);
+  outline-offset: 3px;
+}
+
+/* Respect user motion preferences, including smooth anchor scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 img {
@@ -1857,4 +1879,35 @@ img {
 }
 .sr-survey-star:hover {
   transform: scale(1.12);
+}
+
+
+/* Accessible targets and a fully visible keyboard skip link. */
+:where(button, input[type="button"], input[type="submit"], input[type="reset"], select) {
+  min-height: 44px;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  max-width: 100%;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed !important;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  inset-inline-end: auto;
+  top: 1rem;
+  transform: none;
+  z-index: 10000;
+  width: auto !important;
+  height: auto !important;
+  margin: 0;
+  padding: .75rem 1rem;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  background: var(--sr-gold-100, #FAF5E4);
+  color: var(--sr-navy-950, #060B18);
+  border: 2px solid var(--sr-border-focus, #E5C158);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24);
 }

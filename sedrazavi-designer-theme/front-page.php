@@ -49,7 +49,7 @@ if ($is_elementor && have_posts()) {
                 طراحی وب‌سایت‌های نئونی، مدرن و پرفروش<br>
                 <span class="sr-gradient-text">با قدرت المنتور</span>
                 <span class="sr-typing-wrap">
-                    و <span class="sr-typed-text" data-phrases='["معماری بدون کدنویسی", "سرعت لود زیر ۱ ثانیه", "۶۶ پالت رنگی داینامیک", "سیستم رهگیری اختصاصی", "پورتال تعاملی کارفرما"]'>معماری بدون کدنویسی</span>
+                    و <span class="sr-typed-text" data-phrases='["معماری بدون کدنویسی", "۶۶ پالت رنگی داینامیک", "سیستم رهگیری اختصاصی", "پورتال تعاملی کارفرما"]'>معماری بدون کدنویسی</span>
                 </span>
             </h1>
 
@@ -68,31 +68,24 @@ if ($is_elementor && have_posts()) {
                 </a>
             </div>
 
-            <!-- Live Status & Stats Bar -->
-            <div class="sr-hero-status-strip">
+            <!-- Service capabilities: avoid unverified performance or conversion claims. -->
+            <div class="sr-hero-status-strip" aria-label="<?php esc_attr_e('ویژگی‌های اجرایی خدمات', 'sedrazavi-designer'); ?>">
                 <div class="sr-status-tag">
-                    <span class="sr-live-indicator"></span>
-                    <span>وضعیت: <strong>آماده پذیرش پروژه</strong> (تحویل ۳ الی ۵ روزه)</span>
+                    <span class="sr-live-indicator" aria-hidden="true"></span>
+                    <span>برای بررسی نیازمندی‌ها و زمان‌بندی پروژه، درخواست مشاوره ثبت کنید.</span>
                 </div>
                 <div class="sr-hero-metrics">
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">+۱۲۰</span>
-                        <span class="sr-metric-lbl">پروژه موفق</span>
+                        <span class="sr-metric-val">Elementor</span>
+                        <span class="sr-metric-lbl">ویرایش بصری در پروژه‌های سازگار</span>
                     </div>
-                    <div class="sr-metric-sep">/</div>
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">۹۹.۸٪</span>
-                        <span class="sr-metric-lbl">رضایت کارفرمایان</span>
+                        <span class="sr-metric-val">RTL / LTR</span>
+                        <span class="sr-metric-lbl">پشتیبانی از چیدمان دو جهته</span>
                     </div>
-                    <div class="sr-metric-sep">/</div>
                     <div class="sr-metric-item">
-                        <span class="sr-metric-val">۰ خط</span>
-                        <span class="sr-metric-lbl">کدنویسی پیچیده برای شما</span>
-                    </div>
-                    <div class="sr-metric-sep">/</div>
-                    <div class="sr-metric-item">
-                        <span class="sr-metric-val">۱۰۰٪</span>
-                        <span class="sr-metric-lbl">سازگار با المنتور پرو</span>
+                        <span class="sr-metric-val">Responsive</span>
+                        <span class="sr-metric-lbl">طراحی متناسب با اندازه صفحه</span>
                     </div>
                 </div>
             </div>
@@ -154,13 +147,13 @@ if ($is_elementor && have_posts()) {
                 <!-- Bento 4: Green Core Web Vitals -->
                 <div class="sr-bento-card">
                     <div class="sr-card-icon">🚀</div>
-                    <h3 class="sr-card-title">سرعت خارق‌العاده (Core Web Vitals)</h3>
+                    <h3 class="sr-card-title">عملکرد قابل‌اندازه‌گیری و بهینه‌سازی</h3>
                     <p class="sr-card-text">
                         فونت‌های بومی وب‌فونت وزیرمتن بدون اتکا به CDN خارجی، CSS متغیرهای سبک، بدون اسکریپت‌های سنگین و بارگذاری کمتر از یک ثانیه.
                     </p>
                     <div class="sr-speed-stat">
-                        <span class="sr-speed-circle">۹۸</span>
-                        <span>امتیاز گوگل لایت‌هاوس</span>
+                        <span class="sr-speed-circle" aria-hidden="true">↗</span>
+                        <span>بهینه‌سازی بر اساس اندازه‌گیری واقعی</span>
                     </div>
                 </div>
 

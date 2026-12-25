@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 ?><!DOCTYPE html>
-<html <?php language_attributes(); ?> dir="<?php echo is_rtl() ? 'rtl' : 'ltr'; ?>" <?php sedrazavi_designer_html_attributes(); ?>>
+<html <?php language_attributes(); ?> <?php sedrazavi_designer_html_attributes(); ?>>
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -109,7 +109,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
 
             <!-- Quick Palette Switcher Trigger -->
             <div class="palette-dropdown-wrap">
-                <button id="sr-palette-trigger" class="sr-icon-btn" aria-label="<?php esc_attr_e('انتخاب پالت رنگی', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('۶۶ پالت نئونی', 'sedrazavi-designer'); ?>">
+                <button id="sr-palette-trigger" class="sr-icon-btn" aria-controls="sr-palette-menu" aria-expanded="false" aria-label="<?php esc_attr_e('انتخاب پالت رنگی', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('۶۶ پالت نئونی', 'sedrazavi-designer'); ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
                         <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
@@ -118,22 +118,22 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
                         <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                     </svg>
                 </button>
-                <div id="sr-palette-menu" class="palette-popup-menu" hidden>
+                <div id="sr-palette-menu" class="palette-popup-menu" role="group" aria-label="<?php esc_attr_e('انتخاب طرح رنگی', 'sedrazavi-designer'); ?>" hidden>
                     <div class="palette-menu-header">
                         <span>انتخاب پالت نئونی</span>
                         <span class="palette-count-badge">۶۶ طرح</span>
                     </div>
                     <div class="palette-chips-grid">
-                        <button type="button" class="palette-chip" data-palette-set="dark-01" style="background:#6C5CE7;" title="Cyberpunk Neon"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-02" style="background:#00FF66;" title="Deep Matrix"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-03" style="background:#FF2E56;" title="Bloodline Crimson"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-04" style="background:#D4AF37;" title="Royal Gold Cyber"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-05" style="background:#F43F5E;" title="Synthwave Sunset"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-08" style="background:#0EA5E9;" title="Arctic Circuit"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-09" style="background:#10B981;" title="Emerald Terminal"></button>
-                        <button type="button" class="palette-chip" data-palette-set="dark-16" style="background:#2563EB;" title="Persian Sapphire"></button>
-                        <button type="button" class="palette-chip" data-palette-set="light-01" style="background:#2563EB;" title="Minimalist Paper"></button>
-                        <button type="button" class="palette-chip" data-palette-set="light-08" style="background:#0D9488;" title="Persian Turquoise"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-01" style="background:#6C5CE7;" aria-label="Cyberpunk Neon" title="Cyberpunk Neon"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-02" style="background:#00FF66;" aria-label="Deep Matrix" title="Deep Matrix"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-03" style="background:#FF2E56;" aria-label="Bloodline Crimson" title="Bloodline Crimson"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-04" style="background:#D4AF37;" aria-label="Royal Gold Cyber" title="Royal Gold Cyber"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-05" style="background:#F43F5E;" aria-label="Synthwave Sunset" title="Synthwave Sunset"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-08" style="background:#0EA5E9;" aria-label="Arctic Circuit" title="Arctic Circuit"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-09" style="background:#10B981;" aria-label="Emerald Terminal" title="Emerald Terminal"></button>
+                        <button type="button" class="palette-chip" data-palette-set="dark-16" style="background:#2563EB;" aria-label="Persian Sapphire" title="Persian Sapphire"></button>
+                        <button type="button" class="palette-chip" data-palette-set="light-01" style="background:#2563EB;" aria-label="Minimalist Paper" title="Minimalist Paper"></button>
+                        <button type="button" class="palette-chip" data-palette-set="light-08" style="background:#0D9488;" aria-label="Persian Turquoise" title="Persian Turquoise"></button>
                     </div>
                 </div>
             </div>
@@ -148,7 +148,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
             </a>
 
             <!-- Mobile Hamburger Button -->
-            <button id="sr-mobile-menu-btn" class="sr-icon-btn mobile-hamburger" aria-label="<?php esc_attr_e('منوی همراه', 'sedrazavi-designer'); ?>">
+            <button id="sr-mobile-menu-btn" class="sr-icon-btn mobile-hamburger" aria-controls="sr-mobile-drawer" aria-expanded="false" aria-label="<?php esc_attr_e('منوی همراه', 'sedrazavi-designer'); ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="12" x2="21" y2="12"/>
                     <line x1="3" y1="6" x2="21" y2="6"/>
@@ -161,11 +161,11 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
 </header>
 
 <!-- Mobile Navigation Drawer -->
-<div id="sr-mobile-drawer" class="mobile-drawer" aria-hidden="true">
+<div id="sr-mobile-drawer" class="mobile-drawer" aria-hidden="true" inert>
     <div id="sr-drawer-backdrop" class="drawer-backdrop"></div>
-    <div class="drawer-panel">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('ناوبری همراه', 'sedrazavi-designer'); ?>" tabindex="-1">
         <div class="drawer-header">
-            <span class="drawer-title"><?php echo esc_html($site_name); ?></span>
+            <span class="drawer-title" id="sr-drawer-title"><?php echo esc_html($site_name); ?></span>
             <button id="sr-drawer-close-btn" class="sr-icon-btn" aria-label="<?php esc_attr_e('بستن منو', 'sedrazavi-designer'); ?>">✕</button>
         </div>
         <div class="drawer-content">
