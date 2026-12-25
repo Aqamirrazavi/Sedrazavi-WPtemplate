@@ -367,7 +367,11 @@ class Package_Exporter {
         if ($include_bridge) {
             $bridge_php = UAS_PATH . 'includes/class-theme-builder-bridge.php';
             if (file_exists($bridge_php)) {
-                $bundle_files['includes/class-theme-builder-bridge.php'] = (string) file_get_contents($bridge_php);
+                // A portable kit must never claim the parent plugin's global UAS_PATH constant.
+                // Give each kit a unique path constant so it can coexist with the full suite and other kits.
+                $kit_path_constant = 'UAS_KIT_PATH_' . strtoupper($fn_slug);
+                $bridge_source = (string) file_get_contents($bridge_php);
+                $bundle_files['includes/class-theme-builder-bridge.php'] = str_replace('UAS_PATH', $kit_path_constant, $bridge_source);
             }
         }
 
@@ -381,7 +385,9 @@ class Package_Exporter {
         if ($include_gutenberg) {
             $gb_php = UAS_PATH . 'includes/class-gutenberg-blocks.php';
             if (file_exists($gb_php)) {
-                $bundle_files['includes/class-gutenberg-blocks.php'] = (string) file_get_contents($gb_php);
+                $kit_path_constant = 'UAS_KIT_PATH_' . strtoupper($fn_slug);
+                $gutenberg_source = (string) file_get_contents($gb_php);
+                $bundle_files['includes/class-gutenberg-blocks.php'] = str_replace('UAS_PATH', $kit_path_constant, $gutenberg_source);
             }
             foreach ($gutenberg_blocks as $gb_slug) {
                 $block_dir = UAS_PATH . 'blocks/' . $gb_slug . '/';
@@ -620,11 +626,12 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!defined('UAS_PATH')) {
-    define('UAS_PATH', plugin_dir_path(__FILE__));
+// Use kit-scoped constants: custom kits can coexist with the full UAS plugin and other kits.
+if (!defined('UAS_KIT_PATH_{$fn_slug}')) {
+    define('UAS_KIT_PATH_{$fn_slug}', plugin_dir_path(__FILE__));
 }
-if (!defined('UAS_VERSION')) {
-    define('UAS_VERSION', '{$version}');
+if (!defined('UAS_KIT_VERSION_{$fn_slug}')) {
+    define('UAS_KIT_VERSION_{$fn_slug}', '{$version}');
 }
 
 if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
