@@ -171,7 +171,7 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
   const { preset, modularSettings } = usePresetConfig();
   const explicitDemoMode = demoModeProp === true || serverContext?.demoMode === true;
   const casesEndpoint = typeof serverContext?.rest?.endpoint === 'string'
-    ? serverContext.rest.endpoint.replace(/\\/+$/, '') + '/cases'
+    ? serverContext.rest.endpoint.replace(/\/+$/, '') + '/cases'
     : '';
   const restNonce = typeof serverContext?.rest?.nonce === 'string' ? serverContext.rest.nonce : '';
   const [serverDemoMode, setServerDemoMode] = useState(false);
