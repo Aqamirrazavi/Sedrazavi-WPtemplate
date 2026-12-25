@@ -177,6 +177,24 @@ class Package_Exporter {
 
         $selected_widgets   = !empty($params['selected_widgets']) && is_array($params['selected_widgets']) ? array_map('sanitize_key', $params['selected_widgets']) : [];
         $templates          = !empty($params['selected_templates']) && is_array($params['selected_templates']) ? array_map('sanitize_key', $params['selected_templates']) : [];
+        // Fail closed when a requested template does not exist. Silently omitting it
+        // produces a valid-looking ZIP that cannot hydrate the promised Elementor library.
+        foreach ($templates as $template_slug) {
+            $template_path = UAS_PATH . 'templates/' . $template_slug . '.json';
+            if (!is_file($template_path)) {
+                $template_path = UAS_PATH . 'templates/popups/' . $template_slug . '.json';
+            }
+            if (!is_file($template_path) || !is_readable($template_path)) {
+                return [
+                    'success' => false,
+                    'error'   => sprintf(
+                        'قالب انتخاب‌شده «%s» در کتابخانه موجود یا قابل خواندن نیست؛ بسته بدون آن ساخته نشد.',
+                        $template_slug
+                    ),
+                    'missing_template' => $template_slug,
+                ];
+            }
+        }
         $raw_blocks         = !empty($params['selected_blocks']) && is_array($params['selected_blocks']) ? $params['selected_blocks'] : [];
         $raw_cpts           = !empty($params['selected_cpts']) && is_array($params['selected_cpts']) ? $params['selected_cpts'] : [];
         $design_tokens      = !empty($params['design_tokens']) && is_array($params['design_tokens']) ? $params['design_tokens'] : [];
