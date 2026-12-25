@@ -41,6 +41,8 @@ import {
 import { ClientPortalQuickAccessWidget } from './ClientPortalQuickAccessWidget';
 import { CaseInteractiveTimeline } from './timeline/CaseInteractiveTimeline';
 import { usePresetConfig } from '../hooks/usePresetConfig';
+import { FeedbackState } from './ui/FeedbackState';
+import { StatusBadge } from './ui/StatusBadge';
 
 interface ClientCase {
   id: string;
