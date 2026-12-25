@@ -37,10 +37,10 @@ function buttonPair(colors) {
   return { text, start: adjust(colors[0]), end: adjust(colors[1] || colors[0]) };
 }
 function value(block, key) {
-  const match = block.match(new RegExp(key + \":\\s*'?(#[0-9A-Fa-f]{6})\"));
+  const match = block.match(new RegExp(key + ":\\s*'?(#[0-9A-Fa-f]{6})"));
   return match && match[1];
 }
-const palettes = [...source.matchAll(/\\{\\s*id:\\s*'([^']+)'[\\s\\S]*?lightColors:\\s*\\{([\\s\\S]*?)\\},\\s*darkColors:\\s*\\{([\\s\\S]*?)\\}\\s*,?\\s*\\}/g)];
+const palettes = [...source.matchAll(/\{\s*id:\s*'([^']+)'[\s\S]*?lightColors:\s*\{([\s\S]*?)\},\s*darkColors:\s*\{([\s\S]*?)\}\s*,?\s*\}/g)];
 assert.equal(palettes.length, 30, 'all 30 legal palettes must be validated');
 for (const [, id, light, dark] of palettes) {
   const lightBg = value(light, 'bg'), lightText = value(light, 'text');
