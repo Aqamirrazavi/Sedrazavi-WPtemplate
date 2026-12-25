@@ -154,7 +154,7 @@ html[data-theme="dark"],
 html.dark,
 .dark,
 body.dark-mode {
-  --uas-focus-color: #93C5FD;
+  --uas-focus-color: #E5C158;
 }
 
 /* Visible keyboard focus: never remove the browser's only focus indicator. */
