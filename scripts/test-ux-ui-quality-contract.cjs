@@ -18,6 +18,9 @@ const footer = read('sedrazavi-designer-theme/footer.php');
 const portfolio = read('sedrazavi-designer-theme/page-portfolio.php');
 const services = read('sedrazavi-designer-theme/page-services.php');
 const clientPortal = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
+const reactClientPortal = read('src/components/ClientPortalView.tsx');
+const lawyerDashboard = read('src/components/LawyerDashboard.tsx');
+const executiveDashboard = read('src/components/admin/AttorneyExecutiveDashboard.tsx');
 const clientPortalCss = read('sedrazavi-companion/assets/css/dynamic-client-dashboard.css');
 function luminance(hex) {
   const value = hex.replace('#', '');
@@ -54,6 +57,23 @@ assert.ok(lawThemeCss.includes('prefers-reduced-motion: reduce'));
 assert.ok(lawThemeCss.includes('forced-colors: active'));
 assert.ok(lawThemeCss.includes('min-block-size: 44px'));
 const blockPalette = blockTheme.settings.color.palette;
+const canonicalThemeColors = {
+  'sr-primary': tokens.colors.light.primary,
+  'sr-secondary': tokens.colors.light.secondary,
+  'sr-text-primary': tokens.colors.light.text_primary,
+  'sr-accent-text': tokens.colors.light.accent_text,
+  'sr-success-text': tokens.colors.light.success_text,
+  'sr-warning-text': tokens.colors.light.warning_text,
+  'sr-danger-text': tokens.colors.light.danger_text,
+  'sr-dark-background': tokens.colors.dark.bg,
+  'sr-dark-surface': tokens.colors.dark.surface,
+  'sr-dark-accent': tokens.colors.dark.accent
+};
+for (const [slug, color] of Object.entries(canonicalThemeColors)) {
+  assert.equal(blockPalette.find((item) => item.slug === slug)?.color, color, 'WordPress theme.json color token matches canonical Elementor token: ' + slug);
+}
+assert.ok(blockTheme.settings.spacing.spacingSizes?.length >= 6, 'WordPress editor exposes a consistent spacing scale');
+assert.ok(blockTheme.settings.typography.fluid, 'WordPress editor supports fluid typography');
 for (const slug of ['gold-text-accessible', 'success-text-accessible', 'warning-text-accessible', 'danger-text-accessible', 'muted-text-accessible']) {
   assert.ok(blockPalette.some((item) => item.slug === slug), 'Gutenberg exposes accessible semantic color: ' + slug);
 }
@@ -94,5 +114,14 @@ assert.ok(clientPortalCss.includes('.sr-dynamic-portal-grid'));
 assert.ok(clientPortalCss.includes('min-height: 44px'));
 assert.ok(clientPortalCss.includes('prefers-reduced-motion: reduce'));
 assert.ok(clientPortalCss.includes('forced-colors: active'));
+assert.ok(reactClientPortal.includes('demoMode = false'), 'React client portal must disable sample data by default');
+assert.ok(reactClientPortal.includes('cases?: ClientCase[]'), 'React client portal accepts server-provided case data');
+assert.ok(reactClientPortal.includes('if (!activeCase)'), 'React client portal renders a safe empty state without a real case');
+assert.ok(!reactClientPortal.includes("userName || 'مهندس علیرضا رادمنش'"), 'React client portal must not inject a fabricated client identity');
+assert.ok(lawyerDashboard.includes('demoMode?: boolean'), 'lawyer dashboard exposes an explicit demo-mode switch');
+assert.ok(lawyerDashboard.includes('serverContext?.demoMode === true'), 'sample records require explicit server-side demo-mode opt-in');
+assert.ok(lawyerDashboard.includes('Array.isArray(serverContext?.cases)'), 'lawyer dashboard consumes only an explicit server-provided case array');
+assert.ok(executiveDashboard.includes('demoMode?: boolean'), 'executive dashboard receives explicit demo-mode state');
+assert.ok(executiveDashboard.includes('if (!demoMode)'), 'executive dashboard suppresses fabricated operational metrics outside demo mode');
 console.log('UX/UI quality contract: PASS');
 console.log('Verified semantic contrast tokens, WCAG-oriented CSS, control wiring, guarded storage, keyboard interaction and real-data dashboard shell.');
