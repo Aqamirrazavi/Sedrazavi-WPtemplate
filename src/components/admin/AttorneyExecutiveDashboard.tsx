@@ -31,6 +31,7 @@ interface AttorneyExecutiveDashboardProps {
   onOpenAddCaseModal: () => void;
   onOpenManualAccountModal: () => void;
   demoMode?: boolean;
+  caseDataStatus?: 'loading' | 'ready' | 'error' | 'unavailable';
 }
 
 export const AttorneyExecutiveDashboard: React.FC<AttorneyExecutiveDashboardProps> = ({
@@ -38,6 +39,7 @@ export const AttorneyExecutiveDashboard: React.FC<AttorneyExecutiveDashboardProp
   onOpenAddCaseModal,
   onOpenManualAccountModal,
   demoMode = false,
+  caseDataStatus = 'unavailable',
 }) => {
   // Time filter for Traffic & Client Growth Trend
   const [trafficTimeframe, setTrafficTimeframe] = useState<'weekly' | 'monthly' | 'quarterly' | 'yearly'>('monthly');
@@ -117,6 +119,34 @@ export const AttorneyExecutiveDashboard: React.FC<AttorneyExecutiveDashboardProp
   // Production view intentionally excludes hard-coded demo traffic, reminders,
   // activity feed and service rankings. Those are visible only after an explicit
   // demo-mode opt-in; production KPIs are derived solely from supplied case data.
+  if (!demoMode && caseDataStatus === 'loading') {
+    return (
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 text-right dark:border-slate-700 dark:bg-slate-900" dir="rtl" role="status" aria-live="polite">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">در حال دریافت اطلاعات پرونده‌ها</h2>
+        <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">اطلاعات فقط از سرویس امن وردپرس و بر اساس سطح دسترسی حساب شما دریافت می‌شود.</p>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full w-1/3 animate-pulse rounded-full bg-blue-600" /></div>
+      </section>
+    );
+  }
+
+  if (!demoMode && caseDataStatus === 'error') {
+    return (
+      <section className="rounded-2xl border border-rose-300 bg-rose-50 p-6 text-right dark:border-rose-800 dark:bg-rose-950/30" dir="rtl" role="alert">
+        <h2 className="font-bold text-rose-950 dark:text-rose-100">دریافت اطلاعات پرونده‌ها ناموفق بود</h2>
+        <p className="mt-2 text-sm leading-7 text-rose-900 dark:text-rose-200">هیچ داده نمونه‌ای جایگزین اطلاعات واقعی نشد. اتصال وردپرس، مجوز دسترسی و nonce را بررسی و صفحه را تازه‌سازی کنید.</p>
+      </section>
+    );
+  }
+
+  if (!demoMode && caseDataStatus === 'unavailable') {
+    return (
+      <section className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-right dark:border-amber-800 dark:bg-amber-950/30" dir="rtl" role="status">
+        <h2 className="font-bold text-amber-950 dark:text-amber-100">اتصال داده‌های داشبورد پیکربندی نشده است</h2>
+        <p className="mt-2 text-sm leading-7 text-amber-900 dark:text-amber-200">برای نمایش پرونده‌ها، پیکربندی REST API و nonce وردپرس باید در پل React فعال باشد.</p>
+      </section>
+    );
+  }
+
   if (!demoMode) {
     return (
       <section className="space-y-5 text-right" dir="rtl" aria-labelledby="attorney-live-dashboard-title">
