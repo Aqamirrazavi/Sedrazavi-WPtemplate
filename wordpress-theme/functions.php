@@ -82,6 +82,7 @@ if (!function_exists('sedrazavi_theme_setup')) {
         add_theme_support('wp-block-styles');
         add_theme_support('responsive-embeds');
         add_theme_support('editor-styles');
+        add_editor_style('assets/css/editor-tokens.css');
 
         // Navigation Menus
         register_nav_menus([
