@@ -1880,3 +1880,34 @@ img {
 .sr-survey-star:hover {
   transform: scale(1.12);
 }
+
+
+/* Accessible targets and a fully visible keyboard skip link. */
+:where(button, input[type="button"], input[type="submit"], input[type="reset"], select) {
+  min-height: 44px;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  max-width: 100%;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed !important;
+  inset-block-start: 1rem;
+  inset-inline-start: 1rem;
+  inset-inline-end: auto;
+  top: 1rem;
+  transform: none;
+  z-index: 10000;
+  width: auto !important;
+  height: auto !important;
+  margin: 0;
+  padding: .75rem 1rem;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  background: var(--sr-gold-100, #FAF5E4);
+  color: var(--sr-navy-950, #060B18);
+  border: 2px solid var(--sr-border-focus, #E5C158);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24);
+}
