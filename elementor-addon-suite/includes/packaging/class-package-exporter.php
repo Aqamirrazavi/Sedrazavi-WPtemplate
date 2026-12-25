@@ -779,7 +779,8 @@ add_action('wp_loaded', function() {
         \$required_widgets = \$extract_widgets(\$data['content']);
         \$missing_for_tpl = [];
         foreach (\$required_widgets as \$w_type) {
-            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('uas_', '', str_replace('_', '-', \$w_type)) . '.php');
+            \$widget_suffix = strpos(\$w_type, 'uas_') === 0 ? substr(\$w_type, 4) : \$w_type;
+            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('_', '-', \$widget_suffix) . '.php');
             if (!file_exists(__DIR__ . '/includes/widgets/' . \$expected)) {
                 \$missing_for_tpl[] = \$w_type;
             }
