@@ -434,6 +434,23 @@ namespace {
     }
     echo "  PASS: Resolved selected blocks safely & filtered confidential CPTs.\n\n";
 
+    // Selected UI aliases must resolve to canonical Elementor widgetType slugs.
+    $resolved_widgets = $resolver->resolve_bundle_dependencies(
+        ['hero', 'pricing_switcher'],
+        ['template-hero-section'],
+        $registry->get_widget_catalog()
+    );
+    if (
+        !in_array('uas_hero', $resolved_widgets['widgets'], true) ||
+        !in_array('uas_pricing_switcher', $resolved_widgets['widgets'], true) ||
+        empty($resolved_widgets['template_widget_map']['template-hero-section']) ||
+        !in_array('uas_hero', $resolved_widgets['template_widget_map']['template-hero-section'], true)
+    ) {
+        fwrite(STDERR, "FAIL: Selected widget aliases were not canonicalized to the Elementor template widgetType slugs\n");
+        exit(1);
+    }
+    echo "  PASS: Selected widget aliases canonicalized to uas_* slugs and template dependencies retained.\n\n";
+
     // TEST 3: Generated Standalone Plugin Header & Checksum Self-Verifier
     echo "[TEST 3] Verifying Generated Standalone Bundle Header & Checksum Fn...\n";
     $fake_manifest = [
