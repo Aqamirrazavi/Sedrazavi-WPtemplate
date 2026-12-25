@@ -51,6 +51,10 @@ Creator Eitaa: @sedrazavi
   --sr-text-inverted: #0B132B;
 
   --sr-gold-accent: #D4AF37;
+  --sr-gold-text: #D4AF37;
+  --sr-success-text: #34D399;
+  --sr-warning-text: #FBBF24;
+  --sr-danger-text: #FCA5A5;
   --sr-gold-accent-hover: #AA820A;
   --sr-gold-grad: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #AA820A 100%);
 
@@ -79,6 +83,10 @@ Creator Eitaa: @sedrazavi
   --sr-text-inverted: #F8FAFC;
 
   --sr-gold-accent: #AA820A;
+  --sr-gold-text: #8A6908;
+  --sr-success-text: #15803D;
+  --sr-warning-text: #92400E;
+  --sr-danger-text: #B91C1C;
   --sr-gold-accent-hover: #8A6908;
   --sr-gold-grad: linear-gradient(135deg, #AA820A 0%, #D4AF37 50%, #8A6908 100%);
 
@@ -106,7 +114,7 @@ Creator Eitaa: @sedrazavi
 .text-sr-primary { color: var(--sr-text-primary) !important; }
 .text-sr-secondary { color: var(--sr-text-secondary) !important; }
 .text-sr-muted { color: var(--sr-text-muted) !important; }
-.text-sr-gold { color: var(--sr-gold-accent) !important; }
+ .text-sr-gold { color: var(--sr-gold-text, var(--sr-gold-accent)) !important; }
 .hover\:text-sr-gold:hover { color: var(--sr-gold-accent) !important; }
 .hover\:text-sr-primary:hover { color: var(--sr-text-primary) !important; }
 .text-sr-border-subtle { color: var(--sr-border-subtle) !important; }
