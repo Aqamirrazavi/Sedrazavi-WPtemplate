@@ -12,6 +12,16 @@
 (function () {
     'use strict';
 
+    // Storage can be blocked by privacy settings; the UI must still work without it.
+    const safeStorage = {
+        get(key) {
+            try { return window.localStorage.getItem(key); } catch (error) { return null; }
+        },
+        set(key, value) {
+            try { window.localStorage.setItem(key, value); } catch (error) {}
+        },
+    };
+
     // 1. DOM Elements & State
     const htmlEl = document.documentElement;
     const modeToggleBtn = document.getElementById('sr-theme-toggle') || document.getElementById('sr-mode-toggle');
@@ -63,7 +73,7 @@
 
     // 2. Day / Night Mode Handler
     function initThemeMode() {
-        const savedMode = localStorage.getItem('sedrazavi_mode') || htmlEl.getAttribute('data-theme') || 'dark';
+        const savedMode = safeStorage.get('sedrazavi_mode') || htmlEl.getAttribute('data-theme') || 'dark';
         setThemeMode(savedMode, false);
 
         if (modeToggleBtn) {
@@ -83,13 +93,13 @@
             if (icon) icon.textContent = mode === 'dark' ? '🌙' : '☀️';
         }
         if (save) {
-            localStorage.setItem('sedrazavi_mode', mode);
+            safeStorage.set('sedrazavi_mode', mode);
         }
     }
 
     // 3. 66 Palettes Switcher
     function initPaletteSwitcher() {
-        const savedPalette = localStorage.getItem('sedrazavi_palette') || htmlEl.getAttribute('data-palette') || 'dark-01';
+        const savedPalette = safeStorage.get('sedrazavi_palette') || htmlEl.getAttribute('data-palette') || 'dark-01';
         setPalette(savedPalette, false);
 
         if (paletteToggleBtn && palettePopover) {
@@ -147,7 +157,7 @@
             setThemeMode('dark', save);
         }
         if (save) {
-            localStorage.setItem('sedrazavi_palette', palette);
+            safeStorage.set('sedrazavi_palette', palette);
         }
     }
 
