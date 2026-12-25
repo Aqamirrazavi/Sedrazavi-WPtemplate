@@ -8,12 +8,14 @@ const invalidQuery = slash.repeat(4) + 'UniversalElementorSuite' + slash.repeat(
 const validBridge = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Theme_Builder_Bridge::instance();';
 const validGutenberg = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Gutenberg_Blocks::instance();';
 const validElementor = slash.repeat(2) + 'Elementor' + slash.repeat(2) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();';
-const invalidElementor = slash.repeat(4) + 'Elementor' + slash.repeat(4) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();';
+const invalidElementor = slash.repeat(4) + 'Elementor' + slash.repeat(4) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();
+const customWidgetOnlyGuard = 'if (strpos(' + slash + '$w_type, \'uas_\') !== 0)';';
 
 const checks = [
   ['standalone and custom kit generators emit valid UAS namespace expressions', source.includes(validQuery) && source.includes(validBridge) && source.includes(validGutenberg)],
   ['Elementor cache expression emits a single namespace separator', source.includes(validElementor) && !source.includes(invalidElementor)],
   ['custom kit generator does not contain over-escaped dynamic query expression', !source.includes(invalidQuery)],
+  ['template hydration validates only bundled UAS widgets, not native Elementor widgets', source.includes(customWidgetOnlyGuard)],
   ['class_exists checks retain escaped namespace strings', source.includes("class_exists('" + slash.repeat(4) + "UniversalElementorSuite")],
 ];
 
