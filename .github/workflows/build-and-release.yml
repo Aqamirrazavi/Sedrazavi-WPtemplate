@@ -150,7 +150,9 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm wpcli wp rewrite structure "/%postname%/" --hard
 
       - name: Install MCP Bridge from release ZIP
-        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install /artifacts/sedrazavi-mcp-bridge.zip --activate
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli sh -lc 'unzip -t /artifacts/sedrazavi-mcp-bridge-PLUGIN.zip >/dev/null && unzip -oq /artifacts/sedrazavi-mcp-bridge-PLUGIN.zip -d /var/www/html/wp-content/plugins && test -f /var/www/html/wp-content/plugins/sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php'
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-mcp-bridge
 
       - name: Exercise OAuth PKCE and MCP tools inside WordPress
         run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-mcp-bridge-runtime.php
