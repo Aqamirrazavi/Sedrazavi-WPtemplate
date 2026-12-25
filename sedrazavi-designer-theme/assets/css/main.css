@@ -1644,3 +1644,25 @@
     display: block !important;
 }
 
+/* Accessibility baseline for the standalone designer theme. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid #60A5FA;
+    outline-offset: 3px;
+}
+:where(button, [type="button"], [type="submit"], [role="button"], .sr-mobile-toggle, .sr-header-cta) {
+    min-block-size: 44px;
+    min-inline-size: 24px;
+}
+:where(input:not([type="hidden"]), select, textarea) { min-block-size: 44px; max-inline-size: 100%; }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+@media (forced-colors: active) {
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: Highlight; }
+}
