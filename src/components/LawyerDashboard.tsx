@@ -122,6 +122,38 @@ interface LawyerDashboardProps {
   serverContext?: any;
 }
 
+const normalizeServerCase = (row: any): CaseItem | null => {
+  if (!row || (typeof row.id !== 'string' && typeof row.id !== 'number')) return null;
+  const rawType = String(row.case_type ?? row.caseType ?? '').trim();
+  const rawStatus = String(row.status ?? '').trim();
+  const status: CaseItem['status'] = /مختومه|بسته/.test(rawStatus)
+    ? 'بسته شده'
+    : /رأی قطعی|رای قطعی/.test(rawStatus)
+      ? 'به رأی نهایی رسیده'
+      : /بررسی/.test(rawStatus)
+        ? 'در حال بررسی'
+        : 'در جریان';
+
+  return {
+    id: String(row.id),
+    caseNumber: String(row.case_number ?? row.caseNumber ?? ''),
+    clientName: String(row.client_name ?? row.clientName ?? ''),
+    clientPhone: String(row.client_phone ?? row.clientPhone ?? ''),
+    caseType: (rawType || 'سایر') as CaseItem['caseType'],
+    registrationDate: String(row.registration_date ?? row.registrationDate ?? ''),
+    lastActivityDate: '',
+    lastActivitySummary: '',
+    priority: 'normal',
+    assignedAssociate: '',
+    branchName: String(row.court_branch ?? row.branchName ?? ''),
+    financialValue: '',
+    status,
+    nextCourtSession: String(row.next_session ?? row.nextCourtSession ?? 'تعیین نشده'),
+    documentsCount: 0,
+    notes: '',
+  };
+};
+
 export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
   initialPortalMode = 'attorney',
   userPhoneNumber,
@@ -137,7 +169,13 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
   serverContext,
 }) => {
   const { preset, modularSettings } = usePresetConfig();
-  const isDemoMode = demoModeProp === true || serverContext?.demoMode === true;
+  const explicitDemoMode = demoModeProp === true || serverContext?.demoMode === true;
+  const casesEndpoint = typeof serverContext?.rest?.endpoint === 'string'
+    ? serverContext.rest.endpoint.replace(/\\/+$/, '') + '/cases'
+    : '';
+  const restNonce = typeof serverContext?.rest?.nonce === 'string' ? serverContext.rest.nonce : '';
+  const [serverDemoMode, setServerDemoMode] = useState(false);
+  const isDemoMode = explicitDemoMode || serverDemoMode;
   const [portalMode, setPortalMode] = useState<'attorney' | 'client'>(initialPortalMode);
   const [activeCategory, setActiveCategory] = useState<'docket' | 'comms' | 'finance' | 'branding' | 'system'>('docket');
   const [activeSubTab, setActiveSubTabState] = useState<AdminSubTabKey>('dashboard');
@@ -185,18 +223,68 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
     }
   };
 
-  const serverCases = Array.isArray(serverContext?.cases) ? serverContext.cases as CaseItem[] : [];
-  const [cases, setCases] = useState<CaseItem[]>(() => isDemoMode ? CASES_INITIAL_DATA : serverCases);
+  const serverCases = Array.isArray(serverContext?.cases)
+    ? serverContext.cases.map(normalizeServerCase).filter((item): item is CaseItem => item !== null)
+    : [];
+  const [cases, setCases] = useState<CaseItem[]>(() => explicitDemoMode ? CASES_INITIAL_DATA : serverCases);
+  const [caseDataStatus, setCaseDataStatus] = useState<'loading' | 'ready' | 'error' | 'unavailable'>(
+    () => explicitDemoMode || Array.isArray(serverContext?.cases)
+      ? 'ready'
+      : casesEndpoint && restNonce ? 'loading' : 'unavailable'
+  );
 
   useEffect(() => {
     if (Array.isArray(serverContext?.cases)) {
-      setCases(serverContext.cases as CaseItem[]);
-    } else if (isDemoMode) {
-      setCases(CASES_INITIAL_DATA);
-    } else {
-      setCases([]);
+      setCases(serverCases);
+      setCaseDataStatus('ready');
+      return;
     }
-  }, [serverContext?.cases, isDemoMode]);
+    if (explicitDemoMode) {
+      setCases(CASES_INITIAL_DATA);
+      setCaseDataStatus('ready');
+      return;
+    }
+    if (!casesEndpoint || !restNonce) {
+      setCases([]);
+      setCaseDataStatus('unavailable');
+      return;
+    }
+
+    let isCurrent = true;
+    setCaseDataStatus('loading');
+    setServerDemoMode(false);
+
+    fetch(casesEndpoint, {
+      credentials: 'same-origin',
+      headers: {
+        'X-WP-Nonce': restNonce,
+        Accept: 'application/json',
+      },
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok || payload?.success === false) {
+          throw new Error('Unable to load authorized case data');
+        }
+        return payload;
+      })
+      .then((payload) => {
+        if (!isCurrent) return;
+        const rows = Array.isArray(payload?.cases) ? payload.cases : [];
+        setCases(rows.map(normalizeServerCase).filter((item): item is CaseItem => item !== null));
+        setServerDemoMode(payload?.is_demo === true);
+        setCaseDataStatus('ready');
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        setCases([]);
+        setCaseDataStatus('error');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [serverContext?.cases, explicitDemoMode, casesEndpoint, restNonce]);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showManualAccountModal, setShowManualAccountModal] = useState(false);
@@ -1129,6 +1217,7 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
             <AttorneyExecutiveDashboard
               cases={cases}
               demoMode={isDemoMode}
+              caseDataStatus={caseDataStatus}
               onOpenAddCaseModal={() => setShowAddModal(true)}
               onOpenManualAccountModal={() => setShowManualAccountModal(true)}
             />
