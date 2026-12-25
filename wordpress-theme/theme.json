@@ -44,6 +44,31 @@
           "slug": "muted-slate",
           "color": "#94A3B8",
           "name": "Muted Slate Text"
+        },
+        {
+          "slug": "gold-text-accessible",
+          "color": "#8A6908",
+          "name": "Accessible Gold Text"
+        },
+        {
+          "slug": "success-text-accessible",
+          "color": "#15803D",
+          "name": "Accessible Success Text"
+        },
+        {
+          "slug": "warning-text-accessible",
+          "color": "#92400E",
+          "name": "Accessible Warning Text"
+        },
+        {
+          "slug": "danger-text-accessible",
+          "color": "#B91C1C",
+          "name": "Accessible Danger Text"
+        },
+        {
+          "slug": "muted-text-accessible",
+          "color": "#475569",
+          "name": "Accessible Muted Text"
         }
       ]
     },
@@ -55,7 +80,12 @@
       "blockGap": true,
       "padding": true,
       "margin": true,
-      "units": ["px", "rem", "%", "vw"]
+      "units": [
+        "px",
+        "rem",
+        "%",
+        "vw"
+      ]
     },
     "typography": {
       "customFontSize": true,
