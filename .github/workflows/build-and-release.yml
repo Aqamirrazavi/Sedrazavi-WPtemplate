@@ -68,9 +68,35 @@ jobs:
           node scripts/pack-theme-zips.cjs
           cp -f public/*.zip release-artifacts/
           cp -f public/themes/*.zip release-artifacts/themes/
+          if compgen -G "public/child-themes/*.zip" > /dev/null; then
+            cp -f public/child-themes/*.zip release-artifacts/themes/
+          fi
           test -s public/sedrazavi-mcp-bridge.zip || { echo "Missing installable MCP bridge ZIP"; exit 1; }
-          ls -la release-artifacts/
-          echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
+
+          # Make the WordPress install target explicit in every distributable filename.
+          while IFS= read -r -d '' archive; do
+            relative="${archive#release-artifacts/}"
+            filename="${relative##*/}"
+            stem="${filename%.zip}"
+            case "$relative" in
+              themes/*) kind="THEME" ;;
+              *)
+                case "$stem" in
+                  sedrazavi-theme|sedrazavi-designer-theme) kind="THEME" ;;
+                  sedrazavi-designer-bundle) kind="BUNDLE" ;;
+                  sedrazavi-complete-ecosystem) kind="PACKAGE" ;;
+                  *) kind="PLUGIN" ;;
+                esac
+                ;;
+            esac
+            destination="$(dirname "$archive")/${stem}-${kind}.zip"
+            if [ "$archive" != "$destination" ]; then
+              mv "$archive" "$destination"
+            fi
+          done < <(find release-artifacts -type f -name '*.zip' -print0)
+
+          ls -lah release-artifacts/ release-artifacts/themes/
+          echo "All ZIP artifacts built with explicit THEME/PLUGIN/BUNDLE/PACKAGE filename suffixes."
 
       - name: Generate Checksums for Fresh Build Artifacts
         run: |
