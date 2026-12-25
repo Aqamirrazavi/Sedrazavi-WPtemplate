@@ -14,12 +14,12 @@
 
     // 1. DOM Elements & State
     const htmlEl = document.documentElement;
-    const modeToggleBtn = document.getElementById('sr-mode-toggle');
-    const paletteToggleBtn = document.getElementById('sr-palette-toggle');
-    const palettePopover = document.getElementById('sr-palette-popover');
-    const mobileToggleBtn = document.getElementById('sr-mobile-toggle');
+    const modeToggleBtn = document.getElementById('sr-theme-toggle') || document.getElementById('sr-mode-toggle');
+    const paletteToggleBtn = document.getElementById('sr-palette-trigger') || document.getElementById('sr-palette-toggle');
+    const palettePopover = document.getElementById('sr-palette-menu') || document.getElementById('sr-palette-popover');
+    const mobileToggleBtn = document.getElementById('sr-mobile-menu-btn') || document.getElementById('sr-mobile-toggle');
     const mobileDrawer = document.getElementById('sr-mobile-drawer');
-    const drawerCloseBtn = document.getElementById('sr-drawer-close');
+    const drawerCloseBtn = document.getElementById('sr-drawer-close-btn') || document.getElementById('sr-drawer-close');
     const backToTopBtn = document.getElementById('sr-back-to-top');
     const consultationModal = document.getElementById('sr-consultation-modal');
     const modalCloseBtn = document.getElementById('sr-modal-close');
@@ -28,7 +28,7 @@
     // Subtle Neon Web Audio API Sound Synthesizer (Addendum 20)
     // ==========================================================================
     let audioCtx = null;
-    let soundEnabled = localStorage.getItem('sr_sound_enabled') !== '0'; // default enabled
+    let soundEnabled = false; // Audio is opt-in; never play unsolicited sound.
 
     function initAudioContext() {
         if (!audioCtx) {
@@ -63,7 +63,7 @@
 
     // 2. Day / Night Mode Handler
     function initThemeMode() {
-        const savedMode = localStorage.getItem('sr_theme_mode') || htmlEl.getAttribute('data-theme') || 'dark';
+        const savedMode = localStorage.getItem('sedrazavi_mode') || htmlEl.getAttribute('data-theme') || 'dark';
         setThemeMode(savedMode, false);
 
         if (modeToggleBtn) {
@@ -83,38 +83,57 @@
             if (icon) icon.textContent = mode === 'dark' ? '🌙' : '☀️';
         }
         if (save) {
-            localStorage.setItem('sr_theme_mode', mode);
+            localStorage.setItem('sedrazavi_mode', mode);
         }
     }
 
     // 3. 66 Palettes Switcher
     function initPaletteSwitcher() {
-        const savedPalette = localStorage.getItem('sr_theme_palette') || htmlEl.getAttribute('data-palette') || 'dark-01';
+        const savedPalette = localStorage.getItem('sedrazavi_palette') || htmlEl.getAttribute('data-palette') || 'dark-01';
         setPalette(savedPalette, false);
 
         if (paletteToggleBtn && palettePopover) {
+            const chips = palettePopover.querySelectorAll('.palette-chip, .sr-palette-chip');
+            const closePalette = () => {
+                palettePopover.classList.remove('is-open');
+                palettePopover.hidden = true;
+                paletteToggleBtn.setAttribute('aria-expanded', 'false');
+            };
+            paletteToggleBtn.setAttribute('aria-controls', palettePopover.id);
+            paletteToggleBtn.setAttribute('aria-expanded', 'false');
             paletteToggleBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                palettePopover.classList.toggle('is-open');
-            });
-
-            document.addEventListener('click', (e) => {
-                if (!palettePopover.contains(e.target) && e.target !== paletteToggleBtn) {
-                    palettePopover.classList.remove('is-open');
+                const opening = palettePopover.hidden || !palettePopover.classList.contains('is-open');
+                if (opening) {
+                    palettePopover.hidden = false;
+                    palettePopover.classList.add('is-open');
+                    paletteToggleBtn.setAttribute('aria-expanded', 'true');
+                    const firstChip = chips[0];
+                    if (firstChip) firstChip.focus();
+                } else {
+                    closePalette();
                 }
             });
-
-            const chips = palettePopover.querySelectorAll('.sr-palette-chip');
+            document.addEventListener('click', (e) => {
+                if (!palettePopover.contains(e.target) && e.target !== paletteToggleBtn) closePalette();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && palettePopover.classList.contains('is-open')) {
+                    closePalette();
+                    paletteToggleBtn.focus();
+                }
+            });
             chips.forEach((chip) => {
                 chip.addEventListener('click', () => {
-                    const pal = chip.getAttribute('data-palette');
-                    if (pal) {
-                        setPalette(pal, true);
-                        chips.forEach((c) => c.classList.remove('is-active'));
-                        chip.classList.add('is-active');
-                        palettePopover.classList.remove('is-open');
-                        playNeonTone(520, 980, 0.08, 0.04);
-                    }
+                    const pal = chip.getAttribute('data-palette-set') || chip.getAttribute('data-palette');
+                    if (!pal) return;
+                    setPalette(pal, true);
+                    chips.forEach((c) => {
+                        c.classList.toggle('is-active', c === chip);
+                        c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+                    });
+                    closePalette();
+                    paletteToggleBtn.focus();
                 });
             });
         }
@@ -128,7 +147,7 @@
             setThemeMode('dark', save);
         }
         if (save) {
-            localStorage.setItem('sr_theme_palette', palette);
+            localStorage.setItem('sedrazavi_palette', palette);
         }
     }
 
@@ -150,7 +169,7 @@
             ];
         }
 
-        if (!phrases.length) return;
+        if (!phrases.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
         let phraseIdx = 0;
         let charIdx = 0;
@@ -272,50 +291,108 @@
     // 6. Mobile Drawer Handler
     function initMobileDrawer() {
         if (!mobileToggleBtn || !mobileDrawer) return;
-
-        mobileToggleBtn.addEventListener('click', () => {
+        const backdrop = document.getElementById('sr-drawer-backdrop');
+        const panel = mobileDrawer.querySelector('.drawer-panel') || mobileDrawer;
+        const getFocusable = (root) => Array.from(root.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => !el.hidden && el.getAttribute('aria-hidden') !== 'true');
+        const openDrawer = () => {
             mobileDrawer.classList.add('is-open');
+            mobileDrawer.setAttribute('aria-hidden', 'false');
+            mobileDrawer.removeAttribute('inert');
+            mobileToggleBtn.setAttribute('aria-expanded', 'true');
+            const focusable = getFocusable(panel);
+            if (focusable[0]) focusable[0].focus();
+        };
+        const closeDrawer = (restoreFocus = true) => {
+            mobileDrawer.classList.remove('is-open');
+            mobileDrawer.setAttribute('aria-hidden', 'true');
+            mobileDrawer.setAttribute('inert', '');
+            mobileToggleBtn.setAttribute('aria-expanded', 'false');
+            if (restoreFocus) mobileToggleBtn.focus();
+        };
+        mobileToggleBtn.setAttribute('aria-controls', mobileDrawer.id);
+        mobileToggleBtn.setAttribute('aria-expanded', 'false');
+        mobileDrawer.setAttribute('aria-hidden', 'true');
+        mobileDrawer.setAttribute('inert', '');
+        mobileToggleBtn.addEventListener('click', openDrawer);
+        if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', () => closeDrawer());
+        if (backdrop) backdrop.addEventListener('click', () => closeDrawer());
+        mobileDrawer.querySelectorAll('a[href]').forEach((link) => {
+            link.addEventListener('click', () => closeDrawer(false));
         });
-
-        if (drawerCloseBtn) {
-            drawerCloseBtn.addEventListener('click', () => {
-                mobileDrawer.classList.remove('is-open');
-            });
-        }
-
-        const drawerLinks = mobileDrawer.querySelectorAll('a');
-        drawerLinks.forEach((link) => {
-            link.addEventListener('click', () => {
-                mobileDrawer.classList.remove('is-open');
-            });
+        document.addEventListener('keydown', (e) => {
+            if (!mobileDrawer.classList.contains('is-open')) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeDrawer();
+            } else if (e.key === 'Tab') {
+                const focusable = getFocusable(panel);
+                if (!focusable.length) {
+                    e.preventDefault();
+                    panel.focus();
+                } else if (e.shiftKey && document.activeElement === focusable[0]) {
+                    e.preventDefault();
+                    focusable[focusable.length - 1].focus();
+                } else if (!e.shiftKey && document.activeElement === focusable[focusable.length - 1]) {
+                    e.preventDefault();
+                    focusable[0].focus();
+                }
+            }
         });
     }
 
     // 7. Consultation Modal
     function initConsultationModal() {
+        if (!consultationModal) return;
         const triggers = document.querySelectorAll('.sr-open-consultation');
-        triggers.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                if (consultationModal) {
-                    consultationModal.classList.add('is-open');
-                    consultationModal.setAttribute('aria-hidden', 'false');
-                }
-            });
+        const dialog = consultationModal.querySelector('.sr-modal-card') || consultationModal;
+        const getFocusable = () => Array.from(dialog.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => !el.hidden && el.getAttribute('aria-hidden') !== 'true');
+        let previousFocus = null;
+        const closeModal = () => {
+            consultationModal.classList.remove('is-open');
+            consultationModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('sr-modal-open');
+            if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        };
+        const openModal = (trigger) => {
+            previousFocus = trigger || document.activeElement;
+            consultationModal.classList.add('is-open');
+            consultationModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('sr-modal-open');
+            const focusable = getFocusable();
+            if (focusable[0]) focusable[0].focus();
+        };
+        consultationModal.setAttribute('aria-modal', 'true');
+        consultationModal.setAttribute('aria-labelledby', 'sr-consultation-title');
+        consultationModal.setAttribute('aria-hidden', 'true');
+        triggers.forEach((btn) => btn.addEventListener('click', () => openModal(btn)));
+        if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+        consultationModal.addEventListener('click', (e) => {
+            if (e.target === consultationModal) closeModal();
         });
-
-        if (modalCloseBtn && consultationModal) {
-            modalCloseBtn.addEventListener('click', () => {
-                consultationModal.classList.remove('is-open');
-                consultationModal.setAttribute('aria-hidden', 'true');
-            });
-
-            consultationModal.addEventListener('click', (e) => {
-                if (e.target === consultationModal) {
-                    consultationModal.classList.remove('is-open');
-                    consultationModal.setAttribute('aria-hidden', 'true');
+        document.addEventListener('keydown', (e) => {
+            if (!consultationModal.classList.contains('is-open')) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeModal();
+            } else if (e.key === 'Tab') {
+                const focusable = getFocusable();
+                if (!focusable.length) {
+                    e.preventDefault();
+                    dialog.setAttribute('tabindex', '-1');
+                    dialog.focus();
+                } else if (e.shiftKey && document.activeElement === focusable[0]) {
+                    e.preventDefault();
+                    focusable[focusable.length - 1].focus();
+                } else if (!e.shiftKey && document.activeElement === focusable[focusable.length - 1]) {
+                    e.preventDefault();
+                    focusable[0].focus();
                 }
-            });
-        }
+            }
+        });
     }
 
     // 8. Back to Top Button
@@ -363,71 +440,81 @@
     // 10. AJAX Lead Submission
     function initLeadForms() {
         const forms = document.querySelectorAll('#sr-quick-lead-form, #sr-page-lead-form');
+        const renderFeedback = (target, type, title, message, trackingCode) => {
+            if (!target) return;
+            target.replaceChildren();
+            const alert = document.createElement('div');
+            alert.className = 'sr-alert ' + (type === 'success' ? 'sr-alert-success' : 'sr-alert-danger');
+            const heading = document.createElement('h4');
+            heading.textContent = title;
+            const paragraph = document.createElement('p');
+            paragraph.textContent = message;
+            alert.append(heading, paragraph);
+            if (trackingCode) {
+                const code = document.createElement('strong');
+                code.className = 'sr-tracking-code';
+                code.textContent = trackingCode;
+                alert.append(code);
+            }
+            target.append(alert);
+        };
+
         forms.forEach((form) => {
-            form.addEventListener('submit', function (e) {
+            form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const submitBtn = form.querySelector('button[type="submit"]');
                 const feedbackEl = form.querySelector('.sr-form-response');
                 const originalText = submitBtn ? submitBtn.innerHTML : '';
-
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<span>در حال ثبت و صدور شناسه... ⚡</span>';
+                    submitBtn.setAttribute('aria-disabled', 'true');
+                    submitBtn.innerHTML = '<span>در حال ثبت درخواست…</span>';
                 }
-
-                const formData = new FormData(form);
-
-                // Use localized ajax_url or fallback
-                const ajaxUrl = (window.SedRazaviData && window.SedRazaviData.ajax_url)
-                    ? window.SedRazaviData.ajax_url
-                    : '/wp-admin/admin-ajax.php';
-
-                fetch(ajaxUrl, {
-                    method: 'POST',
-                    body: formData,
-                })
-                    .then((res) => res.json())
-                    .then((data) => {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalText;
-                        }
-
-                        if (feedbackEl) {
-                            if (data.success) {
-                                const trackingCode = data.data && data.data.tracking_code ? data.data.tracking_code : 'SR-' + Math.floor(10000 + Math.random() * 90000);
-                                feedbackEl.innerHTML = `
-                                    <div class="sr-alert sr-alert-success">
-                                        <h4>🎉 اطلاعات با موفقیت ثبت شد!</h4>
-                                        <p>کد اختصاصی رهگیری سفارش شما: <strong style="font-size:1.15rem; color:var(--sr-primary); font-family:monospace;">${trackingCode}</strong></p>
-                                        <p>با این کد می‌توانید در هر لحظه وضعیت پیشرفت پروژه را در برگه «رهگیری سفارش» مشاهده فرمایید.</p>
-                                    </div>
-                                `;
-                                form.reset();
-                            } else {
-                                const errMsg = (data.data && data.data.message) ? data.data.message : 'خطایی رخ داد. لطفاً فیلدها را مجدداً بررسی فرمایید.';
-                                feedbackEl.innerHTML = `<div class="sr-alert sr-alert-danger">⚠️ ${errMsg}</div>`;
-                            }
-                        }
-                    })
-                    .catch(() => {
-                        // Fallback simulated tracking code if backend is offline/static
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalText;
-                        }
-                        if (feedbackEl) {
-                            const fallbackCode = 'SR-' + Math.floor(10000 + Math.random() * 90000);
-                            feedbackEl.innerHTML = `
-                                <div class="sr-alert sr-alert-success">
-                                    <h4>🎉 درخواست شما دریافت شد!</h4>
-                                    <p>کد پیگیری موقت اختصاصی: <strong style="font-size:1.15rem; color:var(--sr-primary); font-family:monospace;">${fallbackCode}</strong></p>
-                                    <p>طراح در اسرع وقت از طریق تلگرام یا تماس تلفنی با شما ارتباط خواهد گرفت.</p>
-                                </div>
-                            `;
-                            form.reset();
-                        }
+                form.setAttribute('aria-busy', 'true');
+                try {
+                    const ajaxUrl = (window.SedRazaviData && window.SedRazaviData.ajax_url)
+                        ? window.SedRazaviData.ajax_url
+                        : '/wp-admin/admin-ajax.php';
+                    const response = await fetch(ajaxUrl, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        credentials: 'same-origin',
                     });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    const data = await response.json();
+                    if (!data || !data.success) {
+                        const message = data && data.data && typeof data.data.message === 'string'
+                            ? data.data.message
+                            : 'ثبت درخواست انجام نشد. لطفاً اطلاعات را بررسی و دوباره تلاش کنید.';
+                        renderFeedback(feedbackEl, 'error', 'در ثبت درخواست مشکلی پیش آمد', message);
+                        return;
+                    }
+                    const rawCode = data.data && typeof data.data.tracking_code === 'string'
+                        ? data.data.tracking_code.trim()
+                        : '';
+                    renderFeedback(
+                        feedbackEl,
+                        'success',
+                        'درخواست شما ثبت شد',
+                        rawCode ? 'کد رهگیری اختصاصی شما:' : 'درخواست شما با موفقیت دریافت شد.',
+                        rawCode
+                    );
+                    form.reset();
+                } catch (error) {
+                    renderFeedback(
+                        feedbackEl,
+                        'error',
+                        'ارتباط با سرور برقرار نشد',
+                        'درخواست شما هنوز تأیید نشده است. اطلاعات فرم حفظ شده؛ اتصال را بررسی و دوباره تلاش کنید.'
+                    );
+                } finally {
+                    form.removeAttribute('aria-busy');
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.removeAttribute('aria-disabled');
+                        submitBtn.innerHTML = originalText;
+                    }
+                }
             });
         });
     }
