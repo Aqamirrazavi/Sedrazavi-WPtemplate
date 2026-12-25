@@ -75,7 +75,7 @@ KIT_ZIP_PATH=$(wp eval '
     "project_name"       => "E2E Legal Sovereign Kit",
     "project_slug"       => "e2e-legal-sovereign-kit",
     "selected_widgets"   => ["hero", "pricing_switcher", "case_timeline"],
-    "selected_templates" => ["hero-legal-luxury"],
+    "selected_templates" => ["template-hero-section"],
     "selected_blocks"    => ["sovereign-section", "sovereign-badge"],
     "selected_cpts"      => ["portfolio", "services"],
     "design_tokens"      => ["primary_color" => "#D4AF37", "secondary_color" => "#0B132B", "font_family" => "Vazirmatn"],
@@ -89,6 +89,11 @@ KIT_ZIP_PATH=$(wp eval '
 ' --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
+if ! unzip -Z1 "${KIT_ZIP_PATH}" | grep -Fxq "e2e-legal-sovereign-kit/templates/template-hero-section.json"; then
+  echo "FAIL: requested Elementor template was not included in the generated custom kit."
+  exit 1
+fi
+echo "  PASS: requested Elementor template is present in the generated kit archive."
 sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 
 echo "[STEP 5/7] Simulating Clean Site B Switch (Hello Elementor / Standalone Theme + Custom Kit Import & Activation)..."
