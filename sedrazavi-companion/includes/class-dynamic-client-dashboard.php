@@ -34,8 +34,22 @@ class SedRazavi_Dynamic_Client_Dashboard {
         $is_logged_in = is_user_logged_in();
         $current_user = wp_get_current_user();
 
-        $vip_status = SedRazavi_VIP_Paywall::get_instance()->get_user_vip_status($user_id);
-        $licenses = $user_id ? (get_user_meta($user_id, '_sedrazavi_spotplayer_licenses', true) ?: []) : [];
+        $vip_status = ['isVip' => false, 'daysRemaining' => 0];
+        if (class_exists('SedRazavi_VIP_Paywall')) {
+            $vip_service = SedRazavi_VIP_Paywall::get_instance();
+            if (is_object($vip_service) && method_exists($vip_service, 'get_user_vip_status')) {
+                $status = $vip_service->get_user_vip_status($user_id);
+                if (is_array($status)) {
+                    $vip_status = wp_parse_args($status, $vip_status);
+                }
+            }
+        }
+        $licenses = $user_id ? get_user_meta($user_id, '_sedrazavi_spotplayer_licenses', true) : [];
+        $licenses = is_array($licenses) ? $licenses : [];
+        $downloads = ($user_id && function_exists('wc_get_customer_available_downloads'))
+            ? wc_get_customer_available_downloads($user_id)
+            : [];
+        $downloads = is_array($downloads) ? $downloads : [];
 
         ob_start();
         ?>
@@ -44,7 +58,12 @@ class SedRazavi_Dynamic_Client_Dashboard {
             <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
                 <div class="flex items-center gap-3">
                     <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">
-                        <?php echo $is_logged_in ? mb_substr($current_user->display_name, 0, 1, 'UTF-8') : '؟'; ?>
+                        <?php
+                            $display_name = ($is_logged_in && is_object($current_user)) ? (string) $current_user->display_name : '';
+                            echo $is_logged_in
+                                ? esc_html(function_exists('mb_substr') ? mb_substr($display_name, 0, 1, 'UTF-8') : substr($display_name, 0, 1))
+                                : '؟';
+                        ?>
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-white">
@@ -97,27 +116,33 @@ class SedRazavi_Dynamic_Client_Dashboard {
                     <?php endif; ?>
                 </div>
 
-                <!-- Active Downloads & Orders Card -->
+                <!-- Real customer downloads; never display fictional files or dead controls. -->
                 <div class="p-5 rounded-2xl bg-slate-950/80 border border-slate-800/80 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            <h4 class="text-xs font-bold text-white">فایل‌ها و بسته‌های دانلودی</h4>
-                        </div>
-                        <span class="text-[11px] text-emerald-400">لینک‌های پرسرعت</span>
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="text-xs font-bold text-white">فایل‌ها و بسته‌های دانلودی</h4>
+                        <span class="text-[11px] text-emerald-400"><?php echo esc_html((string) count($downloads)); ?> فایل</span>
                     </div>
-
-                    <div class="space-y-2 text-xs">
-                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                            <span class="text-slate-300">پکیج تمپلت‌های المنتور Pro (نسخه ۵.۰)</span>
-                            <span class="text-[11px] text-blue-400 font-bold cursor-pointer">دریافت فایل</span>
+                    <?php if (empty($downloads)): ?>
+                        <p class="text-xs text-slate-400 py-3 text-center" role="status">در حال حاضر فایل دانلودی در حساب شما ثبت نشده است.</p>
+                    <?php else: ?>
+                        <div class="space-y-2 text-xs">
+                            <?php foreach ($downloads as $download): ?>
+                                <?php
+                                $download_url = isset($download['download_url']) ? esc_url($download['download_url']) : '';
+                                $download_name = isset($download['download_name']) ? sanitize_text_field($download['download_name']) : '';
+                                ?>
+                                <?php if ($download_url && $download_name): ?>
+                                    <a class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3 text-slate-300 hover:text-white"
+                                       href="<?php echo $download_url; ?>" rel="nofollow">
+                                        <span><?php echo esc_html($download_name); ?></span>
+                                        <span class="text-[11px] text-blue-400 font-bold">دریافت فایل</span>
+                                    </a>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
                         </div>
-                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                            <span class="text-slate-300">کتابچه راهنمای جامع معماری وردپرس مدرن</span>
-                            <span class="text-[11px] text-blue-400 font-bold cursor-pointer">دریافت PDF</span>
-                        </div>
-                    </div>
+                    <?php endif; ?>
                 </div>
+div>
             </div>
         </div>
         <?php
