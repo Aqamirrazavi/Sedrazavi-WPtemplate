@@ -128,3 +128,41 @@ body.dark-mode {
 .uas-align-end {
   text-align: end;
 }
+
+/* Shared accessibility primitives for widgets and Elementor editor previews. */
+:root {
+  --uas-focus-color: #1D4ED8;
+  --uas-focus-color-dark: #60A5FA;
+  --uas-focus-width: 3px;
+  --uas-focus-offset: 3px;
+  --uas-target-min: 24px;
+  --uas-target-comfort: 44px;
+}
+html[data-theme="dark"], .dark, body.dark-mode { --uas-focus-color: #60A5FA; }
+:where(.uas-widget-container, .elementor-widget) :focus-visible {
+  outline: var(--uas-focus-width) solid var(--uas-focus-color);
+  outline-offset: var(--uas-focus-offset);
+}
+:where(.uas-widget-container, .elementor-widget) :where(button, [type="button"], [type="submit"], [role="button"], .elementor-button, .uas-button) {
+  min-block-size: var(--uas-target-comfort);
+  min-inline-size: var(--uas-target-min);
+}
+:where(.uas-widget-container, .elementor-widget) :where(input:not([type="hidden"]), select, textarea) {
+  max-inline-size: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.uas-widget-container, .elementor-widget) *,
+  :where(.uas-widget-container, .elementor-widget) *::before,
+  :where(.uas-widget-container, .elementor-widget) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  :where(.uas-widget-container, .elementor-widget) :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}
