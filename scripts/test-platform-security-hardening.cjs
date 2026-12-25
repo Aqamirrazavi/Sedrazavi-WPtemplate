@@ -32,12 +32,11 @@ const clientPortalWidget = read('elementor-addon-suite/includes/widgets/class-wi
 const dynamicClientDashboard = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
 const packageExporter = read('elementor-addon-suite/includes/packaging/class-package-exporter.php');
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
-const packageExporter = read('elementor-addon-suite/includes/packaging/class-package-exporter.php');
 
 check('Custom kit hydration strips the UAS widget prefix before converting underscores to filename dashes', () => {
   assert.ok(packageExporter.includes("strpos(\\$w_type, 'uas_') === 0 ? substr(\\$w_type, 4) : \\$w_type"));
   assert.ok(packageExporter.includes("str_replace('_', '-', \\$widget_suffix)"));
-  assert.doesNotMatch(packageExporter, /str_replace\('uas_', '', str_replace\('_', '-', \\$w_type\)\)/);
+  assert.ok(!packageExporter.includes("str_replace('uas_', '', str_replace('_', '-', \\$w_type))"));
 });
 
 check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
