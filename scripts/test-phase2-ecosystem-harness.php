@@ -468,17 +468,21 @@ namespace {
     $plugin_php = $exporter->generate_custom_bundle_plugin_file($fake_manifest, 'phase2-smoke-kit');
     $cpt_php    = $exporter->generate_kit_cpt_schemas_file(['portfolio', 'services'], $cpts_catalog, 'phase2-smoke-kit');
 
-    foreach (["define('UAS_PATH'", "define('UAS_VERSION'", 'function uas_verify_bundle_checksums_phase2_smoke_kit()', 'uas_bundle_integrity_error_phase2-smoke-kit'] as $snip) {
+    foreach (["define('UAS_KIT_PATH_phase2_smoke_kit'", "define('UAS_KIT_VERSION_phase2_smoke_kit'", 'function uas_verify_bundle_checksums_phase2_smoke_kit()', 'uas_bundle_integrity_error_phase2-smoke-kit'] as $snip) {
         if (strpos($plugin_php, $snip) === false) {
-            fwrite(STDERR, "FAIL: Generated bundle plugin PHP missing '{$snip}'\n");
+            fwrite(STDERR, "FAIL: Generated bundle plugin PHP missing '{$snip}'\\n");
             exit(1);
         }
+    }
+    if (strpos($plugin_php, "define('UAS_PATH'") !== false || strpos($plugin_php, "define('UAS_VERSION'") !== false || strpos($plugin_php, "class_alias('UniversalElementorSuite_Plugin_Fallback'") !== false) {
+        fwrite(STDERR, "FAIL: Generated kit still shadows global UAS constants or parent Plugin class\\n");
+        exit(1);
     }
     if (strpos($cpt_php, "'portfolio'") === false || strpos($cpt_php, "'services'") === false) {
         fwrite(STDERR, "FAIL: Generated CPT schema PHP missing portfolio/services\n");
         exit(1);
     }
-    echo "  PASS: Generated bundle loader includes standalone constants, checksum verifier, Gutenberg & CPT hooks.\n\n";
+    echo "  PASS: Generated bundle loader includes kit-scoped constants, checksum verifier, Gutenberg & CPT hooks without parent collisions.\n\n";
 
     // TEST 4: Real Custom Kit ZIP Build & Archive Security Verification + Overwrite Guard
     echo "[TEST 4] Verifying Custom Kit ZIP Build, Security Check & Overwrite Guard...\n";
