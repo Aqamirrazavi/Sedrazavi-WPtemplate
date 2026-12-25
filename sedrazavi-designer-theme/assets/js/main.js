@@ -329,7 +329,7 @@
         if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', () => closeDrawer());
         if (backdrop) backdrop.addEventListener('click', () => closeDrawer());
         mobileDrawer.querySelectorAll('a[href]').forEach((link) => {
-            link.addEventListener('click', () => closeDrawer(false));
+            link.addEventListener('click', () => closeDrawer());
         });
         document.addEventListener('keydown', (e) => {
             if (!mobileDrawer.classList.contains('is-open')) return;
