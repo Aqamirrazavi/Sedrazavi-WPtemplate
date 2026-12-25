@@ -31,6 +31,7 @@ const spotPlayerWidget = read('elementor-addon-suite/includes/widgets/class-widg
 const clientPortalWidget = read('elementor-addon-suite/includes/widgets/class-widget-client-portal.php');
 const dynamicClientDashboard = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
 const packageExporter = read('elementor-addon-suite/includes/packaging/class-package-exporter.php');
+const templateImporter = read('elementor-addon-suite/includes/class-template-importer.php');
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
 
 check('Custom kit hydration strips the UAS widget prefix before converting underscores to filename dashes', () => {
@@ -39,6 +40,8 @@ check('Custom kit hydration strips the UAS widget prefix before converting under
   assert.ok(!packageExporter.includes("str_replace('uas_', '', str_replace('_', '-', \\$w_type))"));
   assert.ok(packageExporter.includes("$base_name = str_replace('_', '-', str_replace('uas_', '', $w_raw));"));
   assert.ok(!packageExporter.includes("$base_name = str_replace('uas_', '', str_replace('_', '-', $w_raw));"));
+  assert.ok(templateImporter.includes("str_replace('_', '-', substr($w_type, 4))"));
+  assert.ok(!templateImporter.includes("str_replace('uas_', '', str_replace('_', '-', $w_type))"));
 });
 
 check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
