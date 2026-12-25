@@ -41,8 +41,7 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                     معمار تخصصی وب‌سایت‌های وردپرسی و لندینگ‌پیج‌های فوق‌العاده سریع بدون کدنویسی. طراحی هوشمندانه، رابط کاربری نئونی مدرن و یکپارچه‌سازی اختصاصی با المنتور بدون وابستگی به فریم‌ورک‌های سنگین.
                 </p>
                 <div class="sr-footer-status-badge">
-                    <span class="sr-status-pulse"></span>
-                    <span>ظرفیت پذیرش پروژه جدید: <strong>فعال (۲ اسلات خالی)</strong></span>
+                    <span>برای بررسی ظرفیت و زمان‌بندی پروژه، درخواست مشاوره ثبت کنید.</span>
                 </div>
             </div>
 
@@ -99,9 +98,9 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                 &copy; <?php echo esc_html(date('Y')); ?> تمامی حقوق متعلق به سیدرضوی استودیو است. توسعه با PHP بومی و المنتور بدون کدنویسی.
             </div>
             <div class="sr-bottom-badges">
-                <span class="sr-badge-pill">⚡ لایت اسپید بهینه</span>
-                <span class="sr-badge-pill">📱 واکنش‌گرا ۱۰۰٪</span>
-                <span class="sr-badge-pill">🔒 امنیت و بدون ری‌اکت فرانت</span>
+                <span class="sr-badge-pill">⚡ بهینه‌سازی عملکرد</span>
+                <span class="sr-badge-pill">📱 طراحی واکنش‌گرا</span>
+                <span class="sr-badge-pill">🔒 هسته PHP ماژولار</span>
             </div>
         </div>
     </div>
