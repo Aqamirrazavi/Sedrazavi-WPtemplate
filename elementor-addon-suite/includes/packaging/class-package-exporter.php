@@ -615,12 +615,20 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!defined('UAS_PATH')) {
-    define('UAS_PATH', plugin_dir_path(__FILE__));
-}
-if (!defined('UAS_VERSION')) {
-    define('UAS_VERSION', '{$version}');
-}
+// Do not claim the shared UAS constants while other active plugins are still loading.
+// The canonical suite defines them in its main plugin file; the custom kit provides
+// a fallback only after all plugin files have loaded.
+add_action('plugins_loaded', function() {
+    if (!defined('UAS_PATH')) {
+        define('UAS_PATH', plugin_dir_path(__FILE__));
+    }
+    if (!defined('UAS_URL')) {
+        define('UAS_URL', plugin_dir_url(__FILE__));
+    }
+    if (!defined('UAS_VERSION')) {
+        define('UAS_VERSION', '{$version}');
+    }
+}, 1);
 
 if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
     class UniversalElementorSuite_Plugin_Fallback {
