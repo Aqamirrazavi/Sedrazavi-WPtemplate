@@ -85,7 +85,7 @@ check('Offline phase-two harness supplies WordPress taxonomy APIs used by the pa
 
 check('Generated kit defers Elementor template hydration until the library post type is registered', () => {
   assert.ok(packageExporter.includes("uas_bundle_templates_pending_{$slug}"));
-  assert.ok(packageExporter.includes("add_action('init', function()"));
+  assert.ok(packageExporter.includes("add_action('wp_loaded', function()"));
   assert.ok(packageExporter.includes("post_type_exists('elementor_library')"));
   assert.ok(packageExporter.includes("}, 99);"));
 });
