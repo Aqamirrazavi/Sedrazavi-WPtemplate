@@ -324,9 +324,22 @@ class Package_Exporter {
             if (!file_exists($t_file)) {
                 $t_file = UAS_PATH . 'templates/popups/' . $t_slug . '.json';
             }
-            if (file_exists($t_file)) {
-                $bundle_files['templates/' . basename($t_file)] = (string) file_get_contents($t_file);
+            if (!file_exists($t_file)) {
+                return [
+                    'success' => false,
+                    'error'   => sprintf('قالب انتخاب‌شده «%s» در کتابخانه بسته‌بندی وجود ندارد.', sanitize_key($t_slug)),
+                ];
             }
+
+            $template_data = json_decode((string) file_get_contents($t_file), true);
+            if (!is_array($template_data) || empty($template_data['title']) || empty($template_data['content']) || !is_array($template_data['content'])) {
+                return [
+                    'success' => false,
+                    'error'   => sprintf('ساختار JSON قالب انتخاب‌شده «%s» معتبر نیست یا title/content ندارد.', sanitize_key($t_slug)),
+                ];
+            }
+
+            $bundle_files['templates/' . basename($t_file)] = (string) file_get_contents($t_file);
         }
 
         $fonts_dir = UAS_PATH . 'assets/fonts/';
