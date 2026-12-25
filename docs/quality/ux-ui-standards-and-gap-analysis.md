@@ -71,3 +71,15 @@
 
 ## محدودیت ممیزی
 این ممیزی مبتنی بر کد منبع و مستندات رسمی است. ادعای WCAG 2.2 AA conformance، کیفیت نهایی بصری، سازگاری screen reader یا تحقق Core Web Vitals تنها پس از آزمون انسانی/ابزاری در محیط واقعی مجاز است.
+
+## اجرای اصلاحات در PR 17
+
+- پالت Gutenberg با توکن‌های مرجع همسو شد؛ spacing scale و fluid typography به تنظیمات ویرایشگر اضافه شد.
+- پل CSS توکن‌ها برای خود محیط ویرایشگر Gutenberg ساخته و با add_editor_style بارگذاری شد.
+- سه primitive قابل استفاده مجدد React اضافه شد: FeedbackState، StatCard و StatusBadge؛ پیام‌های loading/error/empty نقش و aria-live دارند.
+- پورتال مشتری و داشبورد وکیل از REST API وردپرس، nonce و درخواست same-origin برای دریافت پرونده‌های مجاز استفاده می‌کنند.
+- داده نمونه پورتال، آمار و نرخ موفقیت، یادآورها و نمودار حوزه‌های تخصصی فقط در demo mode قابل نمایش‌اند.
+- نقش پیش‌فرض رابط React به client تغییر کرد و در نبود context مجوز، دسترسی UI به‌صورت fail-closed است.
+- ارسال پیام، بارگذاری سند و ذخیره پروفایل در نبود endpoint واقعی موفقیت کاذب گزارش نمی‌کنند.
+
+**وضعیت آزمون:** TypeScript، UX/UI contracts، full regression، ساخت بسته‌ها، checksum، disposable WordPress/WP-CLI E2E و MCP OAuth runtime در CI موفق شدند. آزمون بصری و screen reader روی سایت مقصد هنوز به‌صورت دستی انجام می‌شود.
