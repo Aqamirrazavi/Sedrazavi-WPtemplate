@@ -56,6 +56,14 @@ for (const mode of ['light', 'dark']) {
       mode + ' focus indicator contrast meets 3:1 (' + focusRatio.toFixed(2) + ':1)');
   }
 }
+for (const mode of ['light', 'dark']) {
+  const palette = tokens.colors?.[mode];
+  const background = mode === 'light' ? '#FFFFFF' : '#060B18';
+  for (const [key, label] of [['accent_text', 'accent'], ['success_text', 'success'], ['warning_text', 'warning'], ['danger_text', 'danger']]) {
+    check(Boolean(palette?.[key]) && contrast(palette[key], background) >= 4.5,
+      mode + ' ' + label + ' semantic text token meets WCAG AA (' + (palette?.[key] ? contrast(palette[key], background).toFixed(2) : '0.00') + ':1)');
+  }
+}
 check(css.includes('--uas-on-primary: #FFFFFF') && css.includes('--uas-on-primary: #0B132B'),
   'CSS exposes light and dark semantic foreground-on-primary tokens');
 check(css.includes('--uas-focus-color: #1D4ED8') && css.includes('--uas-focus-color: #E5C158'),
