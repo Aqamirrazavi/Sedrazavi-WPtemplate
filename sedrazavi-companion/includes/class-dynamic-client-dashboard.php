@@ -35,10 +35,6 @@ class SedRazavi_Dynamic_Client_Dashboard {
      * The shortcode must not depend on utility classes supplied by a specific theme.
      */
     public function enqueue_assets() {
-        if (!is_user_logged_in()) {
-            return;
-        }
-
         global $post;
         $has_shortcode = is_singular()
             && is_object($post)
