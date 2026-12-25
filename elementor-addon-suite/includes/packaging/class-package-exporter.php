@@ -749,6 +749,11 @@ register_activation_hook(__FILE__, function() {
         \$required_widgets = \$extract_widgets(\$data['content']);
         \$missing_for_tpl = [];
         foreach (\$required_widgets as \$w_type) {
+            // Core Elementor and Theme Builder widgets are provided by their declared platform dependencies.
+            // Only bundled UAS widgets must have a package-local PHP class file.
+            if (strpos(\$w_type, 'uas_') !== 0) {
+                continue;
+            }
             \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('uas_', '', str_replace('_', '-', \$w_type)) . '.php');
             if (!file_exists(__DIR__ . '/includes/widgets/' . \$expected)) {
                 \$missing_for_tpl[] = \$w_type;
