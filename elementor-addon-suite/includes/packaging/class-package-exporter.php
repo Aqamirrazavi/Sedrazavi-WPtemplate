@@ -473,6 +473,15 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Define shared UAS constants only after every active plugin file has had a chance
+// to declare the canonical paths. This keeps standalone addons from shadowing core.
+add_action('plugins_loaded', function() {
+    if (!defined('UAS_PATH')) define('UAS_PATH', plugin_dir_path(__FILE__));
+    if (!defined('UAS_URL')) define('UAS_URL', plugin_dir_url(__FILE__));
+    if (!defined('UAS_VERSION')) define('UAS_VERSION', '{$version}');
+    if (!defined('UAS_FILE')) define('UAS_FILE', __FILE__);
+}, 1);
+
 // Category fallback definition if parent suite is not active
 
 
@@ -502,11 +511,11 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
-    if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine') && file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
         require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
-        if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-            \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
-        }
+    }
+    if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
+        \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
     }
 
     if (file_exists(__DIR__ . '/includes/')) {
@@ -628,14 +637,12 @@ add_action('plugins_loaded', function() {
     if (!defined('UAS_VERSION')) {
         define('UAS_VERSION', '{$version}');
     }
+    if (!defined('UAS_FILE')) {
+        define('UAS_FILE', __FILE__);
+    }
 }, 1);
 
-if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
-    class UniversalElementorSuite_Plugin_Fallback {
-        const CATEGORY_SLUG = 'universal-addon-suite';
-    }
-    class_alias('UniversalElementorSuite_Plugin_Fallback', 'UniversalElementorSuite\\\\Plugin');
-}
+
 
 /**
  * Runtime self-verification against manifest.json per-file SHA-256 checksums.
@@ -853,6 +860,10 @@ add_action('plugins_loaded', function() {
 
 // 4. Register Custom Selected Widgets in Elementor
 add_action('elementor/widgets/register', function(\$widgets_manager) {
+    // The core suite already loads and registers these classes when active.
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return;
+    }
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
