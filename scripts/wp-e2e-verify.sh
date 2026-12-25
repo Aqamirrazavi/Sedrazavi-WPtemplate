@@ -89,7 +89,11 @@ KIT_ZIP_PATH=$(wp eval '
 ' --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
-if ! unzip -Z1 "${KIT_ZIP_PATH}" | grep -Eq '^e2e-legal-sovereign-kit/templates/[^/]+\.json
+if ! unzip -Z1 "${KIT_ZIP_PATH}" | grep -Eq '^e2e-legal-sovereign-kit/templates/[^/]+\.json$'; then
+  echo "FAIL: Selected Elementor template was not included in the custom kit archive."
+  exit 1
+fi
+sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 
 echo "[STEP 5/7] Simulating Clean Site B Switch (Hello Elementor / Standalone Theme + Custom Kit Import & Activation)..."
 wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
@@ -184,92 +188,3 @@ rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"
 echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
-echo "========================================================================"
-; then
-  echo "FAIL: Selected Elementor template was not included in the custom kit archive."
-  exit 1
-fi
-sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
-
-echo "[STEP 5/7] Simulating Clean Site B Switch (Hello Elementor / Standalone Theme + Custom Kit Import & Activation)..."
-wp plugin deactivate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
-
-# Activate and render every standalone theme without the parent theme or Companion plugins.
-STANDALONE_COUNT=0
-for theme_dir in "${STANDALONE_POOL}"/*; do
-  [ -d "${theme_dir}" ] || continue
-  [ -f "${theme_dir}/style.css" ] || continue
-  slug="$(basename "${theme_dir}")"
-  if [ ! -f "${theme_dir}/index.php" ]; then
-    echo "FAIL: Standalone theme ${slug} is missing index.php"
-    exit 1
-  fi
-  rm -rf "${THEME_ROOT}/${slug}"
-  cp -a "${theme_dir}" "${THEME_ROOT}/${slug}"
-  wp theme activate "${slug}" --allow-root
-  curl -fsSL "${WP_URL}/" >/dev/null
-  STANDALONE_COUNT=$((STANDALONE_COUNT + 1))
-  echo "  PASS: standalone theme ${slug} activated and rendered."
-done
-if [ "${STANDALONE_COUNT}" -ne 8 ]; then
-  echo "FAIL: Expected 8 standalone themes, found ${STANDALONE_COUNT}."
-  exit 1
-fi
-echo "  PASS: all 8 standalone themes activate and render without the parent theme or Companion plugins."
-
-# Install custom kit ZIP onto clean Site B plugins folder and activate
-unzip -oq "${KIT_ZIP_PATH}" -d "${PLUGIN_ROOT}/"
-wp plugin activate e2e-legal-sovereign-kit --allow-root
-
-# Verify self-checksum verification option + hydrated Elementor template + public CPT registration on Site B
-wp eval '
-  $integrity = get_option("uas_bundle_integrity_e2e-legal-sovereign-kit");
-  if (empty($integrity) || empty($integrity["verified"])) {
-    fwrite(STDERR, "Site B runtime bundle self-checksum verification failed: " . json_encode($integrity) . "\n");
-    exit(1);
-  }
-  $tpls = get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_package_id", "meta_value" => "e2e-legal-sovereign-kit"]);
-  if (empty($tpls)) {
-    fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\n");
-    exit(1);
-  }
-  if (!post_type_exists("portfolio") || !post_type_exists("services")) {
-    fwrite(STDERR, "Site B failed to register portable CPT schemas!\n");
-    exit(1);
-  }
-  echo "  PASS: Site B verified " . $integrity["checked_files"] . " checksums, hydrated " . count($tpls) . " Elementor template(s), and registered portfolio/services CPTs.\n";
-' --allow-root
-
-echo "[STEP 6/7] Running Live HTTP Security & Confidentiality Assertions..."
-# Unauthenticated confidential CPT endpoints must return 404 (show_in_rest => false)
-for cpt in sedrazavi_case sedrazavi_appointment sedrazavi_booking arbitration_case; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}/wp-json/wp/v2/${cpt}")
-  if [ "${STATUS}" != "404" ]; then
-    echo "FAIL: Confidential CPT /wp-json/wp/v2/${cpt} returned HTTP ${STATUS}, expected 404"
-    exit 1
-  fi
-done
-echo "  PASS: Confidential CPTs return HTTP 404 on REST API."
-
-# Unauthenticated protected staff/admin routes must return 401/403
-wp plugin activate elementor-addon-suite sedrazavi-companion sedrazavi-addons --allow-root
-for route in \
-  "/wp-json/sedrazavi/v1/portal/summary" \
-  "/wp-json/sedrazavi/v1/github/status" \
-  "/wp-json/sedrazavi-companion/v1/license/status" \
-  "/wp-json/sedrazavi-companion/v1/demo/list"; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}${route}")
-  if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
-    echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
-    exit 1
-  fi
-done
-echo "  PASS: Protected REST routes reject anonymous access with 401/403."
-
-echo "[STEP 7/7] Verifying Clean Kit Deactivation & Rollback..."
-wp plugin deactivate e2e-legal-sovereign-kit --allow-root
-rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
-
-echo "========================================================================"
-echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
-echo "========================================================================"
