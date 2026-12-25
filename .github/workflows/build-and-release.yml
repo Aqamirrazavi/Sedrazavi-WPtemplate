@@ -82,9 +82,9 @@ jobs:
               themes/*) kind="THEME" ;;
               *)
                 case "$stem" in
-                  sedrazavi-theme|sedrazavi-designer-theme) kind="THEME" ;;
+                  sedrazavi-theme|sedrazavi-designer-theme|sedrazavi-law-firm-wordpress-theme) kind="THEME" ;;
                   sedrazavi-designer-bundle) kind="BUNDLE" ;;
-                  sedrazavi-complete-ecosystem) kind="PACKAGE" ;;
+                  sedrazavi-complete-ecosystem|sedrazavi-complete-suite) kind="PACKAGE" ;;
                   *) kind="PLUGIN" ;;
                 esac
                 ;;
