@@ -194,10 +194,10 @@ namespace UniversalElementorSuite\Widgets {
         }
     }
 
-    if (!function_exists(__NAMESPACE__ . '\\esc_attr__')) {
+    if (!function_exists(__NAMESPACE__ . '\esc_attr__')) {
         function esc_attr__($text, $domain = null) {
-            if (\\function_exists('esc_attr__')) {
-                return \\esc_attr__($text, $domain);
+            if (\function_exists('esc_attr__')) {
+                return \esc_attr__($text, $domain);
             }
             return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
         }
@@ -567,7 +567,7 @@ namespace {
         }
 
         if ($w_id === 'uas_before_after' && strpos($html, 'aria-label="کنترل اسلایدر مقایسه"') === false) {
-            fwrite(STDERR, "FAIL: Before/After range control must expose its localized accessible name.\\n");
+            fwrite(STDERR, "FAIL: Before/After range control must expose its localized accessible name.\n");
             exit(1);
         }
         $rendered_widgets++;
