@@ -89,7 +89,7 @@ KIT_ZIP_PATH=$(wp eval '
 ' --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
-if ! unzip -Z1 "${KIT_ZIP_PATH}" | grep -Eq '^e2e-legal-sovereign-kit/templates/[^/]+\.json$'; then
+if ! unzip -l "${KIT_ZIP_PATH}" | grep -Eq '^e2e-legal-sovereign-kit/templates/[^/]+\.json$'; then
   echo "FAIL: Selected Elementor template was not included in the custom kit archive."
   exit 1
 fi
