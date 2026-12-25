@@ -74,6 +74,26 @@
           "slug": "muted-text-accessible",
           "color": "#475569",
           "name": "Accessible Muted Text"
+        },
+        {
+          "slug": "gold-text-accessible",
+          "color": "#8A6908",
+          "name": "Accessible Gold Text (Compatibility)"
+        },
+        {
+          "slug": "success-text-accessible",
+          "color": "#15803D",
+          "name": "Accessible Success Text (Compatibility)"
+        },
+        {
+          "slug": "warning-text-accessible",
+          "color": "#92400E",
+          "name": "Accessible Warning Text (Compatibility)"
+        },
+        {
+          "slug": "danger-text-accessible",
+          "color": "#B91C1C",
+          "name": "Accessible Danger Text (Compatibility)"
         }
       ]
     },
