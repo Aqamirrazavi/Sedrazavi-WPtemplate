@@ -34,6 +34,12 @@ const packageExporter = read('elementor-addon-suite/includes/packaging/class-pac
 const templateImporter = read('elementor-addon-suite/includes/class-template-importer.php');
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
 
+check('Client portal REST summary explicitly rejects anonymous requests with a structured 401', () => {
+  assert.ok(dynamicClientDashboard.includes("'permission_callback' => static function ($request)"));
+  assert.ok(dynamicClientDashboard.includes("new WP_Error("));
+  assert.ok(dynamicClientDashboard.includes("['status' => 401]"));
+});
+
 check('Custom kit hydration strips the UAS widget prefix before converting underscores to filename dashes', () => {
   assert.ok(packageExporter.includes("$widget_filename = 'class-widget-' . str_replace('_', '-', substr($widget_name, 4)) . '.php';"));
   assert.ok(packageExporter.includes("strpos(\\$w_type, 'uas_') === 0 ? substr(\\$w_type, 4) : \\$w_type"));
