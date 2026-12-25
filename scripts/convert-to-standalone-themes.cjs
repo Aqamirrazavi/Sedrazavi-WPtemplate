@@ -117,11 +117,24 @@ themeConfigs.forEach(cfg => {
   // Replace Text Domain
   styleContent = styleContent.replace(/Text Domain:\s*[^\r\n]+/i, `Text Domain: ${cfg.standaloneSlug}`);
 
+  // Shared accessibility baseline for every generated vertical theme.
+  const accessibilityCss = [
+    '/* SedRazavi Standalone Accessibility Layer */',
+    ':where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--sr-border-focus, #E5C158); outline-offset: 3px; }',
+    ':where(button, input[type="button"], input[type="submit"], input[type="reset"], select) { min-height: 44px; }',
+    '.sr-skip-link { position: absolute; inset-block-start: 0; inset-inline-start: -9999px; z-index: 10000; width: 1px; height: 1px; overflow: hidden; }',
+    '.sr-skip-link:focus, .sr-skip-link:focus-visible { position: fixed !important; inset-block-start: 1rem; inset-inline-start: 1rem; width: auto; height: auto; margin: 0; padding: .75rem 1rem; overflow: visible; clip: auto; clip-path: none; background: var(--sr-surface, #0B132B); color: var(--sr-text-primary, #F8FAFC); border: 2px solid var(--sr-border-focus, #E5C158); border-radius: 8px; }',
+    '@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }',
+  ].join('\\n');
+  if (!styleContent.includes('/* SedRazavi Standalone Accessibility Layer */')) {
+    styleContent += '\\n\\n' + accessibilityCss;
+  }
+
   fs.writeFileSync(stylePath, styleContent);
 
   // 2. Create Standalone header.php
   const headerContent = `<!DOCTYPE html>
-<html <?php language_attributes(); ?> dir="<?php echo is_rtl() ? 'rtl' : 'ltr'; ?>">
+<html <?php language_attributes(); ?>>
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -130,7 +143,7 @@ themeConfigs.forEach(cfg => {
 </head>
 <body <?php body_class('sr-standalone-theme'); ?> style="--sr-primary-accent: ${cfg.accent};">
 <?php wp_body_open(); ?>
-<a class="sr-skip-link screen-reader-text" href="#primary" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">پرش به محتوای اصلی</a>
+<a class="sr-skip-link screen-reader-text" href="#primary">پرش به محتوای اصلی</a>
 <?php if ( !(function_exists('elementor_theme_do_location') && elementor_theme_do_location('header')) ) : ?>
 <header id="masthead" class="site-header" style="padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
     <div class="site-branding">
