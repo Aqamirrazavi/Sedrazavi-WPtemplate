@@ -68,7 +68,7 @@ check(header.includes('language_attributes()') && header.includes("is_rtl() ? 'r
   'document language and direction are emitted from WordPress locale');
 check(header.includes('href="#main-content"') && header.includes('skip-link'),
   'theme header provides a skip link to the main content');
-check(!/<html\\s*\\{[^}]*direction:\\s*rtl/s.test(themeCss),
+check(!themeCss.includes('html {\\n  direction: rtl;'),
   'theme stylesheet does not override locale-aware RTL/LTR document direction');
 check(themeCss.includes(':focus-visible') && themeCss.includes('outline: 3px solid var(--sr-border-focus)'),
   'theme provides a visible global keyboard focus indicator');
