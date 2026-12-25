@@ -26,10 +26,9 @@ function blendHex(hex: string, target: number, amount: number): string {
 }
 
 function accessibleButtonPalette(colors: string[]): AccessibleButtonPalette {
-  const candidates = ['#000000', '#FFFFFF'];
   const score = (foreground: string) => Math.min(...colors.map((color) => contrastRatio(foreground, color)));
   const text = score('#000000') >= score('#FFFFFF') ? '#000000' : '#FFFFFF';
-  const target = text === '#000000' ? 0 : 255;
+  const target = text === '#000000' ? 255 : 0;
 
   const adjust = (color: string) => {
     if (contrastRatio(text, color) >= 4.5) return color;
