@@ -1669,6 +1669,18 @@
 
 
 /* UX quality layer: semantic text colors, readable content links and honest empty states. */
+:root {
+    --sr-text-accent: #D4AF37;
+    --sr-text-success: #34D399;
+    --sr-text-warning: #FBBF24;
+    --sr-text-danger: #FCA5A5;
+}
+html[data-theme="light"] {
+    --sr-text-accent: #8A6908;
+    --sr-text-success: #15803D;
+    --sr-text-warning: #92400E;
+    --sr-text-danger: #B91C1C;
+}
 .sr-empty-state {
     display: grid;
     gap: .75rem;
