@@ -38,9 +38,9 @@ check('Phase 2 smoke harness stubs escaped attribute translation used by the Bef
 });
 
 check('Client Portal widget safely renders logged-out when WordPress user APIs are unavailable', () => {
-  assert.ok(clientPortalWidget.includes("function_exists('is_user_logged_in')"));
+  assert.ok(clientPortalWidget.includes("function_exists('is_user_logged_in') && is_user_logged_in()"));
   assert.ok(clientPortalWidget.includes('is_user_logged_in()'));
-  assert.ok(clientPortalWidget.includes("function_exists('wp_get_current_user')"));
+  assert.ok(clientPortalWidget.includes("? wp_get_current_user()"));
   assert.ok(clientPortalWidget.includes('wp_get_current_user()'));
   assert.ok(clientPortalWidget.includes("function_exists('shortcode_exists')"));
 });
