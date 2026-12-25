@@ -31,6 +31,14 @@ html[data-theme="light"] {
   --uas-success-color: #10B981;
   --uas-warning-color: #F59E0B;
   --uas-danger-color: #EF4444;
+  --uas-accent-text: #8A6908;
+  --uas-success-text: #15803D;
+  --uas-warning-text: #92400E;
+  --uas-danger-text: #B91C1C;
+  --uas-control-height: 44px;
+  --uas-control-radius: 10px;
+  --uas-motion-fast: 120ms;
+  --uas-motion-normal: 200ms;
 
   /* Typography Scale */
   --uas-font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, Arial, sans-serif;
@@ -96,6 +104,10 @@ body.dark-mode {
   --uas-text-inverted: #0B132B;
 
   --uas-border-color: #334155;
+  --uas-accent-text: #D4AF37;
+  --uas-success-text: #34D399;
+  --uas-warning-text: #FBBF24;
+  --uas-danger-text: #FCA5A5;
   --uas-border-subtle: rgba(255, 255, 255, 0.08);
   --uas-shadow-card: 0 12px 30px -6px rgba(0, 0, 0, 0.45);
 }
