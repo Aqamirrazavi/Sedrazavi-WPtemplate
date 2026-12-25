@@ -125,9 +125,9 @@ themeConfigs.forEach(cfg => {
     '.sr-skip-link { position: absolute; inset-block-start: 0; inset-inline-start: -9999px; z-index: 10000; width: 1px; height: 1px; overflow: hidden; }',
     '.sr-skip-link:focus, .sr-skip-link:focus-visible { position: fixed !important; inset-block-start: 1rem; inset-inline-start: 1rem; width: auto; height: auto; margin: 0; padding: .75rem 1rem; overflow: visible; clip: auto; clip-path: none; background: var(--sr-surface, #0B132B); color: var(--sr-text-primary, #F8FAFC); border: 2px solid var(--sr-border-focus, #E5C158); border-radius: 8px; }',
     '@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }',
-  ].join('\\n');
+  ].join('\n');
   if (!styleContent.includes('/* SedRazavi Standalone Accessibility Layer */')) {
-    styleContent += '\\n\\n' + accessibilityCss;
+    styleContent += '\n\n' + accessibilityCss;
   }
 
   fs.writeFileSync(stylePath, styleContent);
