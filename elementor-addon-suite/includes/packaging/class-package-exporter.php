@@ -776,7 +776,7 @@ register_activation_hook(__FILE__, function() {
             if (strpos(\$w_type, 'uas_') !== 0) {
                 continue;
             }
-            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('uas_', '', str_replace('_', '-', \$w_type)) . '.php');
+            \$expected = \$widget_file_map[\$w_type] ?? ('class-widget-' . str_replace('_', '-', str_replace('uas_', '', \$w_type)) . '.php');
             if (!file_exists(__DIR__ . '/includes/widgets/' . \$expected)) {
                 \$missing_for_tpl[] = \$w_type;
             }
