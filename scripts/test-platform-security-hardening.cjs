@@ -30,6 +30,7 @@ const emailOtpWidget = read('elementor-addon-suite/includes/widgets/class-widget
 const spotPlayerWidget = read('elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php');
 const clientPortalWidget = read('elementor-addon-suite/includes/widgets/class-widget-client-portal.php');
 const dynamicClientDashboard = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
+const packageExporter = read('elementor-addon-suite/includes/packaging/class-package-exporter.php');
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
 
 check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
@@ -63,6 +64,15 @@ check('Customer dashboard uses real WooCommerce downloads and an honest empty st
   assert.ok(dynamicClientDashboard.includes('role="status"'));
   assert.ok(!dynamicClientDashboard.includes('پکیج تمپلت‌های المنتور Pro (نسخه ۵.۰)'));
   assert.ok(!dynamicClientDashboard.includes('کتابچه راهنمای جامع معماری وردپرس مدرن'));
+});
+
+check('Custom project kit generator emits syntactically valid single-leading-slash namespace calls', () => {
+  assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge::instance();'));
+  assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();'));
+  assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks::instance();'));
+  assert.ok(packageExporter.includes('isset(\\\\Elementor\\\\Plugin::$instance->files_manager)'));
+  assert.ok(!packageExporter.includes('\\\\\\\\UniversalElementorSuite\\\\\\\\Theme_Builder_Bridge::instance();'));
+  assert.ok(!packageExporter.includes('isset(\\\\\\\\Elementor\\\\\\\\Plugin::$instance->files_manager)'));
 });
 
 check('SpotPlayer widget safely defaults to protected identity when WordPress user context is unavailable', () => {
