@@ -41,7 +41,8 @@ class SedRazavi_Dynamic_Client_Dashboard {
 
         global $post;
         $has_shortcode = is_singular()
-            && $post instanceof \\WP_Post
+            && is_object($post)
+            && !empty($post->post_content)
             && has_shortcode($post->post_content, 'sedrazavi_dynamic_portal');
         $is_dashboard_template = function_exists('is_page_template')
             && is_page_template('page-client-dashboard.php');
