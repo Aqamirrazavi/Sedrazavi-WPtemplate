@@ -319,7 +319,7 @@ class Template_Importer {
                 continue;
             }
             $required[] = $w_type;
-            $expected_file = $file_map[$w_type] ?? ('class-widget-' . str_replace('uas_', '', str_replace('_', '-', $w_type)) . '.php');
+            $expected_file = $file_map[$w_type] ?? ('class-widget-' . str_replace('_', '-', substr($w_type, 4)) . '.php');
             $has_file = file_exists(trailingslashit($widgets_dir) . $expected_file);
             $is_registered = in_array($w_type, $registered_widgets, true);
 

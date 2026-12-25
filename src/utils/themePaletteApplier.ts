@@ -1,6 +1,65 @@
 import { LightPaletteColors, DarkPaletteColors, ThemePalettePreset, THEME_PALETTES } from '../data/themePalettes';
 
+type AccessibleButtonPalette = { start: string; end: string; text: string };
+
+function hexRgb(hex: string): [number, number, number] {
+  const value = hex.replace('#', '');
+  return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16)) as [number, number, number];
+}
+
+function relativeLuminance(hex: string): number {
+  const channels = hexRgb(hex).map((value) => value / 255).map((value) =>
+    value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
+  );
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const a = relativeLuminance(foreground);
+  const b = relativeLuminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function blendHex(hex: string, target: number, amount: number): string {
+  const channels = hexRgb(hex).map((value) => Math.round(value + (target - value) * amount));
+  return '#' + channels.map((value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function accessibleButtonPalette(colors: string[]): AccessibleButtonPalette {
+  const score = (foreground: string) => Math.min(...colors.map((color) => contrastRatio(foreground, color)));
+  const text = score('#000000') >= score('#FFFFFF') ? '#000000' : '#FFFFFF';
+  const target = text === '#000000' ? 255 : 0;
+
+  const adjust = (color: string) => {
+    if (contrastRatio(text, color) >= 4.5) return color;
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 24; i++) {
+      const middle = (low + high) / 2;
+      const candidate = blendHex(color, target, middle);
+      if (contrastRatio(text, candidate) >= 4.5) high = middle;
+      else low = middle;
+    }
+    return blendHex(color, target, high);
+  };
+
+  const start = adjust(colors[0]);
+  const end = adjust(colors[1] || colors[0]);
+  return { start, end, text };
+}
+
+function accessibleAccentText(accent: string, backgrounds: string[], fallback: string): string {
+  return backgrounds.every((background) => contrastRatio(accent, background) >= 4.5)
+    ? accent
+    : fallback;
+}
+
 export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteColors): string {
+  const lightButton = accessibleButtonPalette([light.goldPrimary, light.goldSecondary]);
+  const darkButton = accessibleButtonPalette([dark.goldPrimary, dark.goldPrimary]);
+  const lightGoldText = accessibleAccentText(light.goldPrimary, [light.bg], light.text);
+  const darkGoldText = accessibleAccentText(dark.goldPrimary, [dark.bg, dark.cardBg], dark.text);
+
   return `
 :root {
   --color-gold: ${light.goldPrimary};
@@ -15,12 +74,16 @@ export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteC
   --sr-gold-secondary: ${light.goldSecondary};
   --sr-border-light: ${light.border};
   --sr-primary-accent: ${light.goldPrimary};
+  --sr-gold-text: ${lightGoldText};
+  --sr-button-bg-start: ${lightButton.start};
+  --sr-button-bg-end: ${lightButton.end};
+  --sr-button-text: ${lightButton.text};
 
   /* Elementor Global Colors Synchronization (Elementor 3.x System Colors) */
   --e-global-color-primary: ${light.goldPrimary};
   --e-global-color-secondary: ${light.goldSecondary};
   --e-global-color-text: ${light.text};
-  --e-global-color-accent: ${light.goldPrimary};
+  --e-global-color-accent: ${lightGoldText};
   --e-global-color-sr_gold_main: ${light.goldPrimary};
   --e-global-color-sr_gold_secondary: ${light.goldSecondary};
   --e-global-color-sr_court_navy: ${light.text};
@@ -40,12 +103,17 @@ export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteC
   --sr-gold-primary: ${dark.goldPrimary};
   --sr-gold-glow: ${dark.goldGlow};
   --sr-primary-accent: ${dark.goldPrimary};
+  --sr-gold-text: ${darkGoldText};
+  --sr-gold-secondary: ${dark.goldPrimary};
+  --sr-button-bg-start: ${darkButton.start};
+  --sr-button-bg-end: ${darkButton.end};
+  --sr-button-text: ${darkButton.text};
 
   /* Elementor Dark Mode Global Colors Synchronization */
   --e-global-color-primary: ${dark.goldPrimary};
   --e-global-color-secondary: ${dark.goldGlow};
   --e-global-color-text: ${dark.text};
-  --e-global-color-accent: ${dark.goldGlow};
+  --e-global-color-accent: ${darkGoldText};
   --e-global-color-sr_gold_main: ${dark.goldPrimary};
   --e-global-color-sr_gold_secondary: ${dark.goldGlow};
   --e-global-color-sr_court_navy: ${dark.cardBg};
@@ -56,7 +124,7 @@ export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteC
 .text-\\[\\#D4AF37\\],
 .text-gold,
 [data-theme-icon="accent"] {
-  color: var(--sr-gold-primary, #D4AF37) !important;
+  color: var(--sr-gold-text, var(--sr-gold-primary, #D4AF37)) !important;
 }
 
 .border-\\[\\#D4AF37\\],
@@ -94,22 +162,17 @@ export function generatePaletteCss(light: LightPaletteColors, dark: DarkPaletteC
 }
 
 .btn-gold {
-  background: linear-gradient(135deg, var(--sr-gold-primary, #D4AF37) 0%, var(--sr-gold-secondary, #B8960F) 100%) !important;
+  background: linear-gradient(135deg, var(--sr-button-bg-start, var(--sr-gold-primary, #D4AF37)) 0%, var(--sr-button-bg-end, var(--sr-gold-secondary, #B8960F)) 100%) !important;
+  color: var(--sr-button-text, #FFFFFF) !important;
 }
 
-.gold-gradient-text {
-  background: linear-gradient(135deg, var(--sr-gold-secondary, #AA820A) 0%, var(--sr-gold-primary, #D4AF37) 50%, var(--sr-gold-secondary, #8A6B0A) 100%) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.05));
-}
-
+.gold-gradient-text,
 [data-theme="dark"] .gold-gradient-text,
 .dark .gold-gradient-text {
-  background: linear-gradient(135deg, #F3E5AB 0%, var(--sr-gold-primary, #D4AF37) 60%, var(--sr-gold-secondary, #AA820A) 100%) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 1px 2px rgba(212, 175, 55, 0.25));
+  background: none !important;
+  color: var(--sr-gold-text, var(--sr-gold-primary, #D4AF37)) !important;
+  -webkit-text-fill-color: currentColor !important;
+  filter: none !important;
 }
 
 /* High Contrast Touch Ergonomics (WCAG 2.1 AA) */
@@ -122,15 +185,15 @@ button, select, input, a {
 .elementor-widget-icon .elementor-icon,
 .elementor-icon-box-icon .elementor-icon,
 .elementor-view-stacked .elementor-icon {
-  fill: var(--sr-gold-primary, #D4AF37) !important;
-  color: var(--sr-gold-primary, #D4AF37) !important;
+  fill: var(--sr-gold-text, var(--sr-gold-primary, #D4AF37)) !important;
+  color: var(--sr-gold-text, var(--sr-gold-primary, #D4AF37)) !important;
 }
 
 .elementor-button,
 .elementor-button.elementor-size-md {
-  background: linear-gradient(135deg, var(--sr-gold-primary, #D4AF37) 0%, var(--sr-gold-secondary, #B8960F) 100%) !important;
+  background: linear-gradient(135deg, var(--sr-button-bg-start, var(--sr-gold-primary, #D4AF37)) 0%, var(--sr-button-bg-end, var(--sr-gold-secondary, #B8960F)) 100%) !important;
   border-color: var(--sr-gold-primary, #D4AF37) !important;
-  color: #FFFFFF !important;
+  color: var(--sr-button-text, #FFFFFF) !important;
 }
 
 .elementor-divider-separator {

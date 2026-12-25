@@ -75,7 +75,7 @@ KIT_ZIP_PATH=$(wp eval '
     "project_name"       => "E2E Legal Sovereign Kit",
     "project_slug"       => "e2e-legal-sovereign-kit",
     "selected_widgets"   => ["hero", "pricing_switcher", "case_timeline"],
-    "selected_templates" => ["hero-legal-luxury"],
+    "selected_templates" => ["template-hero-section"],
     "selected_blocks"    => ["sovereign-section", "sovereign-badge"],
     "selected_cpts"      => ["portfolio", "services"],
     "design_tokens"      => ["primary_color" => "#D4AF37", "secondary_color" => "#0B132B", "font_family" => "Vazirmatn"],
@@ -89,6 +89,10 @@ KIT_ZIP_PATH=$(wp eval '
 ' --allow-root)
 
 echo "  Site A Kit Built: ${KIT_ZIP_PATH}"
+if ! unzip -l "${KIT_ZIP_PATH}" | grep -Eq 'e2e-legal-sovereign-kit/templates/[^ ]+\.json'; then
+  echo "FAIL: Selected Elementor template was not included in the custom kit archive."
+  exit 1
+fi
 sha256sum "${KIT_ZIP_PATH}" > "${REPORT_DIR}/e2e-kit.sha256"
 
 echo "[STEP 5/7] Simulating Clean Site B Switch (Hello Elementor / Standalone Theme + Custom Kit Import & Activation)..."
@@ -128,6 +132,22 @@ wp eval '
     fwrite(STDERR, "Site B runtime bundle self-checksum verification failed: " . json_encode($integrity) . "\n");
     exit(1);
   }
+  $tpl_dir = WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/templates/";
+  $manifest_path = WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/manifest.json";
+  $manifest = file_exists($manifest_path) ? json_decode(file_get_contents($manifest_path), true) : [];
+  $debug = [
+    "pending" => get_option("uas_bundle_templates_pending_e2e-legal-sovereign-kit", "unset"),
+    "elementor_library_registered" => post_type_exists("elementor_library"),
+    "template_files" => array_map("basename", glob($tpl_dir . "*.json") ?: []),
+    "manifest_templates" => $manifest["templates"] ?? [],
+    "manifest_widgets" => $manifest["widgets"] ?? [],
+    "manifest_auto_added_widgets" => $manifest["auto_added_widgets"] ?? [],
+    "widget_files" => array_map("basename", glob(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/includes/widgets/*.php") ?: []),
+    "expected_hero_file" => file_exists(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/includes/widgets/class-widget-hero.php"),
+    "skipped_templates" => get_option("uas_skipped_templates_e2e-legal-sovereign-kit", []),
+    "templates_by_slug" => count(get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_custom_tpl_slug", "meta_value" => "template-hero-section"])),
+  ];
+  echo "  Template hydration diagnostics: " . wp_json_encode($debug) . "\n";
   $tpls = get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_package_id", "meta_value" => "e2e-legal-sovereign-kit"]);
   if (empty($tpls)) {
     fwrite(STDERR, "Site B failed to hydrate elementor_library template from custom kit!\n");
@@ -158,11 +178,25 @@ for route in \
   "/wp-json/sedrazavi/v1/github/status" \
   "/wp-json/sedrazavi-companion/v1/license/status" \
   "/wp-json/sedrazavi-companion/v1/demo/list"; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${WP_URL}${route}")
+  RESPONSE_FILE="$(mktemp)"
+  STATUS=$(curl -sS -o "${RESPONSE_FILE}" -w "%{http_code}" "${WP_URL}${route}")
   if [ "${STATUS}" != "401" ] && [ "${STATUS}" != "403" ]; then
     echo "FAIL: Protected route ${route} returned HTTP ${STATUS}, expected 401 or 403"
+    echo "Response body:"
+    cat "${RESPONSE_FILE}" || true
+    if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+      echo "WordPress debug.log tail:"
+      tail -n 40 "${WP_PATH}/wp-content/debug.log" || true
+    fi
+    wp eval '
+      $route = rest_get_server()->get_routes()["/sedrazavi/v1/portal/summary"][0] ?? [];
+      echo "Portal callback callable: " . (is_callable($route["callback"] ?? null) ? "yes" : "no") . PHP_EOL;
+      echo "Portal permission callable: " . (is_callable($route["permission_callback"] ?? null) ? "yes" : "no") . PHP_EOL;
+    ' --allow-root || true
+    rm -f "${RESPONSE_FILE}"
     exit 1
   fi
+  rm -f "${RESPONSE_FILE}"
 done
 echo "  PASS: Protected REST routes reject anonymous access with 401/403."
 
@@ -172,4 +206,3 @@ rm -rf "${PLUGIN_ROOT}/e2e-legal-sovereign-kit"
 
 echo "========================================================================"
 echo "  >>> LIVE WP + WP-CLI E2E VERIFICATION SUITE: 100% VERIFIED <<<"
-echo "========================================================================"

@@ -51,6 +51,10 @@ Creator Eitaa: @sedrazavi
   --sr-text-inverted: #0B132B;
 
   --sr-gold-accent: #D4AF37;
+  --sr-gold-text: #D4AF37;
+  --sr-success-text: #34D399;
+  --sr-warning-text: #FBBF24;
+  --sr-danger-text: #FCA5A5;
   --sr-gold-accent-hover: #AA820A;
   --sr-gold-grad: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #AA820A 100%);
 
@@ -79,6 +83,10 @@ Creator Eitaa: @sedrazavi
   --sr-text-inverted: #F8FAFC;
 
   --sr-gold-accent: #AA820A;
+  --sr-gold-text: #8A6908;
+  --sr-success-text: #15803D;
+  --sr-warning-text: #92400E;
+  --sr-danger-text: #B91C1C;
   --sr-gold-accent-hover: #8A6908;
   --sr-gold-grad: linear-gradient(135deg, #AA820A 0%, #D4AF37 50%, #8A6908 100%);
 
@@ -106,7 +114,7 @@ Creator Eitaa: @sedrazavi
 .text-sr-primary { color: var(--sr-text-primary) !important; }
 .text-sr-secondary { color: var(--sr-text-secondary) !important; }
 .text-sr-muted { color: var(--sr-text-muted) !important; }
-.text-sr-gold { color: var(--sr-gold-accent) !important; }
+ .text-sr-gold { color: var(--sr-gold-text, var(--sr-gold-accent)) !important; }
 .hover\:text-sr-gold:hover { color: var(--sr-gold-accent) !important; }
 .hover\:text-sr-primary:hover { color: var(--sr-text-primary) !important; }
 .text-sr-border-subtle { color: var(--sr-border-subtle) !important; }
@@ -1857,4 +1865,64 @@ img {
 }
 .sr-survey-star:hover {
   transform: scale(1.12);
+}
+
+
+/* Final responsive and accessible navigation hardening. */
+html, body { max-width: 100%; overflow-x: clip; }
+img, video, iframe, svg { max-width: 100%; }
+.site-header, .site-header > .container, .top-notification-bar,
+.site-main, .site-footer { min-width: 0; max-width: 100%; }
+.site-header > .container { flex-wrap: wrap; }
+.site-branding { min-width: 0; max-width: calc(100% - 7rem); }
+.site-branding img, .custom-logo { height: auto; max-width: min(100%, 190px); }
+.mobile-menu-drawer { width: 100%; max-width: 100vw; }
+.mobile-drawer-panel {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mobile-drawer-panel a, .mobile-drawer-panel button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.site-header .btn-gold { max-width: 100%; white-space: normal; text-align: center; }
+@media (max-width: 480px) {
+  .top-notification-bar > .container { align-items: flex-start; }
+  .top-notification-bar .overflow-x-auto { max-width: 100%; }
+  .site-header > .container { gap: 8px; padding-inline: 12px; }
+  .site-branding { gap: 8px; max-width: calc(100% - 96px); }
+  .brand-title, .brand-tagline { overflow-wrap: anywhere; }
+  .site-header .btn-gold { padding-inline: 10px; }
+  .mobile-drawer-panel { width: min(360px, calc(100vw - 16px)); }
+}
+@media (max-width: 360px) {
+  .site-header > .container { padding-inline: 8px; }
+  .site-branding { max-width: calc(100% - 84px); }
+  .theme-btn, .hamburger-btn { flex: 0 0 auto; }
+}
+
+/* WCAG 2.2 AA refinements: focus visibility, comfortable targets and high contrast. */
+:root { --sr-focus-color: #60A5FA; --sr-focus-width: 3px; --sr-focus-offset: 3px; }
+[data-theme="light"] { --sr-focus-color: #1D4ED8; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--sr-focus-width) solid var(--sr-focus-color);
+  outline-offset: var(--sr-focus-offset);
+}
+:where(button, [type="button"], [type="submit"], [role="button"], .btn-gold, .sr-intake-btn, .sr-portal-doc-btn) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+:where(input:not([type="hidden"]), select, textarea) { min-block-size: 44px; max-inline-size: 100%; }
+:where(.site-main, .entry-content, .sr-portal-page, .sr-cockpit-page-container) { overflow-wrap: anywhere; }
+:where(h1, h2, h3, h4, h5, h6, [id]) { scroll-margin-block-start: 6rem; }
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: Highlight; }
+  .skip-link.screen-reader-text:focus { color: CanvasText; background: Canvas; border-color: Highlight; }
+}
+@media (prefers-contrast: more) {
+  :root { --sr-border: #64748B; --sr-border-subtle: #64748B; }
 }

@@ -2,10 +2,11 @@
 /**
  * Template Name: Client Dashboard
  *
- * Dedicated frontend dashboard for clients to inspect projects and messages.
+ * Account dashboard shell. All customer-specific data must come from registered
+ * services/shortcodes; this template deliberately contains no demo project data.
  *
  * @package SedRazavi_Designer_Theme
- * @version 1.0.0
+ * @version 1.1.0
  */
 
 if (!defined('ABSPATH')) {
@@ -18,112 +19,94 @@ if (!is_user_logged_in()) {
 }
 
 $current_user = wp_get_current_user();
+$display_name = $current_user && $current_user->exists()
+    ? ($current_user->display_name ?: $current_user->user_login)
+    : esc_html__('کاربر', 'sedrazavi-designer');
 
 get_header();
 ?>
 
-<div class="sr-container sr-dashboard-container">
-    <div class="sr-dashboard-topbar">
+<section class="sr-container sr-dashboard-container" aria-labelledby="sr-dashboard-title">
+    <header class="sr-dashboard-topbar">
         <div>
-            <span class="sr-badge-pill">میز کار کارفرما</span>
-            <h1 class="sr-dash-title">خوش آمدید، <?php echo esc_html($current_user->display_name ?: $current_user->user_login); ?></h1>
+            <span class="sr-badge-pill"><?php esc_html_e('حساب کاربری', 'sedrazavi-designer'); ?></span>
+            <h1 class="sr-dash-title" id="sr-dashboard-title">
+                <?php
+                printf(
+                    /* translators: %s: current user's display name */
+                    esc_html__('سلام %s', 'sedrazavi-designer'),
+                    esc_html($display_name)
+                );
+                ?>
+            </h1>
+            <p class="sr-side-desc"><?php esc_html_e('وضعیت خدمات، اشتراک‌ها و فایل‌هایی را که واقعاً به حساب شما اختصاص داده شده‌اند از این بخش پیگیری کنید.', 'sedrazavi-designer'); ?></p>
         </div>
         <div class="sr-dash-actions">
             <a href="<?php echo esc_url(wp_logout_url(home_url('/'))); ?>" class="sr-btn sr-btn-sm sr-btn-outline">
-                <span>خروج از حساب</span>
-                <span class="sr-btn-icon">🚪</span>
+                <span><?php esc_html_e('خروج از حساب', 'sedrazavi-designer'); ?></span>
             </a>
         </div>
-    </div>
+    </header>
 
     <div class="sr-dash-grid">
-        <!-- Main Projects Column -->
         <div class="sr-dash-main">
-            <div class="sr-card sr-dash-card">
+            <section class="sr-card sr-dash-card" aria-labelledby="sr-account-services-title">
                 <div class="sr-card-head">
-                    <h3 class="sr-card-title">⚡ پروژه‌های فعال شما</h3>
-                    <a href="<?php echo esc_url(home_url('/track-order/')); ?>" class="sr-link-accent">رهگیری با کد &larr;</a>
+                    <h2 class="sr-card-title" id="sr-account-services-title"><?php esc_html_e('خدمات و منابع حساب شما', 'sedrazavi-designer'); ?></h2>
                 </div>
 
-                <div class="sr-client-project-item">
-                    <div class="sr-proj-header">
-                        <div>
-                            <span class="sr-proj-id">شناسه: SR-92410</span>
-                            <h4 class="sr-proj-name">طراحی لندینگ‌پیج نئونی بدون کدنویسی (المنتور پرو)</h4>
-                        </div>
-                        <span class="sr-badge-pill sr-badge-primary">مرحله: بازبینی و ویرایش</span>
+                <?php if (shortcode_exists('sedrazavi_dynamic_portal')): ?>
+                    <?php echo do_shortcode('[sedrazavi_dynamic_portal]'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted, registered first-party shortcode. ?>
+                <?php else: ?>
+                    <div class="sr-empty-state" role="status">
+                        <h3><?php esc_html_e('پنل خدمات هنوز در دسترس نیست', 'sedrazavi-designer'); ?></h3>
+                        <p><?php esc_html_e('برای نمایش اشتراک‌ها و فایل‌های حساب، افزونه SedRazavi Companion باید نصب و فعال باشد. پس از فعال‌سازی، اطلاعات واقعی حساب در این قسمت نمایش داده می‌شود.', 'sedrazavi-designer'); ?></p>
                     </div>
+                <?php endif; ?>
+            </section>
 
-                    <div class="sr-progress-track">
-                        <div class="sr-progress-bar" style="width: 75%;"></div>
-                    </div>
-
-                    <div class="sr-proj-meta">
-                        <span>تاریخ شروع: <?php echo esc_html(date_i18n('Y/m/d')); ?></span>
-                        <span>زمان تخمینی تحویل: ۲ روز کاری دیگر</span>
-                        <span>معمار سیستم: استودیو سیدرضوی</span>
-                    </div>
-
-                    <div class="sr-proj-actions">
-                        <a href="https://t.me/<?php echo esc_attr(ltrim(get_theme_mod('sedrazavi_telegram_handle', '@sedrazavi'), '@')); ?>" target="_blank" rel="noopener noreferrer" class="sr-btn sr-btn-sm sr-btn-glow">
-                            <span>گفتگو در تلگرام</span>
-                            <span class="sr-btn-icon">💬</span>
-                        </a>
-                        <button type="button" class="sr-btn sr-btn-sm sr-btn-outline sr-open-consultation" data-modal="sr-consultation-modal">
-                            <span>ارسال یادداشت تکمیلی</span>
-                        </button>
-                    </div>
+            <section class="sr-card sr-dash-card" aria-labelledby="sr-project-tracking-title">
+                <div class="sr-card-head">
+                    <h2 class="sr-card-title" id="sr-project-tracking-title"><?php esc_html_e('پیگیری پروژه و سفارش', 'sedrazavi-designer'); ?></h2>
                 </div>
-            </div>
-
-            <!-- Deliverables & Resources Card -->
-            <div class="sr-card sr-dash-card">
-                <h3 class="sr-card-title">📦 فایل‌ها و تحویل‌های دانلودی</h3>
-                <div class="sr-deliverables-list">
-                    <div class="sr-deliverable-item">
-                        <span class="sr-deliv-icon">📑</span>
-                        <div class="sr-deliv-info">
-                            <span class="sr-deliv-title">مستندات ویدیویی آموزش کار با المنتور (بدون کد)</span>
-                            <span class="sr-deliv-meta">فایل MP4 • ۱۸ مگابایت</span>
-                        </div>
-                        <button type="button" class="sr-btn sr-btn-sm sr-btn-outline" onclick="this.nextElementSibling.classList.toggle('sr-visible');">وضعیت دریافت</button>
-                        <div class="sr-download-notice" style="display:none; margin-top:8px; font-size:12px; color:var(--sr-primary);">⚡ لینک دسترسی و دانلود پس از تایید نهایی پروژه توسط کارفرما فعال می‌شود.</div>
-                    </div>
-                    <div class="sr-deliverable-item">
-                        <span class="sr-deliv-icon">🎨</span>
-                        <div class="sr-deliv-info">
-                            <span class="sr-deliv-title">پالت ۶۶ رنگ نئونی و کدهای CSS متغیر</span>
-                            <span class="sr-deliv-meta">فایل JSON / CSS • ۲۴ کیلوبایت</span>
-                        </div>
-                        <a href="<?php echo esc_url(get_template_directory_uri() . '/assets/css/palettes.css'); ?>" download class="sr-btn sr-btn-sm sr-btn-outline">دانلود</a>
-                    </div>
-                </div>
-            </div>
+                <p class="sr-side-desc"><?php esc_html_e('برای مشاهده وضعیت سفارشی که کد رهگیری آن را دریافت کرده‌اید، از سامانه رهگیری استفاده کنید. فقط اطلاعات ثبت‌شده در سامانه نمایش داده می‌شود.', 'sedrazavi-designer'); ?></p>
+                <p>
+                    <a href="<?php echo esc_url(home_url('/track-order/')); ?>" class="sr-btn sr-btn-sm sr-btn-glow">
+                        <?php esc_html_e('ورود به سامانه رهگیری', 'sedrazavi-designer'); ?>
+                    </a>
+                </p>
+            </section>
         </div>
 
-        <!-- Sidebar Info Column -->
-        <div class="sr-dash-side">
-            <div class="sr-card sr-dash-card">
-                <h3 class="sr-card-title">🛡️ پشتیبانی اختصاصی</h3>
-                <p class="sr-side-desc">در تمام طول توسعه و تا ۳۰ روز پس از تحویل، پشتیبانی مستقیم معمار سیستم در کنار شماست.</p>
+        <aside class="sr-dash-side" aria-label="<?php esc_attr_e('راهنمای حساب کاربری', 'sedrazavi-designer'); ?>">
+            <section class="sr-card sr-dash-card" aria-labelledby="sr-account-help-title">
+                <h2 class="sr-card-title" id="sr-account-help-title"><?php esc_html_e('راهنمای دسترسی', 'sedrazavi-designer'); ?></h2>
+                <p class="sr-side-desc"><?php esc_html_e('اگر سفارش یا فایلی در حساب شما دیده نمی‌شود، ابتدا با همان حسابی وارد شوید که هنگام ثبت سفارش استفاده کرده‌اید. در صورت ادامه مشکل، از راه ارتباطی ثبت‌شده در سایت با پشتیبانی تماس بگیرید.', 'sedrazavi-designer'); ?></p>
+                <?php
+                $support_email = sanitize_email((string) get_theme_mod('sedrazavi_email', ''));
+                $support_phone = trim((string) get_theme_mod('sedrazavi_phone', ''));
+                ?>
                 <div class="sr-support-channels">
-                    <a href="https://t.me/<?php echo esc_attr(ltrim(get_theme_mod('sedrazavi_telegram_handle', '@sedrazavi'), '@')); ?>" target="_blank" rel="noopener noreferrer" class="sr-contact-pill">
-                        <span class="sr-pill-icon">✈️</span>
-                        <span>تلگرام: <?php echo esc_html(get_theme_mod('sedrazavi_telegram_handle', '@sedrazavi')); ?></span>
-                    </a>
-                    <a href="https://eitaa.com/<?php echo esc_attr(ltrim(get_theme_mod('sedrazavi_eitaa_handle', '@sedrazavi'), '@')); ?>" target="_blank" rel="noopener noreferrer" class="sr-contact-pill">
-                        <span class="sr-pill-icon">💬</span>
-                        <span>ایتا: <?php echo esc_html(get_theme_mod('sedrazavi_eitaa_handle', '@sedrazavi')); ?></span>
-                    </a>
-                    <a href="tel:<?php echo esc_attr(get_theme_mod('sedrazavi_phone', '۰۹۱۲۳۴۵۶۷۸۹')); ?>" class="sr-contact-pill">
-                        <span class="sr-pill-icon">📞</span>
-                        <span>تلفن: <?php echo esc_html(get_theme_mod('sedrazavi_phone', '۰۹۱۲۳۴۵۶۷۸۹')); ?></span>
-                    </a>
+                    <?php if ($support_email): ?>
+                        <a class="sr-contact-pill" href="<?php echo esc_url('mailto:' . $support_email); ?>">
+                            <span><?php esc_html_e('ایمیل پشتیبانی', 'sedrazavi-designer'); ?></span>
+                            <strong><?php echo esc_html($support_email); ?></strong>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($support_phone): ?>
+                        <a class="sr-contact-pill" href="<?php echo esc_url('tel:' . preg_replace('/[^0-9+]/', '', $support_phone)); ?>">
+                            <span><?php esc_html_e('تلفن تماس', 'sedrazavi-designer'); ?></span>
+                            <strong><?php echo esc_html($support_phone); ?></strong>
+                        </a>
+                    <?php endif; ?>
+                    <?php if (!$support_email && !$support_phone): ?>
+                        <p class="sr-side-desc"><?php esc_html_e('اطلاعات تماس پشتیبانی هنوز توسط مدیر سایت تنظیم نشده است.', 'sedrazavi-designer'); ?></p>
+                    <?php endif; ?>
                 </div>
-            </div>
-        </div>
+            </section>
+        </aside>
     </div>
-</div>
+</section>
 
 <?php
 get_footer();

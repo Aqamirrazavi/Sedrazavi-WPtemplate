@@ -95,6 +95,44 @@ async function runTests() {
   );
 
   // ---------------------------------------------------------------------------
+  // Group 1b: WCAG 2.2 accessibility foundations
+  const a11y = tokens.accessibility || {};
+  assert(
+    a11y.standard === 'WCAG 2.2 AA baseline' &&
+    a11y.focus?.outline_width_px >= 2 &&
+    a11y.pointer_targets?.minimum_px >= 24 &&
+    a11y.pointer_targets?.recommended_px >= 44 &&
+    a11y.reflow_min_viewport_px === 320 &&
+    a11y.reduced_motion === true && a11y.forced_colors === true,
+    'tokens.json declares WCAG 2.2 focus, target-size, reflow, motion and forced-colors foundations'
+  );
+  const accessibleVars = readRel('elementor-addon-suite/assets/css/variables.css');
+  const accessibleCore = readRel('elementor-addon-suite/assets/css/widgets-core.css');
+  assert(
+    accessibleVars.includes(':focus-visible') &&
+    accessibleVars.includes('prefers-reduced-motion: reduce') &&
+    accessibleVars.includes('forced-colors: active') &&
+    accessibleVars.includes('min-block-size: var(--uas-target-comfort)'),
+    'Elementor token CSS supports visible focus, reduced motion, forced colors and comfortable targets'
+  );
+  assert(
+    accessibleCore.includes('min-block-size: 44px') &&
+    accessibleCore.includes('outline-offset: 3px') &&
+    accessibleCore.includes('forced-colors: active'),
+    'Elementor widget core preserves visible focus and comfortable touch controls'
+  );
+  const themeAccessibility = readRel('wordpress-theme/style.css');
+  const designerAccessibility = readRel('sedrazavi-designer-theme/assets/css/main.css');
+  assert(
+    themeAccessibility.includes('prefers-reduced-motion: reduce') &&
+    themeAccessibility.includes('forced-colors: active') &&
+    themeAccessibility.includes('min-block-size: 44px') &&
+    designerAccessibility.includes('prefers-reduced-motion: reduce') &&
+    designerAccessibility.includes('forced-colors: active') &&
+    designerAccessibility.includes('min-block-size: 44px'),
+    'both WordPress themes provide reduced-motion, forced-colors, focus and touch-target foundations'
+  );
+
   // Group 2: Design_Tokens PHP Engine & Elementor Global Kit Sync
   // ---------------------------------------------------------------------------
   console.log('\n🔍 Test Group 2: Design_Tokens Manager & Elementor Active Kit Sync');

@@ -30,24 +30,75 @@
     }
 
     let pendingConfirmCallback = null;
+    let modalReturnFocus = null;
+
+    function cockpitFocusable($scope) {
+      return $scope.find('a[href], area[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, object, embed, [contenteditable="true"], [tabindex]:not([tabindex="-1"])')
+        .filter(':visible');
+    }
+
+    function openAccessibleModal($modal, preferredFocus) {
+      if (!$modal || !$modal.length) return;
+      modalReturnFocus = document.activeElement;
+      $modal.attr('aria-hidden', 'false').fadeIn(160, function() {
+        const $focusables = cockpitFocusable($modal);
+        const $target = preferredFocus && $(preferredFocus).length ? $(preferredFocus) : $focusables.first();
+        ($target.length ? $target : $modal.find('.sr-modal-content').attr('tabindex', '-1')).trigger('focus');
+      });
+    }
+
+    function closeAccessibleModals($modal) {
+      const $targets = $modal && $modal.length ? $modal : $('.sr-modal:visible');
+      $targets.attr('aria-hidden', 'true').fadeOut(140);
+      if (modalReturnFocus && document.contains(modalReturnFocus)) {
+        $(modalReturnFocus).trigger('focus');
+      }
+      modalReturnFocus = null;
+    }
+
     function openConfirmDialog(message, onConfirm) {
       const $dlg = $('#sr-confirm-dialog');
       if (!$dlg.length) {
-        if (typeof onConfirm === 'function') {
-          onConfirm();
-        }
+        if (typeof onConfirm === 'function') onConfirm();
         return;
       }
       pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
       $('#sr-confirm-message').text(message || 'آیا از انجام این عملیات اطمینان دارید؟');
-      $dlg.fadeIn(160);
-      $('#sr-confirm-accept').trigger('focus');
+      openAccessibleModal($dlg, '#sr-confirm-accept');
     }
+
+    // Keep keyboard focus inside the active modal and support Escape.
+    $(document).on('keydown', function(e) {
+      const $modal = $('.sr-modal:visible').last();
+      if (!$modal.length) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        pendingConfirmCallback = null;
+        closeAccessibleModals($modal);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const $focusables = cockpitFocusable($modal);
+      if (!$focusables.length) {
+        e.preventDefault();
+        $modal.find('.sr-modal-content').attr('tabindex', '-1').trigger('focus');
+        return;
+      }
+      const first = $focusables[0];
+      const last = $focusables[$focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !$.contains($modal[0], document.activeElement))) {
+        e.preventDefault();
+        $(last).trigger('focus');
+      } else if (!e.shiftKey && (document.activeElement === last || !$.contains($modal[0], document.activeElement))) {
+        e.preventDefault();
+        $(first).trigger('focus');
+      }
+    });
 
     $('#sr-confirm-accept').on('click', function() {
       const cb = pendingConfirmCallback;
       pendingConfirmCallback = null;
-      $('#sr-confirm-dialog').fadeOut(140);
+      closeAccessibleModals($('#sr-confirm-dialog'));
       if (cb) {
         cb();
       }
@@ -55,17 +106,40 @@
 
     $('#sr-confirm-cancel').on('click', function() {
       pendingConfirmCallback = null;
-      $('#sr-confirm-dialog').fadeOut(140);
+      closeAccessibleModals($('#sr-confirm-dialog'));
     });
 
-    // 1. Tab Switching (with ARIA sync)
-    $('.sr-tab-btn').on('click', function() {
-      const target = $(this).data('tab');
-      $('.sr-tab-btn').removeClass('active').attr('aria-selected', 'false');
-      $(this).addClass('active').attr('aria-selected', 'true');
+    // 1. Tab Switching (ARIA tabs + keyboard navigation)
+    function activateCockpitTab($tab, moveFocus) {
+      if (!$tab || !$tab.length) return;
+      const target = String($tab.attr('data-tab') || '');
+      const $panel = $('#' + target);
+      if (!target || !$panel.length) return;
 
+      $('.sr-tab-btn').removeClass('active').attr({ 'aria-selected': 'false', tabindex: '-1' });
+      $tab.addClass('active').attr({ 'aria-selected': 'true', tabindex: '0' });
       $('.sr-tab-pane').removeClass('active').attr('hidden', true);
-      $('#' + target).addClass('active').removeAttr('hidden');
+      $panel.addClass('active').removeAttr('hidden');
+      if (moveFocus) $tab.trigger('focus');
+    }
+
+    $('.sr-tab-btn').attr('tabindex', '-1');
+    $('.sr-tab-btn.active').attr('tabindex', '0');
+    $('.sr-tab-btn').on('click', function() {
+      activateCockpitTab($(this), false);
+    });
+    $('.sr-cockpit-tabs').on('keydown', '.sr-tab-btn', function(e) {
+      const $tabs = $('.sr-cockpit-tabs .sr-tab-btn:visible');
+      const current = $tabs.index(this);
+      if (current < 0) return;
+      let next = current;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = (current + 1) % $tabs.length;
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = (current - 1 + $tabs.length) % $tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = $tabs.length - 1;
+      else return;
+      e.preventDefault();
+      activateCockpitTab($tabs.eq(next), true);
     });
 
     // 2. Database Login Form
@@ -119,11 +193,11 @@
       $('#sr-cpt-form')[0].reset();
       $('#sr-cpt-modal-title').text('ایجاد محتوای جدید');
       $('#sr-cpt-modal .sr-modal-feedback').text('');
-      $('#sr-cpt-modal').fadeIn(200);
+      openAccessibleModal($('#sr-cpt-modal'));
     });
 
     $('#sr-btn-new-user').on('click', function() {
-      $('#sr-user-modal').fadeIn(200);
+      openAccessibleModal($('#sr-user-modal'));
     });
 
     $('#sr-btn-new-legal-case').on('click', function() {
@@ -134,25 +208,18 @@
       }
       $('#sr-legal-modal-title').text('ثبت پرونده محرمانه حقوقی');
       $('#sr-legal-case-modal .sr-modal-feedback').text('');
-      $('#sr-legal-case-modal').fadeIn(200);
+      openAccessibleModal($('#sr-legal-case-modal'));
     });
 
     $('.sr-modal-close, .sr-modal-cancel').on('click', function() {
       pendingConfirmCallback = null;
-      $('.sr-modal').fadeOut(200);
+      closeAccessibleModals();
     });
 
     $(window).on('click', function(e) {
       if ($(e.target).hasClass('sr-modal')) {
         pendingConfirmCallback = null;
-        $('.sr-modal').fadeOut(200);
-      }
-    });
-
-    $(document).on('keydown', function(e) {
-      if (e.key === 'Escape') {
-        pendingConfirmCallback = null;
-        $('.sr-modal:visible').fadeOut(200);
+        closeAccessibleModals();
       }
     });
 
@@ -183,7 +250,7 @@
           $('#meta_service_delivery').val(meta._sr_service_delivery_time || '');
           $('#sr-cpt-modal-title').text('ویرایش محتوا (#' + d.post_id + ')');
           $('#sr-cpt-modal .sr-modal-feedback').text('');
-          $('#sr-cpt-modal').fadeIn(200);
+          openAccessibleModal($('#sr-cpt-modal'));
         } else {
           showCockpitToast((res.data && res.data.message) || 'خطا در بازیابی اطلاعات محتوا.', false);
         }
@@ -761,7 +828,7 @@
 
     // 16. Bulk CSV User Import & Export
     $('#sr-btn-open-bulk-users').on('click', function() {
-      $('#sr-bulk-users-modal').fadeIn(200);
+      openAccessibleModal($('#sr-bulk-users-modal'));
     });
 
     $('#sr-bulk-users-form').on('submit', function(e) {

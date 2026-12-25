@@ -15,6 +15,8 @@ const check = (label, fn) => {
   catch (error) { checks.push({ label, ok: false, error: error.message }); }
 };
 
+const liveWorkflow = read('.github/workflows/build-and-release.yml');
+const liveVerifier = read('scripts/wp-e2e-verify.sh');
 const otp = read('wordpress-theme/inc/rest-api.php');
 const comments = read('sedrazavi-companion/includes/class-modern-comments.php');
 const notifications = read('sedrazavi-companion/includes/class-notification-router.php');
@@ -24,6 +26,163 @@ const roleManager = read('sedrazavi-companion/includes/class-role-manager.php');
 const clientPortal = read('wordpress-theme/inc/class-sedrazavi-client-portal.php');
 const libraryEngine = read('sedrazavi-companion/includes/class-sedrazavi-library-engine.php');
 const libraryUi = read('src/components/library/SedRazaviLibraryModal.tsx');
+const emailOtpWidget = read('elementor-addon-suite/includes/widgets/class-widget-email-otp.php');
+const spotPlayerWidget = read('elementor-addon-suite/includes/widgets/class-widget-spotplayer-course.php');
+const clientPortalWidget = read('elementor-addon-suite/includes/widgets/class-widget-client-portal.php');
+const dynamicClientDashboard = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
+const packageExporter = read('elementor-addon-suite/includes/packaging/class-package-exporter.php');
+const templateImporter = read('elementor-addon-suite/includes/class-template-importer.php');
+const widgetBase = read('elementor-addon-suite/includes/class-widget-base.php');
+const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
+
+check('Custom project kit defers shared UAS constants until all active plugins have loaded', () => {
+  const bundle = packageExporter.slice(packageExporter.indexOf('public function generate_custom_bundle_plugin_file'));
+  assert.ok(bundle.includes("add_action('plugins_loaded', function() {"));
+  assert.ok(bundle.includes("}, 1);"));
+  assert.ok(bundle.includes("define('UAS_PATH', plugin_dir_path(__FILE__))"));
+  assert.ok(bundle.includes("define('UAS_URL', plugin_dir_url(__FILE__))"));
+  assert.ok(bundle.includes("define('UAS_FILE', __FILE__)"));
+  assert.doesNotMatch(bundle.slice(0, bundle.indexOf('add_action(\'plugins_loaded\'')), /define\('UAS_PATH'/);
+});
+
+check('Standalone and custom kits do not alias or redeclare the canonical UAS Plugin class', () => {
+  assert.ok(widgetBase.includes("class_exists(__NAMESPACE__ . '\\\\Plugin')"));
+  assert.ok(widgetBase.includes("'universal-addon-suite'"));
+  assert.doesNotMatch(packageExporter, /class_alias\('UniversalElementorSuite_Plugin_Fallback'/);
+  assert.match(packageExporter, /if \(class_exists\(.+UniversalElementorSuite.+Plugin/);
+  assert.ok(packageExporter.includes('return;'));
+});
+
+check('Custom kit defers optional shared modules and loads them only when the core has not', () => {
+  assert.ok(packageExporter.includes("add_action('plugins_loaded', function() {\n    // 2. Optional Theme Builder Bridge"));
+  assert.ok(packageExporter.includes('}, 30);'));
+  assert.match(packageExporter, /!class_exists\(.+Gutenberg_Blocks/);
+  assert.match(packageExporter, /!class_exists\(.+Dynamic_Query_Engine/);
+  assert.match(packageExporter, /!class_exists\(.+Theme_Builder_Bridge/);
+});
+
+check('Standalone addon provides shared UAS path constants only after plugin loading', () => {
+  const standalone = packageExporter.slice(
+    packageExporter.indexOf('public function generate_standalone_plugin_header'),
+    packageExporter.indexOf('public function generate_custom_bundle_plugin_file')
+  );
+  assert.ok(standalone.includes("add_action('plugins_loaded', function() {"));
+  assert.ok(standalone.includes("define('UAS_PATH', plugin_dir_path(__FILE__))"));
+  assert.ok(standalone.includes("define('UAS_URL', plugin_dir_url(__FILE__))"));
+  assert.match(standalone, /if \(class_exists\(.+UniversalElementorSuite.+Plugin/);
+});
+
+check('Client portal REST summary explicitly rejects anonymous requests with a structured 401', () => {
+  assert.ok(dynamicClientDashboard.includes("'permission_callback' => static function ($request)"));
+  assert.ok(dynamicClientDashboard.includes("new WP_Error("));
+  assert.ok(dynamicClientDashboard.includes("['status' => 401]"));
+});
+
+check('Custom kit hydration strips the UAS widget prefix before converting underscores to filename dashes', () => {
+  assert.ok(packageExporter.includes("$widget_filename = 'class-widget-' . str_replace('_', '-', substr($widget_name, 4)) . '.php';"));
+  assert.ok(packageExporter.includes("strpos(\\$w_type, 'uas_') === 0 ? substr(\\$w_type, 4) : \\$w_type"));
+  assert.ok(packageExporter.includes("str_replace('_', '-', \\$widget_suffix)"));
+  assert.ok(!packageExporter.includes("str_replace('uas_', '', str_replace('_', '-', \\$w_type))"));
+  assert.ok(packageExporter.includes("$base_name = str_replace('_', '-', str_replace('uas_', '', $w_raw));"));
+  assert.ok(!packageExporter.includes("$base_name = str_replace('uas_', '', str_replace('_', '-', $w_raw));"));
+  assert.ok(templateImporter.includes("str_replace('_', '-', substr($w_type, 4))"));
+  assert.ok(!templateImporter.includes("str_replace('uas_', '', str_replace('_', '-', $w_type))"));
+});
+
+check('Release ZIP filenames classify the legal theme alias and complete-suite bundle correctly', () => {
+  assert.ok(liveWorkflow.includes('sedrazavi-law-firm-wordpress-theme) kind="THEME"'));
+  assert.ok(liveWorkflow.includes('sedrazavi-complete-suite) kind="PACKAGE"'));
+});
+
+check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
+  assert.ok(phase2Harness.includes("function_exists('esc_attr__')"));
+  assert.ok(phase2Harness.includes("function esc_attr__($s, $d = '')"));
+  assert.ok(phase2Harness.includes('return esc_attr(__($s, $d));'));
+});
+
+check('Client Portal widget safely renders logged-out when WordPress user APIs are unavailable', () => {
+  assert.ok(clientPortalWidget.includes("function_exists('is_user_logged_in') && is_user_logged_in()"));
+  assert.ok(clientPortalWidget.includes('is_user_logged_in()'));
+  assert.ok(clientPortalWidget.includes("? wp_get_current_user()"));
+  assert.ok(clientPortalWidget.includes('wp_get_current_user()'));
+  assert.ok(clientPortalWidget.includes("function_exists('shortcode_exists')"));
+});
+
+check('Elementor client portal invokes registered live shortcodes and never shows fabricated KPI values', () => {
+  assert.ok(clientPortalWidget.includes("shortcode_exists('sedrazavi_dynamic_portal')"));
+  assert.ok(clientPortalWidget.includes("do_shortcode('[sedrazavi_dynamic_portal]')"));
+  assert.ok(clientPortalWidget.includes("shortcode_exists('sedrazavi_client_portal')"));
+  assert.ok(!clientPortalWidget.includes("shortcode_exists('sedrazavi_client_dashboard')"));
+  assert.ok(!clientPortalWidget.includes('SR-9820'));
+  assert.ok(!clientPortalWidget.includes('۱۰۰٪'));
+  assert.ok(clientPortalWidget.includes('aria-labelledby='));
+});
+
+check('Customer dashboard uses real WooCommerce downloads and an honest empty state', () => {
+  assert.ok(dynamicClientDashboard.includes('wc_get_customer_available_downloads'));
+  assert.ok(dynamicClientDashboard.includes('download_url'));
+  assert.ok(dynamicClientDashboard.includes('download_name'));
+  assert.ok(dynamicClientDashboard.includes('role="status"'));
+  assert.ok(!dynamicClientDashboard.includes('پکیج تمپلت‌های المنتور Pro (نسخه ۵.۰)'));
+  assert.ok(!dynamicClientDashboard.includes('کتابچه راهنمای جامع معماری وردپرس مدرن'));
+});
+
+check('Custom project kit generator emits syntactically valid single-leading-slash namespace calls', () => {
+  assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge::instance();'));
+  assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine::instance();'));
+  assert.ok(packageExporter.includes('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks::instance();'));
+  assert.ok(packageExporter.includes('isset(\\\\Elementor\\\\Plugin::\\$instance->files_manager)'));
+  assert.ok(packageExporter.includes('\\\\Elementor\\\\Plugin::\\$instance->files_manager->clear_cache();'));
+  assert.ok(!packageExporter.includes('\\\\\\\\Elementor\\\\\\\\Plugin::\\$instance->files_manager->clear_cache();'));
+  assert.ok(!packageExporter.includes('\\\\\\\\UniversalElementorSuite\\\\\\\\Theme_Builder_Bridge::instance();'));
+  assert.ok(!packageExporter.includes('isset(\\\\\\\\Elementor\\\\\\\\Plugin::\\$instance->files_manager)'));
+});
+
+check('Offline phase-two harness supplies WordPress taxonomy APIs used by the package installer', () => {
+  assert.ok(phase2Harness.includes("function taxonomy_exists($taxonomy)"));
+  assert.ok(phase2Harness.includes("function register_taxonomy($taxonomy"));
+  assert.ok(phase2Harness.includes("function wp_set_object_terms($object_id"));
+});
+
+check('Generated kit defers Elementor template hydration until the library post type is registered', () => {
+  assert.ok(packageExporter.includes("uas_bundle_templates_pending_{$slug}"));
+  assert.ok(packageExporter.includes("add_action('wp_loaded', function()"));
+  assert.ok(packageExporter.includes("post_type_exists('elementor_library')"));
+  assert.ok(packageExporter.includes("}, 99);"));
+});
+
+check('Custom kit packaging rejects missing or invalid templates and E2E selects a real template', () => {
+  assert.ok(packageExporter.includes("if (!file_exists($t_file))"));
+  assert.ok(packageExporter.includes("$template_data = json_decode"));
+  assert.ok(packageExporter.includes("empty($template_data['title'])"));
+  assert.ok(packageExporter.includes("empty($template_data['content'])"));
+  assert.ok(liveVerifier.includes('"template-hero-section"'));
+  assert.ok(phase2Harness.includes("'selected_templates' => ['template-hero-section']"));
+  assert.ok(!phase2Harness.includes('hero-legal-luxury'));
+  assert.ok(fs.existsSync(path.join(root, 'elementor-addon-suite/templates/template-hero-section.json')));
+});
+
+check('SpotPlayer widget safely defaults to protected identity when WordPress user context is unavailable', () => {
+  assert.ok(spotPlayerWidget.includes("function_exists('is_user_logged_in')"));
+  assert.ok(spotPlayerWidget.includes("\\is_user_logged_in()"));
+  assert.ok(spotPlayerWidget.includes("function_exists('wp_get_current_user')"));
+  assert.ok(spotPlayerWidget.includes("'Protected-Stream'"));
+});
+
+check('Email OTP widget uses REST URL when available and a safe relative fallback in isolated render contexts', () => {
+  assert.ok(emailOtpWidget.includes("function_exists('rest_url')"));
+  assert.ok(emailOtpWidget.includes("\\rest_url('sedrazavi/v1/auth/email-otp-send')"));
+  assert.ok(emailOtpWidget.includes("'/wp-json/sedrazavi/v1/auth/email-otp-send'"));
+  assert.ok(emailOtpWidget.includes('esc_url($otp_endpoint)'));
+});
+
+check('Live WP-CLI E2E prepares a writable evidence directory for container UID 33', () => {
+  const job = liveWorkflow.slice(liveWorkflow.indexOf('wp-live-e2e:'));
+  assert.ok(job.includes('sudo mkdir -p artifacts/evidence/live-e2e'));
+  assert.ok(job.includes('sudo chown -R 33:33 artifacts/evidence/live-e2e'));
+  assert.ok(job.includes("test -w /artifacts/evidence/live-e2e"));
+  assert.ok(liveVerifier.includes('REPORT_DIR="/artifacts/evidence/live-e2e"'));
+});
 
 check('OTP generation uses cryptographically secure random_int', () =>
   assert.match(otp, /random_int\(100000,\s*999999\)/));

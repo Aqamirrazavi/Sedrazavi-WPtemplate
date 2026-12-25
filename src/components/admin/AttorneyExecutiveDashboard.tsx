@@ -25,17 +25,24 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { HtmlCssExportModal } from '../HtmlCssExportModal';
+import { FeedbackState } from '../ui/FeedbackState';
+import { StatCard } from '../ui/StatCard';
+import { StatusBadge } from '../ui/StatusBadge';
 
 interface AttorneyExecutiveDashboardProps {
   cases: CaseItem[];
   onOpenAddCaseModal: () => void;
   onOpenManualAccountModal: () => void;
+  demoMode?: boolean;
+  caseDataStatus?: 'loading' | 'ready' | 'error' | 'unavailable';
 }
 
 export const AttorneyExecutiveDashboard: React.FC<AttorneyExecutiveDashboardProps> = ({
   cases,
   onOpenAddCaseModal,
   onOpenManualAccountModal,
+  demoMode = false,
+  caseDataStatus = 'unavailable',
 }) => {
   // Time filter for Traffic & Client Growth Trend
   const [trafficTimeframe, setTrafficTimeframe] = useState<'weekly' | 'monthly' | 'quarterly' | 'yearly'>('monthly');
@@ -111,6 +118,63 @@ export const AttorneyExecutiveDashboard: React.FC<AttorneyExecutiveDashboardProp
   const closedCases = cases.filter(
     (c) => c.status === 'بسته شده' || c.status === 'به رأی نهایی رسیده'
   ).length;
+
+  // Production view intentionally excludes hard-coded demo traffic, reminders,
+  // activity feed and service rankings. Those are visible only after an explicit
+  // demo-mode opt-in; production KPIs are derived solely from supplied case data.
+  if (!demoMode && caseDataStatus === 'loading') {
+    return <FeedbackState status="loading" title="در حال دریافت اطلاعات پرونده‌ها" description="اطلاعات فقط از سرویس امن وردپرس و بر اساس سطح دسترسی حساب شما دریافت می‌شود." />;
+  }
+
+  if (!demoMode && caseDataStatus === 'error') {
+    return <FeedbackState status="error" title="دریافت اطلاعات پرونده‌ها ناموفق بود" description="هیچ داده نمونه‌ای جایگزین اطلاعات واقعی نشد. اتصال وردپرس، مجوز دسترسی و nonce را بررسی و صفحه را تازه‌سازی کنید." />;
+  }
+
+  if (!demoMode && caseDataStatus === 'unavailable') {
+    return <FeedbackState status="warning" title="اتصال داده‌های داشبورد پیکربندی نشده است" description="برای نمایش پرونده‌ها، پیکربندی REST API و nonce وردپرس باید در پل React فعال باشد." />;
+  }
+
+  if (!demoMode) {
+    return (
+      <section className="space-y-5 text-right" dir="rtl" aria-labelledby="attorney-live-dashboard-title">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="attorney-live-dashboard-title" className="text-xl font-extrabold text-slate-900 dark:text-white">خلاصه عملیاتی پرونده‌ها</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">این شاخص‌ها فقط از پرونده‌های تحویل‌شده از سرور محاسبه می‌شوند.</p>
+            <StatusBadge tone="success">داده‌های مجاز وردپرس</StatusBadge>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={onOpenAddCaseModal} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">
+              <Plus className="h-4 w-4" aria-hidden="true" /> ثبت پرونده
+            </button>
+            <button type="button" onClick={onOpenManualAccountModal} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
+              ایجاد حساب موکل
+            </button>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="کل پرونده‌های قابل دسترس" value={totalCases.toLocaleString('fa-IR')} icon={Briefcase} />
+          <StatCard label="در جریان" value={inProgressCases.toLocaleString('fa-IR')} icon={Clock} />
+          <StatCard label="در حال بررسی" value={underReviewCases.toLocaleString('fa-IR')} icon={AlertTriangle} />
+          <StatCard label="مختومه یا دارای رأی" value={closedCases.toLocaleString('fa-IR')} icon={CheckCircle2} />
+        </div>
+
+        {totalCases === 0 ? (
+          <FeedbackState status="empty" title="هنوز پرونده‌ای به این داشبورد متصل نشده است" description="پس از ثبت پرونده و دریافت داده از سرور، شاخص‌های عملیاتی این بخش به‌روزرسانی می‌شوند. برای جلوگیری از گزارش گمراه‌کننده، داده نمونه در حالت عملیاتی نمایش داده نمی‌شود." />
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <h3 className="font-bold text-slate-900 dark:text-white">وضعیت پرونده‌های ثبت‌شده</h3>
+            <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">برای مشاهده جزئیات، از فهرست پرونده‌ها و ابزار جست‌وجوی داشبورد استفاده کنید.</p>
+          </div>
+        )}
+
+        <aside className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100" role="note">
+          آمار بازدید سایت، نرخ تبدیل، یادآورها و فعالیت‌های اخیر تا اتصال منبع داده معتبر در این نمای عملیاتی پنهان هستند؛ اعداد نمایشی با اطلاعات واقعی اشتباه گرفته نمی‌شوند.
+        </aside>
+      </section>
+    );
+  }
 
   // Mock Traffic trend data based on timeframe
   const trafficDataMap = {
@@ -196,6 +260,7 @@ export const AttorneyExecutiveDashboard: React.FC<AttorneyExecutiveDashboardProp
 
   return (
     <div className="space-y-8">
+      <p className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs font-semibold text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-200" role="status">حالت نمایشی فعال است؛ یادآورها، آمار ترافیک و فعالیت‌ها داده نمونه هستند و نباید مبنای تصمیم عملیاتی قرار گیرند.</p>
       {/* Quick Access Export HTML/CSS & Integration Tool Banner */}
       <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0B132B] via-[#16203B] to-[#0B132B] border border-[#D4AF37]/50 shadow-lg text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

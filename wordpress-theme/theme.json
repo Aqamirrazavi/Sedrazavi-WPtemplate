@@ -11,29 +11,59 @@
       "defaultPalette": false,
       "palette": [
         {
-          "slug": "obsidian-bg",
-          "color": "#07090E",
-          "name": "Obsidian Background"
+          "slug": "sr-primary",
+          "color": "#2563EB",
+          "name": "Primary Blue"
         },
         {
-          "slug": "slate-surface",
-          "color": "#0D111A",
-          "name": "Slate Surface"
+          "slug": "sr-secondary",
+          "color": "#0B132B",
+          "name": "Navy Secondary"
         },
         {
-          "slug": "cyan-accent",
-          "color": "#22D3EE",
-          "name": "Neon Cyan Accent"
+          "slug": "sr-text-primary",
+          "color": "#0F172A",
+          "name": "Primary Text"
         },
         {
-          "slug": "gold-luxury",
+          "slug": "sr-text-secondary",
+          "color": "#334155",
+          "name": "Secondary Text"
+        },
+        {
+          "slug": "sr-accent-text",
+          "color": "#8A6908",
+          "name": "Accessible Gold Text"
+        },
+        {
+          "slug": "sr-success-text",
+          "color": "#15803D",
+          "name": "Accessible Success Text"
+        },
+        {
+          "slug": "sr-warning-text",
+          "color": "#92400E",
+          "name": "Accessible Warning Text"
+        },
+        {
+          "slug": "sr-danger-text",
+          "color": "#B91C1C",
+          "name": "Accessible Danger Text"
+        },
+        {
+          "slug": "sr-dark-background",
+          "color": "#060B18",
+          "name": "Dark Background"
+        },
+        {
+          "slug": "sr-dark-surface",
+          "color": "#0B132B",
+          "name": "Dark Surface"
+        },
+        {
+          "slug": "sr-dark-accent",
           "color": "#D4AF37",
-          "name": "Luxury Gold"
-        },
-        {
-          "slug": "emerald-status",
-          "color": "#10B981",
-          "name": "Emerald Status"
+          "name": "Dark Gold Accent"
         },
         {
           "slug": "light-canvas",
@@ -41,9 +71,34 @@
           "name": "Light Canvas"
         },
         {
+          "slug": "muted-text-accessible",
+          "color": "#475569",
+          "name": "Accessible Muted Text"
+        },
+        {
+          "slug": "gold-text-accessible",
+          "color": "#8A6908",
+          "name": "Accessible Gold Text (Compatibility)"
+        },
+        {
+          "slug": "success-text-accessible",
+          "color": "#15803D",
+          "name": "Accessible Success Text (Compatibility)"
+        },
+        {
+          "slug": "warning-text-accessible",
+          "color": "#92400E",
+          "name": "Accessible Warning Text (Compatibility)"
+        },
+        {
+          "slug": "danger-text-accessible",
+          "color": "#B91C1C",
+          "name": "Accessible Danger Text (Compatibility)"
+        },
+        {
           "slug": "muted-slate",
-          "color": "#94A3B8",
-          "name": "Muted Slate Text"
+          "color": "#64748B",
+          "name": "Muted Slate (canonical alias)"
         }
       ]
     },
@@ -55,7 +110,49 @@
       "blockGap": true,
       "padding": true,
       "margin": true,
-      "units": ["px", "rem", "%", "vw"]
+      "units": [
+        "px",
+        "rem",
+        "%",
+        "vw"
+      ],
+      "spacingSizes": [
+        {
+          "slug": "xs",
+          "size": "0.25rem",
+          "name": "۱ ـ خیلی کوچک"
+        },
+        {
+          "slug": "sm",
+          "size": "0.5rem",
+          "name": "۲ ـ کوچک"
+        },
+        {
+          "slug": "md",
+          "size": "1rem",
+          "name": "۳ ـ متوسط"
+        },
+        {
+          "slug": "lg",
+          "size": "1.5rem",
+          "name": "۴ ـ بزرگ"
+        },
+        {
+          "slug": "xl",
+          "size": "2rem",
+          "name": "۵ ـ خیلی بزرگ"
+        },
+        {
+          "slug": "2xl",
+          "size": "3rem",
+          "name": "۶ ـ بخش"
+        },
+        {
+          "slug": "3xl",
+          "size": "4.5rem",
+          "name": "۷ ـ فاصله سکشن"
+        }
+      ]
     },
     "typography": {
       "customFontSize": true,
@@ -69,17 +166,107 @@
           "slug": "vazirmatn",
           "name": "Vazirmatn Sans"
         }
+      ],
+      "fluid": true,
+      "fontSizes": [
+        {
+          "slug": "small",
+          "size": "0.875rem",
+          "name": "کوچک",
+          "fluid": {
+            "min": "0.8125rem",
+            "max": "0.875rem"
+          }
+        },
+        {
+          "slug": "medium",
+          "size": "1rem",
+          "name": "متوسط",
+          "fluid": {
+            "min": "0.9375rem",
+            "max": "1rem"
+          }
+        },
+        {
+          "slug": "large",
+          "size": "1.125rem",
+          "name": "بزرگ",
+          "fluid": {
+            "min": "1rem",
+            "max": "1.125rem"
+          }
+        },
+        {
+          "slug": "x-large",
+          "size": "1.5rem",
+          "name": "خیلی بزرگ",
+          "fluid": {
+            "min": "1.25rem",
+            "max": "1.5rem"
+          }
+        },
+        {
+          "slug": "xx-large",
+          "size": "2rem",
+          "name": "عنوان",
+          "fluid": {
+            "min": "1.5rem",
+            "max": "2rem"
+          }
+        },
+        {
+          "slug": "display",
+          "size": "2.5rem",
+          "name": "نمایشی",
+          "fluid": {
+            "min": "1.875rem",
+            "max": "2.5rem"
+          }
+        }
       ]
     }
   },
   "styles": {
     "color": {
-      "background": "var(--wp--preset--color--obsidian-bg)",
-      "text": "#E2E8F0"
+      "background": "var(--sr-bg, #060B18)",
+      "text": "var(--sr-text-primary, #F8FAFC)"
     },
     "typography": {
-      "fontFamily": "var(--wp--preset--font-family--vazirmatn, Vazirmatn, system-ui, -apple-system, sans-serif)",
-      "lineHeight": "1.65"
+      "fontFamily": "var(--sr-font-family, Vazirmatn, system-ui, sans-serif)",
+      "lineHeight": "1.75"
+    },
+    "elements": {
+      "link": {
+        "color": {
+          "text": "var(--sr-gold-text, #D4AF37)"
+        }
+      },
+      "button": {
+        "color": {
+          "background": "var(--sr-gold-accent, #D4AF37)",
+          "text": "var(--sr-text-inverted, #0B132B)"
+        },
+        "border": {
+          "radius": "10px"
+        },
+        "typography": {
+          "fontWeight": "700"
+        },
+        "spacing": {
+          "padding": {
+            "top": "0.75rem",
+            "bottom": "0.75rem",
+            "left": "1.25rem",
+            "right": "1.25rem"
+          }
+        }
+      },
+      "heading": {
+        "typography": {
+          "fontWeight": "700",
+          "lineHeight": "1.35"
+        }
+      }
     }
   }
 }

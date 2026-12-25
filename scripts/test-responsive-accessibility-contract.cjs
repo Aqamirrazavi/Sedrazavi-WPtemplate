@@ -1,0 +1,18 @@
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const js = fs.readFileSync('wordpress-theme/assets/js/main.js', 'utf8');
+const css = fs.readFileSync('wordpress-theme/style.css', 'utf8');
+assert.match(js, /aria-expanded/);
+assert.match(js, /openMobileDrawer/);
+assert.match(js, /getDrawerFocusable/);
+assert.match(js, /e\.key !== "Tab"/);
+assert.match(js, /drawerPreviousFocus/);
+assert.match(js, /link\.addEventListener\("click", closeMobileDrawer\)/);
+assert.match(js, /Storage may be disabled/);
+assert.match(css, /width: min\(400px, calc\(100vw - 24px\)\)/);
+assert.match(css, /max-width: 100vw/);
+assert.match(css, /@media \(max-width: 480px\)/);
+assert.match(css, /@media \(max-width: 360px\)/);
+assert.match(css, /overflow-wrap: anywhere/);
+console.log('Responsive/accessibility contract: PASS');

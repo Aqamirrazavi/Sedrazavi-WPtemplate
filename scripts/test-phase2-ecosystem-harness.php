@@ -188,6 +188,26 @@ namespace {
     if (!function_exists('is_multisite')) {
         function is_multisite() { return false; }
     }
+    // WordPress core taxonomy helpers are not loaded in this isolated harness.
+    // Model the Elementor library taxonomy and any CPT taxonomies registered by
+    // the package under test, without changing production installer behavior.
+    $GLOBALS['mock_taxonomies'] = ['elementor_library_type' => true];
+    if (!function_exists('taxonomy_exists')) {
+        function taxonomy_exists($taxonomy) {
+            return !empty($GLOBALS['mock_taxonomies'][(string) $taxonomy]);
+        }
+    }
+    if (!function_exists('register_taxonomy')) {
+        function register_taxonomy($taxonomy, $object_type = [], $args = []) {
+            $GLOBALS['mock_taxonomies'][(string) $taxonomy] = true;
+            return (object) ['name' => (string) $taxonomy];
+        }
+    }
+    if (!function_exists('wp_set_object_terms')) {
+        function wp_set_object_terms($object_id, $terms, $taxonomy, $append = false) {
+            return [];
+        }
+    }
 
     // Load WordPress's real plugin API before defining any offline fallback stubs.
     $wp_plugin_api = ABSPATH . 'wp-admin/includes/plugin.php';
@@ -269,6 +289,7 @@ namespace {
     if (!function_exists('esc_html__')) { function esc_html__($s, $d = '') { return (string) $s; } }
     if (!function_exists('__')) { function __($s, $d = '') { return (string) $s; } }
     if (!function_exists('esc_attr_e')) { function esc_attr_e($s, $d = '') { echo esc_attr($s); } }
+    if (!function_exists('esc_attr__')) { function esc_attr__($s, $d = '') { return esc_attr(__($s, $d)); } }
     if (!function_exists('wp_kses_post')) { function wp_kses_post($s) { return (string) $s; } }
     if (!function_exists('wp_strip_all_tags')) { function wp_strip_all_tags($s) { return strip_tags((string) $s); } }
     if (!function_exists('wp_unslash')) { function wp_unslash($s) { return $s; } }
@@ -444,7 +465,7 @@ namespace {
                 'project_name'       => 'Phase 2 Live Kit',
                 'project_slug'       => 'phase2-live-kit',
                 'selected_widgets'   => ['hero', 'pricing_switcher'],
-                'selected_templates' => ['hero-legal-luxury'],
+                'selected_templates' => ['template-hero-section'],
                 'selected_blocks'    => ['sovereign-section', 'sovereign-badge'],
                 'selected_cpts'      => ['portfolio', 'case_study'],
                 'design_tokens'      => [

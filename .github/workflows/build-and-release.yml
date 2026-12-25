@@ -68,9 +68,35 @@ jobs:
           node scripts/pack-theme-zips.cjs
           cp -f public/*.zip release-artifacts/
           cp -f public/themes/*.zip release-artifacts/themes/
+          if compgen -G "public/child-themes/*.zip" > /dev/null; then
+            cp -f public/child-themes/*.zip release-artifacts/themes/
+          fi
           test -s public/sedrazavi-mcp-bridge.zip || { echo "Missing installable MCP bridge ZIP"; exit 1; }
-          ls -la release-artifacts/
-          echo "All ZIP artifacts built successfully with canonical WordPress directory structure."
+
+          # Make the WordPress install target explicit in every distributable filename.
+          while IFS= read -r -d '' archive; do
+            relative="${archive#release-artifacts/}"
+            filename="${relative##*/}"
+            stem="${filename%.zip}"
+            case "$relative" in
+              themes/*) kind="THEME" ;;
+              *)
+                case "$stem" in
+                  sedrazavi-theme|sedrazavi-designer-theme|sedrazavi-law-firm-wordpress-theme) kind="THEME" ;;
+                  sedrazavi-designer-bundle) kind="BUNDLE" ;;
+                  sedrazavi-complete-ecosystem|sedrazavi-complete-suite) kind="PACKAGE" ;;
+                  *) kind="PLUGIN" ;;
+                esac
+                ;;
+            esac
+            destination="$(dirname "$archive")/${stem}-${kind}.zip"
+            if [ "$archive" != "$destination" ]; then
+              mv "$archive" "$destination"
+            fi
+          done < <(find release-artifacts -type f -name '*.zip' -print0)
+
+          ls -lah release-artifacts/ release-artifacts/themes/
+          echo "All ZIP artifacts built with explicit THEME/PLUGIN/BUNDLE/PACKAGE filename suffixes."
 
       - name: Generate Checksums for Fresh Build Artifacts
         run: |
@@ -124,7 +150,9 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm wpcli wp rewrite structure "/%postname%/" --hard
 
       - name: Install MCP Bridge from release ZIP
-        run: docker compose -f docker-compose.test.yml run --rm wpcli wp plugin install /artifacts/sedrazavi-mcp-bridge.zip --activate
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli sh -lc 'unzip -t /artifacts/sedrazavi-mcp-bridge-PLUGIN.zip >/dev/null && unzip -oq /artifacts/sedrazavi-mcp-bridge-PLUGIN.zip -d /var/www/html/wp-content/plugins && test -f /var/www/html/wp-content/plugins/sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php'
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-mcp-bridge
 
       - name: Exercise OAuth PKCE and MCP tools inside WordPress
         run: docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-mcp-bridge-runtime.php
@@ -148,7 +176,9 @@ jobs:
   wp-live-e2e:
     name: Live WordPress + WP-CLI E2E Verification
     needs: build-and-package
-    if: github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true
+    # Run the disposable Docker WordPress E2E suite on pull requests by default;
+    # manual runs can still opt in through the workflow_dispatch input.
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_live_e2e == true) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
@@ -158,9 +188,44 @@ jobs:
       - name: Boot WordPress + MariaDB E2E Stack
         run: docker compose -f docker-compose.test.yml up -d db wordpress
 
+      - name: Prepare writable live E2E evidence directory
+        run: |
+          sudo mkdir -p artifacts/evidence/live-e2e
+          sudo chown -R 33:33 artifacts/evidence/live-e2e
+          docker compose -f docker-compose.test.yml run --rm --entrypoint sh wpcli -c 'test -w /artifacts/evidence/live-e2e'
+
       - name: Run WP-CLI Live E2E Verification Script
         run: docker compose -f docker-compose.test.yml run --rm wpcli bash /scripts/wp-e2e-verify.sh
 
       - name: Tear Down Test Stack
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
+
+  publish-installable-zips:
+    name: Publish individually downloadable WordPress packages
+    needs: build-and-package
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download verified production packages
+        uses: actions/download-artifact@v4
+        with:
+          name: sedrazavi-production-suite
+          path: release-artifacts
+
+      - name: Publish each ZIP as a separate GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sedrazavi-build-${{ github.run_number }}
+          name: SedRazavi WordPress Packages — Build ${{ github.run_number }}
+          prerelease: true
+          draft: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-artifacts/*.zip
+            release-artifacts/themes/*.zip
+            release-artifacts/checksums.sha256

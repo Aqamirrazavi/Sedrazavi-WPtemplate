@@ -38,11 +38,10 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                     <span class="sr-brand-name">سیدرضوی <span class="sr-brand-accent">استودیو</span></span>
                 </div>
                 <p class="sr-footer-desc">
-                    معمار تخصصی وب‌سایت‌های وردپرسی و لندینگ‌پیج‌های فوق‌العاده سریع بدون کدنویسی. طراحی هوشمندانه، رابط کاربری نئونی مدرن و یکپارچه‌سازی اختصاصی با المنتور بدون وابستگی به فریم‌ورک‌های سنگین.
+                    معمار تخصصی وب‌سایت‌های وردپرسی و لندینگ‌پیج‌های بهینه و قابل توسعه بدون کدنویسی. طراحی هوشمندانه، رابط کاربری نئونی مدرن و یکپارچه‌سازی اختصاصی با المنتور بدون وابستگی به فریم‌ورک‌های سنگین.
                 </p>
                 <div class="sr-footer-status-badge">
-                    <span class="sr-status-pulse"></span>
-                    <span>ظرفیت پذیرش پروژه جدید: <strong>فعال (۲ اسلات خالی)</strong></span>
+                    <span>برای بررسی ظرفیت و زمان‌بندی پروژه، درخواست مشاوره ثبت کنید.</span>
                 </div>
             </div>
 
@@ -99,9 +98,9 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                 &copy; <?php echo esc_html(date('Y')); ?> تمامی حقوق متعلق به سیدرضوی استودیو است. توسعه با PHP بومی و المنتور بدون کدنویسی.
             </div>
             <div class="sr-bottom-badges">
-                <span class="sr-badge-pill">⚡ لایت اسپید بهینه</span>
-                <span class="sr-badge-pill">📱 واکنش‌گرا ۱۰۰٪</span>
-                <span class="sr-badge-pill">🔒 امنیت و بدون ری‌اکت فرانت</span>
+                <span class="sr-badge-pill">⚡ بهینه‌سازی عملکرد</span>
+                <span class="sr-badge-pill">📱 طراحی واکنش‌گرا</span>
+                <span class="sr-badge-pill">🔒 هسته PHP ماژولار</span>
             </div>
         </div>
     </div>
@@ -115,10 +114,10 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
 </button>
 
 <!-- Quick Consultation Modal Dialog -->
-<div class="sr-modal-backdrop" id="sr-consultation-modal" aria-hidden="true" role="dialog">
+<div class="sr-modal-backdrop" id="sr-consultation-modal" aria-hidden="true" aria-modal="true" aria-labelledby="sr-consultation-title" role="dialog" tabindex="-1">
     <div class="sr-modal-card">
         <div class="sr-modal-header">
-            <h3 class="sr-modal-title">⚡ مشاوره سریع و ثبت پروژه طراحی</h3>
+            <h3 class="sr-modal-title" id="sr-consultation-title">⚡ مشاوره سریع و ثبت پروژه طراحی</h3>
             <button type="button" class="sr-modal-close" id="sr-modal-close" aria-label="بستن پنجره">&times;</button>
         </div>
         <div class="sr-modal-body">

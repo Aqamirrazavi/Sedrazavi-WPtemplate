@@ -41,6 +41,8 @@ import {
 import { ClientPortalQuickAccessWidget } from './ClientPortalQuickAccessWidget';
 import { CaseInteractiveTimeline } from './timeline/CaseInteractiveTimeline';
 import { usePresetConfig } from '../hooks/usePresetConfig';
+import { FeedbackState } from './ui/FeedbackState';
+import { StatusBadge } from './ui/StatusBadge';
 
 interface ClientCase {
   id: string;
@@ -120,7 +122,35 @@ interface ClientPortalViewProps {
   userPhoneNumber?: string;
   userName?: string;
   onLogout?: () => void;
+  cases?: ClientCase[];
+  demoMode?: boolean;
+  serverContext?: any;
 }
+
+const normalizeServerClientCase = (row: any): ClientCase | null => {
+  if (!row || (typeof row.id !== 'string' && typeof row.id !== 'number')) return null;
+  const progress = Number(row.progress ?? row.progressPercentage ?? 0);
+  return {
+    id: String(row.id),
+    caseNumber: String(row.case_number ?? row.caseNumber ?? ''),
+    courtBranch: String(row.court_branch ?? row.courtBranch ?? 'اطلاعات ثبت نشده'),
+    judgeName: 'اطلاعات در سامانه ثبت نشده',
+    subject: String(row.subject ?? 'شرح پرونده در سامانه ثبت نشده'),
+    type: String(row.case_type ?? row.type ?? 'حقوقی'),
+    progressPercentage: Number.isFinite(progress) ? Math.min(100, Math.max(0, progress)) : 0,
+    stage: String(row.status ?? row.stage ?? 'وضعیت ثبت نشده'),
+    lastUpdate: 'اطلاعات به‌روزرسانی در این نما در دسترس نیست',
+    nextSessionDate: String(row.next_session ?? row.nextSessionDate ?? 'تعیین نشده'),
+    lawyerNotes: 'یادداشت‌های محرمانه در این نمای خلاصه بارگذاری نشده‌اند',
+    documents: [],
+    financials: {
+      totalFee: 'در سامانه ثبت نشده',
+      paidAmount: 'در سامانه ثبت نشده',
+      remainingAmount: 'در سامانه ثبت نشده',
+      nextDue: 'در سامانه ثبت نشده',
+    },
+  };
+};
 
 export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   onBackToMainDashboard,
@@ -128,29 +158,97 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   userPhoneNumber,
   userName,
   onLogout,
+  cases,
+  demoMode = false,
+  serverContext,
 }) => {
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(MOCK_CLIENT_CASES[0].id);
+  const casesEndpoint = typeof serverContext?.rest?.endpoint === 'string'
+    ? serverContext.rest.endpoint.replace(/\/+$/, '') + '/cases'
+    : '';
+  const restNonce = typeof serverContext?.rest?.nonce === 'string' ? serverContext.rest.nonce : '';
+  const [remoteCases, setRemoteCases] = useState<ClientCase[]>([]);
+  const [apiDemoMode, setApiDemoMode] = useState(false);
+  const [caseDataStatus, setCaseDataStatus] = useState<'loading' | 'ready' | 'error' | 'unavailable'>(
+    () => demoMode || Array.isArray(cases) ? 'ready' : casesEndpoint && restNonce ? 'loading' : 'unavailable'
+  );
+  const casesForView = demoMode
+    ? (cases?.length ? cases : MOCK_CLIENT_CASES)
+    : (Array.isArray(cases) ? cases : remoteCases);
+  const [selectedCaseId, setSelectedCaseId] = useState<string>(casesForView[0]?.id ?? '');
   const [activeTab, setActiveTab] = useState<'case' | 'timeline' | 'documents' | 'financial' | 'messages' | 'profile'>('case');
-  
+
+  useEffect(() => {
+    if (demoMode || Array.isArray(cases)) {
+      setCaseDataStatus('ready');
+      return;
+    }
+    if (!casesEndpoint || !restNonce) {
+      setCaseDataStatus('unavailable');
+      return;
+    }
+
+    let isCurrent = true;
+    setApiDemoMode(false);
+    setCaseDataStatus('loading');
+    fetch(casesEndpoint, {
+      credentials: 'same-origin',
+      headers: {
+        'X-WP-Nonce': restNonce,
+        Accept: 'application/json',
+      },
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok || payload?.success === false) {
+          throw new Error('Unable to load authorized client cases');
+        }
+        return payload;
+      })
+      .then((payload) => {
+        if (!isCurrent) return;
+        const rows = Array.isArray(payload?.cases) ? payload.cases : [];
+        setRemoteCases(rows.map(normalizeServerClientCase).filter((item): item is ClientCase => item !== null));
+        setApiDemoMode(payload?.is_demo === true);
+        setCaseDataStatus('ready');
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        setRemoteCases([]);
+        setCaseDataStatus('error');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [cases, demoMode, casesEndpoint, restNonce]);
+
   // Profile & Contact Info Form State (as requested by user)
   const [profileForm, setProfileForm] = useState({
-    name: userName || 'مهندس علیرضا رادمنش',
-    nationalId: '۰۰۱۹۲۸۳۷۴۶',
-    sanaCode: 'SANA-۹۹۲۸۱',
-    province: 'تهران',
-    city: 'تهران - منطقه ۱',
-    address: 'خیابان ولیعصر، بالاتر از پارک وی، کوچه سپیدار، پلاک ۱۸',
-    postalCode: '۱۹۶۸۷۱۴۳۵۲',
-    emergencyPhone: '۰۲۱۲۲۰۰۱۱۲۲',
-    preferredMessenger: 'eitaa' as 'eitaa' | 'bale' | 'whatsapp' | 'telegram' | 'phone',
-    messengerHandle: '@radmanesh_law',
-    legalTopic: 'دعاوی ملکی و الزام به تنظیم سند رسمی',
-    legalRequest: 'تقاضای الزام خوانده به تحویل مبیع، فک رهن و تنظیم سند رسمی پلاک ثبتی ۱۲۸۴/۳۳ به انضمام مطالبه خسارت تاخیر تادیه و تعیین داور مرضی‌الطرفین',
+    name: userName || '',
+    nationalId: '',
+    sanaCode: '',
+    province: '',
+    city: '',
+    address: '',
+    postalCode: '',
+    emergencyPhone: '',
+    preferredMessenger: 'phone' as 'eitaa' | 'bale' | 'whatsapp' | 'telegram' | 'phone',
+    messengerHandle: '',
+    legalTopic: '',
+    legalRequest: '',
   });
   const [profileSaved, setProfileSaved] = useState(false);
   const [matchedAccountId, setMatchedAccountId] = useState<string | null>(null);
+  const [integrationNotice, setIntegrationNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    if (casesForView.length && !casesForView.some((item) => item.id === selectedCaseId)) {
+      setSelectedCaseId(casesForView[0].id);
+    }
+  }, [casesForView, selectedCaseId]);
+
+  useEffect(() => {
+    if (!demoMode || !userPhoneNumber) return;
     if (userPhoneNumber) {
       const normalized = normalizeIranPhone(userPhoneNumber);
       const accounts = getStoredClientAccounts();
@@ -175,10 +273,14 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
         }));
       }
     }
-  }, [userPhoneNumber]);
+  }, [userPhoneNumber, demoMode]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!demoMode) {
+      setIntegrationNotice('ذخیره‌سازی امن پروفایل هنوز به سرویس سمت سرور متصل نشده است؛ برای حفاظت از اطلاعات، داده‌ها در مرورگر ذخیره نمی‌شوند.');
+      return;
+    }
     if (matchedAccountId) {
       updateClientAccount(matchedAccountId, {
         name: profileForm.name,
@@ -205,17 +307,20 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   const [isUploading, setIsUploading] = useState(false);
 
   // Message State
-  const [chatMessages, setChatMessages] = useState([
-    { sender: 'lawyer', text: 'سلام جناب رادمنش گرامی، لایحه جدید اعتراضیه امروز به شعبه ۱۲ تسلیم شد و شماره ثبت دریافت گردید.', time: '۱۰:۴۵' },
-    { sender: 'client', text: 'بسیار سپاسگزارم خانم دکتر، آیا نیاز است شخصاً در جلسه کارشناسی هفته آینده حاضر باشم؟', time: '۱۱:۱۵' },
-    { sender: 'lawyer', text: 'خیر نیازی به حضور شما نیست؛ وکیل همکار دفتر مدارک و مبایعه‌نامه اصلی را تحویل هیئت کارشناسی خواهند داد.', time: '۱۱:۳۰' },
-  ]);
+  const [chatMessages, setChatMessages] = useState(() => demoMode ? [
+    { sender: 'lawyer', text: 'سلام، این پیام صرفاً برای نمایش قابلیت گفت‌وگو در حالت آزمایشی است.', time: '۱۰:۴۵' },
+    { sender: 'client', text: 'متشکرم؛ این گفت‌وگو نمونه نمایشی است.', time: '۱۱:۱۵' },
+  ] : []);
   const [newMessageText, setNewMessageText] = useState('');
 
-  const activeCase = MOCK_CLIENT_CASES.find((c) => c.id === selectedCaseId) || MOCK_CLIENT_CASES[0];
+  const activeCase = casesForView.find((item) => item.id === selectedCaseId) || casesForView[0];
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!demoMode) {
+      setIntegrationNotice('ارسال پیام هنوز به سرویس پیام‌رسانی سمت سرور متصل نشده است؛ پیامی ارسال یا ثبت نشد.');
+      return;
+    }
     if (!newMessageText.trim()) return;
 
     setChatMessages([
@@ -239,6 +344,10 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
 
   const handleUploadDocument = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!demoMode) {
+      setIntegrationNotice('بارگذاری سند هنوز به endpoint امن سمت سرور متصل نشده است؛ هیچ فایلی بارگذاری نشد.');
+      return;
+    }
     if (!uploadTitle.trim()) return;
 
     setIsUploading(true);
@@ -249,9 +358,43 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     }, 800);
   };
 
+  if (!activeCase) {
+    const feedbackStatus = caseDataStatus === 'loading'
+      ? 'loading'
+      : caseDataStatus === 'error'
+        ? 'error'
+        : caseDataStatus === 'unavailable'
+          ? 'warning'
+          : 'empty';
+    return (
+      <div id="client-portal-module" className="space-y-4">
+        <FeedbackState
+          status={feedbackStatus}
+          title={caseDataStatus === 'loading' ? 'در حال دریافت پرونده‌های مجاز شما' : caseDataStatus === 'error' ? 'دریافت اطلاعات پرونده ناموفق بود' : caseDataStatus === 'unavailable' ? 'اتصال امن اطلاعات پرونده در دسترس نیست' : 'هنوز پرونده‌ای برای این حساب در دسترس نیست'}
+          description={caseDataStatus === 'loading'
+            ? 'اطلاعات از سرویس امن وردپرس و بر اساس سطح دسترسی حساب شما دریافت می‌شود.'
+            : caseDataStatus === 'error'
+              ? 'اطلاعات نمونه جایگزین داده واقعی نشده است. اتصال وردپرس و مجوز دسترسی را بررسی و صفحه را تازه‌سازی کنید.'
+              : caseDataStatus === 'unavailable'
+                ? 'پیکربندی REST API یا nonce وردپرس در این صفحه در دسترس نیست.'
+                : 'پس از اتصال حساب شما به پرونده و تأیید دسترسی، اطلاعات پرونده، اسناد و رویدادها در این بخش نمایش داده می‌شود. برای حفظ محرمانگی، اطلاعات نمونه یا پرونده‌های دیگران نمایش داده نمی‌شود.'}
+          action={
+            <>
+              {onOpenBooking && <button type="button" onClick={onOpenBooking} className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">درخواست مشاوره</button>}
+              {onBackToMainDashboard && <button type="button" onClick={onBackToMainDashboard} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">بازگشت</button>}
+            </>
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 text-right font-persian" id="client-portal-module">
       
+      {integrationNotice && <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200" role="status">{integrationNotice}</p>}
+      {(demoMode || apiDemoMode) && <p className="flex items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-200" role="status"><StatusBadge tone="info">حالت نمایشی</StatusBadge><span>داده‌ها واقعی نیستند و برای عملیات حقوقی استفاده نمی‌شوند.</span></p>}
+
       {/* Client Identity Header Card */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#0B132B] via-[#1C2541] to-[#0B132B] text-white border border-[#D4AF37]/40 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 left-0 w-80 h-80 bg-[#D4AF37]/10 rounded-full blur-3xl pointer-events-none" />

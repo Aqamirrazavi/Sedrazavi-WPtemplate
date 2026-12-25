@@ -27,3 +27,74 @@
   }
 }
 
+/* WCAG 2.2 interaction baseline; component styles must preserve these affordances. */
+.uas-widget-container :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--uas-focus-color, #1D4ED8);
+  outline-offset: 3px;
+}
+.uas-widget-container :where(button, [type="button"], [type="submit"], [role="button"], .uas-button) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+.uas-widget-container :where(input:not([type="hidden"]), select, textarea) {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+}
+@media (forced-colors: active) {
+  .uas-widget-container :focus-visible { outline-color: Highlight; }
+}
+
+/* Client portal component primitives — semantic markup, token-driven styling. */
+.uas-client-portal-box {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--uas-border-color);
+  border-radius: var(--uas-radius-card);
+  background: var(--uas-bg-card);
+  color: var(--uas-text-main);
+}
+.uas-client-portal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 1rem;
+  margin-block-end: 1rem;
+  border-block-end: 1px solid var(--uas-border-subtle);
+}
+.uas-client-portal-title { margin: 0; color: var(--uas-text-main); font-size: 1.125rem; line-height: 1.5; }
+.uas-client-portal-user-status {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding-inline: .75rem;
+  border-radius: var(--uas-radius-pill);
+  background: color-mix(in srgb, var(--uas-success-color) 12%, transparent);
+  color: var(--uas-success-color);
+  font-size: .8125rem;
+}
+.uas-client-portal-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 1rem;
+  border-radius: var(--uas-radius-md);
+  background: var(--uas-primary-color);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+}
+.uas-client-portal-login:hover { background: var(--uas-primary-hover); color: #fff; }
+.uas-client-portal-empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--uas-border-color);
+  border-radius: var(--uas-radius-md);
+  color: var(--uas-text-secondary);
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .uas-client-portal-header { align-items: stretch; }
+  .uas-client-portal-login { width: 100%; }
+}

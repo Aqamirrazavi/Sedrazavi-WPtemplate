@@ -98,7 +98,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
         <!-- Header Action Controls -->
         <div class="header-actions">
             <!-- Day/Night Toggle Button -->
-            <button id="sr-theme-toggle" class="sr-icon-btn" aria-label="<?php esc_attr_e('سوییچ حالت شب و روز', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('حالت تیره / روشن', 'sedrazavi-designer'); ?>">
+            <button id="sr-theme-toggle" class="sr-icon-btn" aria-pressed="false" aria-label="<?php esc_attr_e('سوییچ حالت شب و روز', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('حالت تیره / روشن', 'sedrazavi-designer'); ?>">
                 <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
                 </svg>
@@ -109,7 +109,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
 
             <!-- Quick Palette Switcher Trigger -->
             <div class="palette-dropdown-wrap">
-                <button id="sr-palette-trigger" class="sr-icon-btn" aria-label="<?php esc_attr_e('انتخاب پالت رنگی', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('۶۶ پالت نئونی', 'sedrazavi-designer'); ?>">
+                <button id="sr-palette-trigger" class="sr-icon-btn" aria-controls="sr-palette-menu" aria-expanded="false" aria-label="<?php esc_attr_e('انتخاب پالت رنگی', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('۶۶ پالت نئونی', 'sedrazavi-designer'); ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
                         <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
@@ -148,7 +148,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
             </a>
 
             <!-- Mobile Hamburger Button -->
-            <button id="sr-mobile-menu-btn" class="sr-icon-btn mobile-hamburger" aria-label="<?php esc_attr_e('منوی همراه', 'sedrazavi-designer'); ?>">
+            <button id="sr-mobile-menu-btn" class="sr-icon-btn mobile-hamburger" aria-controls="sr-mobile-drawer" aria-expanded="false" aria-label="<?php esc_attr_e('منوی همراه', 'sedrazavi-designer'); ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="12" x2="21" y2="12"/>
                     <line x1="3" y1="6" x2="21" y2="6"/>
@@ -166,7 +166,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
     <div class="drawer-panel">
         <div class="drawer-header">
             <span class="drawer-title"><?php echo esc_html($site_name); ?></span>
-            <button id="sr-drawer-close-btn" class="sr-icon-btn" aria-label="<?php esc_attr_e('بستن منو', 'sedrazavi-designer'); ?>">✕</button>
+            <button id="sr-drawer-close-btn" class="sr-icon-btn" type="button" aria-label="<?php esc_attr_e('بستن منو', 'sedrazavi-designer'); ?>">✕</button>
         </div>
         <div class="drawer-content">
             <?php

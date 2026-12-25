@@ -309,6 +309,30 @@ assert(
 );
 
 // -------------------------------------------------------------
+// Test Group 10: Keyboard and Modal Accessibility Contract
+// -------------------------------------------------------------
+assert(
+  jsContent.includes('activateCockpitTab') &&
+  jsContent.includes("e.key === 'ArrowLeft'") &&
+  jsContent.includes("e.key === 'Home'") &&
+  jsContent.includes("e.key === 'End'"),
+  'Cockpit tabs support keyboard arrow, Home and End navigation'
+);
+assert(
+  jsContent.includes('openAccessibleModal') &&
+  jsContent.includes('closeAccessibleModals') &&
+  jsContent.includes('cockpitFocusable') &&
+  jsContent.includes("e.key !== 'Tab'"),
+  'Cockpit dialogs manage focus, trap Tab navigation and restore focus on close'
+);
+assert(
+  cssContent.includes('.sr-modal[aria-hidden="true"]') &&
+  cssContent.includes('max-width: calc(100vw - 24px)') &&
+  cssContent.includes('@media (max-width: 380px)'),
+  'Cockpit modal visibility and narrow-screen layout have explicit responsive rules'
+);
+
+// -------------------------------------------------------------
 // Test Summary
 // -------------------------------------------------------------
 console.log('\n========================================================================');

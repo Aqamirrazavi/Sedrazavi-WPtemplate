@@ -1,0 +1,41 @@
+name: Responsive, Accessibility and Catalog Security Contracts
+on:
+  pull_request:
+    paths:
+      - 'wordpress-theme/assets/js/main.js'
+      - 'wordpress-theme/style.css'
+      - 'wordpress-theme/inc/class-cloud-catalog.php'
+      - 'sedrazavi-companion/assets/css/frontend-cockpit.css'
+      - 'scripts/test-responsive-accessibility-contract.cjs'
+      - 'scripts/test-cloud-catalog-security.cjs'
+      - 'package.json'
+      - '.github/workflows/responsive-accessibility.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wordpress-theme/assets/js/main.js'
+      - 'wordpress-theme/style.css'
+      - 'wordpress-theme/inc/class-cloud-catalog.php'
+      - 'sedrazavi-companion/assets/css/frontend-cockpit.css'
+      - 'scripts/test-responsive-accessibility-contract.cjs'
+      - 'scripts/test-cloud-catalog-security.cjs'
+      - 'package.json'
+      - '.github/workflows/responsive-accessibility.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript syntax
+        run: |
+          node --check wordpress-theme/assets/js/main.js
+          node --check sedrazavi-companion/assets/js/frontend-cockpit.js
+      - name: Run responsive and accessibility contracts
+        run: node scripts/test-responsive-accessibility-contract.cjs
+      - name: Run cloud catalog security contracts
+        run: node scripts/test-cloud-catalog-security.cjs

@@ -19,7 +19,7 @@ get_header();
     <div class="sr-page-header text-center">
         <span class="sr-badge-pill">نمونه‌کارهای زنده</span>
         <h1 class="sr-page-title">ویترین پروژه‌های طراحی وب بدون کدنویسی</h1>
-        <p class="sr-page-desc">مجموعه‌ای از صفحات فرود با نرخ تبدیل بالا، سایت‌های شرکتی و فروشگاه‌های موفق</p>
+        <p class="sr-page-desc">نمونه‌های طراحی و دموی رابط کاربری برای صفحات فرود، وب‌سایت‌های شرکتی و فروشگاه‌های آنلاین</p>
     </div>
 
     <!-- Category Filters -->
@@ -81,6 +81,7 @@ get_header();
             <?php endwhile; wp_reset_postdata(); ?>
         <?php else : ?>
             <!-- Fallback Sample Projects if no CPT posts published yet -->
+            <p class="sr-portfolio-note" role="note">کارت‌های زیر نمونه‌های نمایشی برای معرفی سبک و قابلیت‌های طراحی هستند؛ این موارد به معنی پروژه واقعی مشتری یا نتیجه تجاری ثبت‌شده نیستند.</p>
             <!-- Project 1 -->
             <div class="sr-portfolio-card" data-category="landing">
                 <div class="sr-portfolio-thumb">
@@ -95,7 +96,7 @@ get_header();
                     <div class="sr-portfolio-tags">
                         <span>المنتور پرو</span>
                         <span>Cyan Neon</span>
-                        <span>نرخ تبدیل ۲۴٪</span>
+                        <span>نمونه طراحی نمایشی</span>
                     </div>
                 </div>
             </div>
@@ -133,7 +134,7 @@ get_header();
                     <div class="sr-portfolio-tags">
                         <span>ووکامرس مدرن</span>
                         <span>پالت بنفش نئونی</span>
-                        <span>سرعت لود ۹۸</span>
+                        <span>نمونه طراحی نمایشی</span>
                     </div>
                 </div>
             </div>
@@ -152,7 +153,7 @@ get_header();
                     <div class="sr-portfolio-tags">
                         <span>تایمر نئونی</span>
                         <span>ساعت ۳ تقویمی</span>
-                        <span>فروش ۱۲۰۰ نسخه</span>
+                        <span>نمونه طراحی نمایشی</span>
                     </div>
                 </div>
             </div>
