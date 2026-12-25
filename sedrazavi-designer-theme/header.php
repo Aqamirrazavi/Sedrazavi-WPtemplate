@@ -109,7 +109,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
 
             <!-- Quick Palette Switcher Trigger -->
             <div class="palette-dropdown-wrap">
-                <button id="sr-palette-trigger" class="sr-icon-btn" aria-label="<?php esc_attr_e('انتخاب پالت رنگی', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('۶۶ پالت نئونی', 'sedrazavi-designer'); ?>">
+                <button id="sr-palette-trigger" class="sr-icon-btn" aria-controls="sr-palette-menu" aria-expanded="false" aria-label="<?php esc_attr_e('انتخاب پالت رنگی', 'sedrazavi-designer'); ?>" title="<?php esc_attr_e('۶۶ پالت نئونی', 'sedrazavi-designer'); ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
                         <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
@@ -148,7 +148,7 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
             </a>
 
             <!-- Mobile Hamburger Button -->
-            <button id="sr-mobile-menu-btn" class="sr-icon-btn mobile-hamburger" aria-label="<?php esc_attr_e('منوی همراه', 'sedrazavi-designer'); ?>">
+            <button id="sr-mobile-menu-btn" class="sr-icon-btn mobile-hamburger" aria-controls="sr-mobile-drawer" aria-expanded="false" aria-label="<?php esc_attr_e('منوی همراه', 'sedrazavi-designer'); ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="12" x2="21" y2="12"/>
                     <line x1="3" y1="6" x2="21" y2="6"/>
@@ -161,11 +161,11 @@ $tagline   = get_bloginfo('description') ?: 'معماری و طراحی وب‌�
 </header>
 
 <!-- Mobile Navigation Drawer -->
-<div id="sr-mobile-drawer" class="mobile-drawer" aria-hidden="true">
+<div id="sr-mobile-drawer" class="mobile-drawer" aria-hidden="true" inert>
     <div id="sr-drawer-backdrop" class="drawer-backdrop"></div>
-    <div class="drawer-panel">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('ناوبری همراه', 'sedrazavi-designer'); ?>" tabindex="-1">
         <div class="drawer-header">
-            <span class="drawer-title"><?php echo esc_html($site_name); ?></span>
+            <span class="drawer-title" id="sr-drawer-title"><?php echo esc_html($site_name); ?></span>
             <button id="sr-drawer-close-btn" class="sr-icon-btn" aria-label="<?php esc_attr_e('بستن منو', 'sedrazavi-designer'); ?>">✕</button>
         </div>
         <div class="drawer-content">
