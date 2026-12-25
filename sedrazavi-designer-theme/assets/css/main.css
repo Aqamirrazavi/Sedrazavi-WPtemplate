@@ -1710,3 +1710,16 @@ html[data-theme="light"] {
 @media (prefers-reduced-motion: reduce) {
     .sr-preloader-backdrop:not(.is-hidden) { animation-duration: .01ms; animation-delay: 0ms; }
 }
+
+
+/* Clear disclosure for illustrative portfolio content. */
+.sr-portfolio-note {
+    margin: 0 0 1.25rem;
+    padding: .875rem 1rem;
+    border-inline-start: 3px solid var(--sr-primary, #64748B);
+    border-radius: .5rem;
+    background: var(--sr-surface, rgba(255,255,255,.04));
+    color: var(--sr-muted-text, var(--sr-text, #F8FAFC));
+    font-size: .9rem;
+    line-height: 1.8;
+}
