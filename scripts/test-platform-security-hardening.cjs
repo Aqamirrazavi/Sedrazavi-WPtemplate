@@ -34,6 +34,15 @@ const packageExporter = read('elementor-addon-suite/includes/packaging/class-pac
 const templateImporter = read('elementor-addon-suite/includes/class-template-importer.php');
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
 
+check('Custom project kit defers shared UAS constants until all active plugins have loaded', () => {
+  const bundle = packageExporter.slice(packageExporter.indexOf('public function generate_custom_bundle_plugin_file'));
+  assert.ok(bundle.includes("add_action('plugins_loaded', function() {"));
+  assert.ok(bundle.includes("}, 1);"));
+  assert.ok(bundle.includes("define('UAS_PATH', plugin_dir_path(__FILE__))"));
+  assert.ok(bundle.includes("define('UAS_URL', plugin_dir_url(__FILE__))"));
+  assert.doesNotMatch(bundle.slice(0, bundle.indexOf('add_action(\'plugins_loaded\'')), /define\('UAS_PATH'/);
+});
+
 check('Client portal REST summary explicitly rejects anonymous requests with a structured 401', () => {
   assert.ok(dynamicClientDashboard.includes("'permission_callback' => static function ($request)"));
   assert.ok(dynamicClientDashboard.includes("new WP_Error("));
