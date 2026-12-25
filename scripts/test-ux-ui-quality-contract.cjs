@@ -17,6 +17,8 @@ const frontPage = read('sedrazavi-designer-theme/front-page.php');
 const footer = read('sedrazavi-designer-theme/footer.php');
 const portfolio = read('sedrazavi-designer-theme/page-portfolio.php');
 const services = read('sedrazavi-designer-theme/page-services.php');
+const clientPortal = read('sedrazavi-companion/includes/class-dynamic-client-dashboard.php');
+const clientPortalCss = read('sedrazavi-companion/assets/css/dynamic-client-dashboard.css');
 function luminance(hex) {
   const value = hex.replace('#', '');
   const channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) / 255);
@@ -84,5 +86,13 @@ for (const fabricated of ['+۱۲۰', '۹۹.۸٪', '۲ اسلات خالی', 'ت�
 assert.ok(portfolio.includes('نمونه‌های نمایشی'));
 assert.ok(!portfolio.includes('نرخ تبدیل ۲۴٪') && !portfolio.includes('فروش ۱۲۰۰ نسخه'));
 assert.ok(!services.includes('تحویل ۳ روز کاری') && !services.includes('تحویل ۵ الی ۷ روز کاری'));
+assert.ok(clientPortal.includes("add_action('wp_enqueue_scripts', [$this, 'enqueue_assets'])"));
+assert.ok(clientPortal.includes("assets/css/dynamic-client-dashboard.css"));
+assert.ok(clientPortal.includes('sr-dynamic-portal-card'));
+assert.ok(!clientPortal.includes('bg-slate-900'), 'client portal does not depend on Tailwind utilities from the active theme');
+assert.ok(clientPortalCss.includes('.sr-dynamic-portal-grid'));
+assert.ok(clientPortalCss.includes('min-height: 44px'));
+assert.ok(clientPortalCss.includes('prefers-reduced-motion: reduce'));
+assert.ok(clientPortalCss.includes('forced-colors: active'));
 console.log('UX/UI quality contract: PASS');
 console.log('Verified semantic contrast tokens, WCAG-oriented CSS, control wiring, guarded storage, keyboard interaction and real-data dashboard shell.');
