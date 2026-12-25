@@ -97,7 +97,7 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
             ? \wp_login_url($permalink)
             : '/wp-login.php';
 
-        // If shortcode function exists and produces output, we can integrate it, otherwise render pure native semantic UI
+        // Render the registered customer portal; do not fabricate customer activity or metrics.
         ?>
         <section class="uas-client-portal-widget-wrapper sr-client-portal-widget-wrapper" dir="rtl" aria-labelledby="uas-client-portal-title-<?php echo esc_attr($this->get_id()); ?>">
             <div class="uas-client-portal-box sr-client-portal-box">
