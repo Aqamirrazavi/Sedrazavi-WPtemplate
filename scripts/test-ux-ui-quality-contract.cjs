@@ -12,6 +12,10 @@ const designerJs = read('sedrazavi-designer-theme/assets/js/main.js');
 const designerHeader = read('sedrazavi-designer-theme/header.php');
 const designerFooter = read('sedrazavi-designer-theme/footer.php');
 const dashboard = read('sedrazavi-designer-theme/page-client-dashboard.php');
+const frontPage = read('sedrazavi-designer-theme/front-page.php');
+const footer = read('sedrazavi-designer-theme/footer.php');
+const portfolio = read('sedrazavi-designer-theme/page-portfolio.php');
+const services = read('sedrazavi-designer-theme/page-services.php');
 function luminance(hex) {
   const value = hex.replace('#', '');
   const channels = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) / 255);
@@ -69,5 +73,11 @@ assert.ok(dashboard.includes("shortcode_exists('sedrazavi_dynamic_portal')"));
 assert.ok(dashboard.includes('[sedrazavi_dynamic_portal]'));
 assert.ok(dashboard.includes('sr-empty-state'));
 for (const fabricated of ['SR-92410', '۲ روز کاری دیگر', 'width: 75%', '۱۲۰ پروژه موفق']) assert.ok(!dashboard.includes(fabricated), 'dashboard excludes fabricated sample value: ' + fabricated);
+for (const fabricated of ['+۱۲۰', '۹۹.۸٪', '۲ اسلات خالی', 'تحویل ۳ الی ۵ روزه', 'سرعت لود زیر ۱ ثانیه']) {
+  assert.ok(!frontPage.includes(fabricated) && !footer.includes(fabricated), 'marketing pages exclude unverified claim: ' + fabricated);
+}
+assert.ok(portfolio.includes('نمونه‌های نمایشی'));
+assert.ok(!portfolio.includes('نرخ تبدیل ۲۴٪') && !portfolio.includes('فروش ۱۲۰۰ نسخه'));
+assert.ok(!services.includes('تحویل ۳ روز کاری') && !services.includes('تحویل ۵ الی ۷ روز کاری'));
 console.log('UX/UI quality contract: PASS');
 console.log('Verified semantic contrast tokens, WCAG-oriented CSS, control wiring, guarded storage, keyboard interaction and real-data dashboard shell.');
