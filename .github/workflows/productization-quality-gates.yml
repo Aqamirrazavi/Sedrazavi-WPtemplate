@@ -11,6 +11,7 @@ on:
       - "sedrazavi-mcp-bridge/**"
       - "standalone-themes/**"
       - "scripts/**"
+      - "docs/quality/**"
       - "package.json"
       - "docker-compose.test.yml"
       - ".github/workflows/productization-quality-gates.yml"
@@ -60,6 +61,8 @@ jobs:
         run: |
           find release-artifacts -type f -name '*.zip' -print0 | sort -z | xargs -0 sha256sum > release-artifacts/checksums.sha256
           test -s release-artifacts/checksums.sha256
+      - name: UX and accessibility design-system contracts
+        run: bun run test:ux-a11y
       - name: Full regression suite
         env:
           RELEASE_CHECKSUMS_FILE: release-artifacts/checksums.sha256
