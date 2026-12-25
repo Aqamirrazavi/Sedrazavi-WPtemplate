@@ -62,7 +62,9 @@ class Package_Exporter {
 
         $base_php = UAS_PATH . 'includes/class-widget-base.php';
         if (file_exists($base_php)) {
-            $bundle_files['includes/class-widget-base.php'] = (string) file_get_contents($base_php);
+            $base_source = (string) file_get_contents($base_php);
+            // Keep the standalone base independent from the full-suite Plugin class.
+            $bundle_files['includes/class-widget-base.php'] = str_replace('Plugin::CATEGORY_SLUG', "'universal-addon-suite'", $base_source);
         }
         $core_css = UAS_PATH . 'assets/css/widgets-core.css';
         if (file_exists($core_css)) {
@@ -326,7 +328,9 @@ class Package_Exporter {
 
         $base_php = UAS_PATH . 'includes/class-widget-base.php';
         if (file_exists($base_php)) {
-            $bundle_files['includes/class-widget-base.php'] = (string) file_get_contents($base_php);
+            $base_source = (string) file_get_contents($base_php);
+            // Keep the standalone base independent from the full-suite Plugin class.
+            $bundle_files['includes/class-widget-base.php'] = str_replace('Plugin::CATEGORY_SLUG', "'universal-addon-suite'", $base_source);
         }
         $core_css = UAS_PATH . 'assets/css/widgets-core.css';
         if (file_exists($core_css)) {
@@ -485,12 +489,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Category fallback definition if parent suite is not active
-if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
-    class UniversalElementorSuite_Plugin_Fallback {
-        const CATEGORY_SLUG = 'universal-addon-suite';
-    }
-    class_alias('UniversalElementorSuite_Plugin_Fallback', 'UniversalElementorSuite\\\\Plugin');
-}
+// Widget category slug is defined by this package; never alias the parent's Plugin class.
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
     \$elements_manager->add_category(
@@ -634,12 +633,7 @@ if (!defined('UAS_KIT_VERSION_{$fn_slug}')) {
     define('UAS_KIT_VERSION_{$fn_slug}', '{$version}');
 }
 
-if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && !class_exists('UniversalElementorSuite_Plugin_Fallback')) {
-    class UniversalElementorSuite_Plugin_Fallback {
-        const CATEGORY_SLUG = 'universal-addon-suite';
-    }
-    class_alias('UniversalElementorSuite_Plugin_Fallback', 'UniversalElementorSuite\\\\Plugin');
-}
+// Widget category slug is defined by this package; never alias the parent's Plugin class.
 
 /**
  * Runtime self-verification against manifest.json per-file SHA-256 checksums.
