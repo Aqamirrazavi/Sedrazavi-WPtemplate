@@ -797,7 +797,7 @@ register_activation_hook(__FILE__, function() {
     }
 
     if (class_exists('\\\\Elementor\\\\Plugin') && isset(\\Elementor\\Plugin::\$instance->files_manager)) {
-        \\\\Elementor\\\\Plugin::\$instance->files_manager->clear_cache();
+        \\Elementor\\Plugin::\$instance->files_manager->clear_cache();
     }
 });
 
