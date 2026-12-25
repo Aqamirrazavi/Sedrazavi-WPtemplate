@@ -136,7 +136,7 @@ body.dark-mode {
   --uas-focus-width: 3px;
   --uas-focus-offset: 3px;
   --uas-target-min: 24px;
-  --uas-target-comfort: 44px;
+  --uas-target-comfort: 44px; /* WCAG minimum is 24px; 44px is our comfort target. */
 }
 html[data-theme="dark"], .dark, body.dark-mode { --uas-focus-color: #60A5FA; }
 :where(.uas-widget-container, .elementor-widget) :focus-visible {
