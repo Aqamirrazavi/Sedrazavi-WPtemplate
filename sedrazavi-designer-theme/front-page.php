@@ -152,8 +152,8 @@ if ($is_elementor && have_posts()) {
                         فونت‌های بومی وب‌فونت وزیرمتن بدون اتکا به CDN خارجی، CSS متغیرهای سبک، بدون اسکریپت‌های سنگین و بارگذاری کمتر از یک ثانیه.
                     </p>
                     <div class="sr-speed-stat">
-                        <span class="sr-speed-circle">۹۸</span>
-                        <span>ارزیابی عملکرد</span>
+                        <span class="sr-speed-circle" aria-hidden="true">↗</span>
+                        <span>بهینه‌سازی بر اساس اندازه‌گیری واقعی</span>
                     </div>
                 </div>
 
