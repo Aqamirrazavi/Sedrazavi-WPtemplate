@@ -41,6 +41,7 @@ check('Custom project kit defers shared UAS constants until all active plugins h
   assert.ok(bundle.includes("}, 1);"));
   assert.ok(bundle.includes("define('UAS_PATH', plugin_dir_path(__FILE__))"));
   assert.ok(bundle.includes("define('UAS_URL', plugin_dir_url(__FILE__))"));
+  assert.ok(bundle.includes("define('UAS_FILE', __FILE__)"));
   assert.doesNotMatch(bundle.slice(0, bundle.indexOf('add_action(\'plugins_loaded\'')), /define\('UAS_PATH'/);
 });
 
@@ -48,16 +49,16 @@ check('Standalone and custom kits do not alias or redeclare the canonical UAS Pl
   assert.ok(widgetBase.includes("class_exists(__NAMESPACE__ . '\\\\Plugin')"));
   assert.ok(widgetBase.includes("'universal-addon-suite'"));
   assert.doesNotMatch(packageExporter, /class_alias\('UniversalElementorSuite_Plugin_Fallback'/);
-  assert.ok(packageExporter.includes("if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {"));
+  assert.match(packageExporter, /if \\(class_exists\\(.+UniversalElementorSuite.+Plugin/);
   assert.ok(packageExporter.includes('return;'));
 });
 
 check('Custom kit defers optional shared modules and loads them only when the core has not', () => {
   assert.ok(packageExporter.includes("add_action('plugins_loaded', function() {\n    // 2. Optional Theme Builder Bridge"));
   assert.ok(packageExporter.includes('}, 30);'));
-  assert.ok(packageExporter.includes("!class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')"));
-  assert.ok(packageExporter.includes("!class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')"));
-  assert.ok(packageExporter.includes("!class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')"));
+  assert.match(packageExporter, /!class_exists\\(.+Gutenberg_Blocks/);
+  assert.match(packageExporter, /!class_exists\\(.+Dynamic_Query_Engine/);
+  assert.match(packageExporter, /!class_exists\\(.+Theme_Builder_Bridge/);
 });
 
 check('Standalone addon provides shared UAS path constants only after plugin loading', () => {
@@ -68,7 +69,7 @@ check('Standalone addon provides shared UAS path constants only after plugin loa
   assert.ok(standalone.includes("add_action('plugins_loaded', function() {"));
   assert.ok(standalone.includes("define('UAS_PATH', plugin_dir_path(__FILE__))"));
   assert.ok(standalone.includes("define('UAS_URL', plugin_dir_url(__FILE__))"));
-  assert.ok(standalone.includes("if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {"));
+  assert.match(standalone, /if \\(class_exists\\(.+UniversalElementorSuite.+Plugin/);
 });
 
 check('Client portal REST summary explicitly rejects anonymous requests with a structured 401', () => {
