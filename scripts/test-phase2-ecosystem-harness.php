@@ -188,6 +188,26 @@ namespace {
     if (!function_exists('is_multisite')) {
         function is_multisite() { return false; }
     }
+    // WordPress core taxonomy helpers are not loaded in this isolated harness.
+    // Model the Elementor library taxonomy and any CPT taxonomies registered by
+    // the package under test, without changing production installer behavior.
+    $GLOBALS['mock_taxonomies'] = ['elementor_library_type' => true];
+    if (!function_exists('taxonomy_exists')) {
+        function taxonomy_exists($taxonomy) {
+            return !empty($GLOBALS['mock_taxonomies'][(string) $taxonomy]);
+        }
+    }
+    if (!function_exists('register_taxonomy')) {
+        function register_taxonomy($taxonomy, $object_type = [], $args = []) {
+            $GLOBALS['mock_taxonomies'][(string) $taxonomy] = true;
+            return (object) ['name' => (string) $taxonomy];
+        }
+    }
+    if (!function_exists('wp_set_object_terms')) {
+        function wp_set_object_terms($object_id, $terms, $taxonomy, $append = false) {
+            return [];
+        }
+    }
 
     // Load WordPress's real plugin API before defining any offline fallback stubs.
     $wp_plugin_api = ABSPATH . 'wp-admin/includes/plugin.php';
