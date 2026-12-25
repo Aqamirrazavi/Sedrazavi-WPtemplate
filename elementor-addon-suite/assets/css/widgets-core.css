@@ -34,7 +34,7 @@
 }
 .uas-widget-container :where(button, [type="button"], [type="submit"], [role="button"], .uas-button) {
   min-block-size: 44px;
-  min-inline-size: 24px;
+  min-inline-size: 44px;
 }
 .uas-widget-container :where(input:not([type="hidden"]), select, textarea) {
   min-block-size: 44px;
