@@ -14,12 +14,14 @@
 
     // 1. DOM Elements & State
     const htmlEl = document.documentElement;
-    const modeToggleBtn = document.getElementById('sr-mode-toggle');
-    const paletteToggleBtn = document.getElementById('sr-palette-toggle');
-    const palettePopover = document.getElementById('sr-palette-popover');
-    const mobileToggleBtn = document.getElementById('sr-mobile-toggle');
+    // Match the IDs emitted by the current theme header; retain legacy aliases.
+    const modeToggleBtn = document.getElementById('sr-mode-toggle') || document.getElementById('sr-theme-toggle');
+    const paletteToggleBtn = document.getElementById('sr-palette-toggle') || document.getElementById('sr-palette-trigger');
+    const palettePopover = document.getElementById('sr-palette-popover') || document.getElementById('sr-palette-menu');
+    const mobileToggleBtn = document.getElementById('sr-mobile-toggle') || document.getElementById('sr-mobile-menu-btn');
     const mobileDrawer = document.getElementById('sr-mobile-drawer');
-    const drawerCloseBtn = document.getElementById('sr-drawer-close');
+    const drawerCloseBtn = document.getElementById('sr-drawer-close') || document.getElementById('sr-drawer-close-btn');
+    const drawerBackdrop = document.getElementById('sr-drawer-backdrop');
     const backToTopBtn = document.getElementById('sr-back-to-top');
     const consultationModal = document.getElementById('sr-consultation-modal');
     const modalCloseBtn = document.getElementById('sr-modal-close');
@@ -28,7 +30,24 @@
     // Subtle Neon Web Audio API Sound Synthesizer (Addendum 20)
     // ==========================================================================
     let audioCtx = null;
-    let soundEnabled = localStorage.getItem('sr_sound_enabled') !== '0'; // default enabled
+    function storageGet(key, fallback) {
+        try {
+            const value = window.localStorage.getItem(key);
+            return value === null ? fallback : value;
+        } catch (error) {
+            return fallback;
+        }
+    }
+    function storageSet(key, value) {
+        try {
+            window.localStorage.setItem(key, value);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+    // Sound is opt-in. A blocked storage API must never stop the UI controller.
+    let soundEnabled = storageGet('sr_sound_enabled', '0') === '1';
 
     function initAudioContext() {
         if (!audioCtx) {
@@ -63,7 +82,7 @@
 
     // 2. Day / Night Mode Handler
     function initThemeMode() {
-        const savedMode = localStorage.getItem('sr_theme_mode') || htmlEl.getAttribute('data-theme') || 'dark';
+        const savedMode = storageGet('sr_theme_mode', htmlEl.getAttribute('data-theme') || 'dark');
         setThemeMode(savedMode, false);
 
         if (modeToggleBtn) {
@@ -83,36 +102,53 @@
             if (icon) icon.textContent = mode === 'dark' ? '🌙' : '☀️';
         }
         if (save) {
-            localStorage.setItem('sr_theme_mode', mode);
+            storageSet('sr_theme_mode', mode);
         }
     }
 
     // 3. 66 Palettes Switcher
     function initPaletteSwitcher() {
-        const savedPalette = localStorage.getItem('sr_theme_palette') || htmlEl.getAttribute('data-palette') || 'dark-01';
+        const savedPalette = storageGet('sr_theme_palette', htmlEl.getAttribute('data-palette') || 'dark-01');
         setPalette(savedPalette, false);
 
         if (paletteToggleBtn && palettePopover) {
+            const closePalette = (restoreFocus = false) => {
+                palettePopover.classList.remove('is-open');
+                palettePopover.hidden = true;
+                paletteToggleBtn.setAttribute('aria-expanded', 'false');
+                if (restoreFocus) paletteToggleBtn.focus();
+            };
+            const openPalette = () => {
+                palettePopover.hidden = false;
+                palettePopover.classList.add('is-open');
+                paletteToggleBtn.setAttribute('aria-expanded', 'true');
+            };
+            paletteToggleBtn.setAttribute('aria-controls', palettePopover.id);
+            paletteToggleBtn.setAttribute('aria-expanded', 'false');
+            palettePopover.hidden = true;
             paletteToggleBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                palettePopover.classList.toggle('is-open');
+                if (palettePopover.hidden) openPalette();
+                else closePalette();
             });
-
             document.addEventListener('click', (e) => {
-                if (!palettePopover.contains(e.target) && e.target !== paletteToggleBtn) {
-                    palettePopover.classList.remove('is-open');
+                if (!palettePopover.contains(e.target) && e.target !== paletteToggleBtn) closePalette();
+            });
+            palettePopover.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closePalette(true);
                 }
             });
-
-            const chips = palettePopover.querySelectorAll('.sr-palette-chip');
+            const chips = palettePopover.querySelectorAll('.sr-palette-chip, .palette-chip');
             chips.forEach((chip) => {
                 chip.addEventListener('click', () => {
-                    const pal = chip.getAttribute('data-palette');
+                    const pal = chip.getAttribute('data-palette') || chip.getAttribute('data-palette-set');
                     if (pal) {
                         setPalette(pal, true);
-                        chips.forEach((c) => c.classList.remove('is-active'));
+                        chips.forEach((item) => item.classList.remove('is-active'));
                         chip.classList.add('is-active');
-                        palettePopover.classList.remove('is-open');
+                        closePalette(true);
                         playNeonTone(520, 980, 0.08, 0.04);
                     }
                 });
@@ -128,7 +164,7 @@
             setThemeMode('dark', save);
         }
         if (save) {
-            localStorage.setItem('sr_theme_palette', palette);
+            storageSet('sr_theme_palette', palette);
         }
     }
 
@@ -151,6 +187,10 @@
         }
 
         if (!phrases.length) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            typingEl.textContent = phrases[0];
+            return;
+        }
 
         let phraseIdx = 0;
         let charIdx = 0;
@@ -269,53 +309,124 @@
         setInterval(updateClocks, 1000);
     }
 
-    // 6. Mobile Drawer Handler
+    // 6. Mobile Drawer Handler — keyboard, focus and screen-reader state.
     function initMobileDrawer() {
         if (!mobileToggleBtn || !mobileDrawer) return;
 
-        mobileToggleBtn.addEventListener('click', () => {
+        let previousFocus = null;
+        const getFocusable = () => Array.from(mobileDrawer.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+
+        const closeDrawer = () => {
+            if (!mobileDrawer.classList.contains('is-open')) return;
+            mobileDrawer.classList.remove('is-open');
+            mobileDrawer.setAttribute('aria-hidden', 'true');
+            mobileToggleBtn.setAttribute('aria-expanded', 'false');
+            document.body.style.overflow = '';
+            if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        };
+
+        const openDrawer = () => {
+            previousFocus = document.activeElement;
             mobileDrawer.classList.add('is-open');
+            mobileDrawer.setAttribute('aria-hidden', 'false');
+            mobileToggleBtn.setAttribute('aria-expanded', 'true');
+            document.body.style.overflow = 'hidden';
+            const first = getFocusable()[0];
+            if (first) first.focus();
+        };
+
+        mobileToggleBtn.setAttribute('aria-controls', mobileDrawer.id);
+        mobileToggleBtn.setAttribute('aria-expanded', 'false');
+        mobileDrawer.setAttribute('aria-hidden', 'true');
+        mobileToggleBtn.addEventListener('click', openDrawer);
+        if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', closeDrawer);
+        if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
+
+        mobileDrawer.querySelectorAll('a[href]').forEach((link) => {
+            link.addEventListener('click', closeDrawer);
         });
 
-        if (drawerCloseBtn) {
-            drawerCloseBtn.addEventListener('click', () => {
-                mobileDrawer.classList.remove('is-open');
-            });
-        }
-
-        const drawerLinks = mobileDrawer.querySelectorAll('a');
-        drawerLinks.forEach((link) => {
-            link.addEventListener('click', () => {
-                mobileDrawer.classList.remove('is-open');
-            });
+        mobileDrawer.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDrawer();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const focusable = getFocusable();
+            if (!focusable.length) {
+                event.preventDefault();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         });
     }
 
-    // 7. Consultation Modal
+    // 7. Consultation Modal — modal semantics, focus trap and Escape handling.
     function initConsultationModal() {
-        const triggers = document.querySelectorAll('.sr-open-consultation');
-        triggers.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                if (consultationModal) {
-                    consultationModal.classList.add('is-open');
-                    consultationModal.setAttribute('aria-hidden', 'false');
-                }
-            });
+        if (!consultationModal) return;
+        let previousFocus = null;
+        const getFocusable = () => Array.from(consultationModal.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+
+        const closeModal = () => {
+            if (!consultationModal.classList.contains('is-open')) return;
+            consultationModal.classList.remove('is-open');
+            consultationModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        };
+        const openModal = (trigger) => {
+            previousFocus = trigger || document.activeElement;
+            consultationModal.classList.add('is-open');
+            consultationModal.setAttribute('aria-hidden', 'false');
+            consultationModal.setAttribute('aria-modal', 'true');
+            document.body.style.overflow = 'hidden';
+            const first = getFocusable()[0];
+            if (first) first.focus();
+            else consultationModal.focus();
+        };
+
+        document.querySelectorAll('.sr-open-consultation').forEach((btn) => {
+            btn.addEventListener('click', () => openModal(btn));
         });
-
-        if (modalCloseBtn && consultationModal) {
-            modalCloseBtn.addEventListener('click', () => {
-                consultationModal.classList.remove('is-open');
-                consultationModal.setAttribute('aria-hidden', 'true');
-            });
-
-            consultationModal.addEventListener('click', (e) => {
-                if (e.target === consultationModal) {
-                    consultationModal.classList.remove('is-open');
-                    consultationModal.setAttribute('aria-hidden', 'true');
-                }
-            });
-        }
+        if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+        consultationModal.addEventListener('click', (e) => {
+            if (e.target === consultationModal) closeModal();
+        });
+        consultationModal.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeModal();
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const focusable = getFocusable();
+            if (!focusable.length) {
+                e.preventDefault();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
     }
 
     // 8. Back to Top Button
