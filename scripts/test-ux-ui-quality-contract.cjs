@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const read = (file) => fs.readFileSync(file, 'utf8');
 const tokens = JSON.parse(read('elementor-addon-suite/assets/tokens.json'));
 const blockTheme = JSON.parse(read('wordpress-theme/theme.json'));
+const themeFunctions = read('wordpress-theme/functions.php');
+const editorTokens = read('wordpress-theme/assets/css/editor-tokens.css');
 const variables = read('elementor-addon-suite/assets/css/variables.css');
 const coreCss = read('elementor-addon-suite/assets/css/widgets-core.css');
 const lawThemeCss = read('wordpress-theme/style.css');
@@ -74,6 +76,10 @@ for (const [slug, color] of Object.entries(canonicalThemeColors)) {
 }
 assert.ok(blockTheme.settings.spacing.spacingSizes?.length >= 6, 'WordPress editor exposes a consistent spacing scale');
 assert.ok(blockTheme.settings.typography.fluid, 'WordPress editor supports fluid typography');
+assert.ok(themeFunctions.includes("add_editor_style('assets/css/editor-tokens.css')"), 'Gutenberg loads the theme token bridge in the editor canvas');
+assert.ok(editorTokens.includes('--sr-bg: #060B18'), 'Gutenberg editor receives the canonical dark background token');
+assert.ok(editorTokens.includes('--sr-text-primary: #F8FAFC'), 'Gutenberg editor receives the canonical primary text token');
+assert.ok(editorTokens.includes('[data-theme="light"]'), 'Gutenberg editor token bridge supports the light theme');
 for (const slug of ['gold-text-accessible', 'success-text-accessible', 'warning-text-accessible', 'danger-text-accessible', 'muted-text-accessible']) {
   assert.ok(blockPalette.some((item) => item.slug === slug), 'Gutenberg exposes accessible semantic color: ' + slug);
 }
