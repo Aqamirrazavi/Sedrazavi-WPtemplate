@@ -57,7 +57,7 @@ class SedRazavi_Dynamic_Client_Dashboard {
                 'sedrazavi-dynamic-client-dashboard',
                 SEDRAZAVI_COMPANION_URI . $relative_path,
                 [],
-                defined('SEDRAZAVI_COMPANION_VERSION') ? SEDRAZAVI_COMPANION_VERSION : filemtime($absolute_path)
+                filemtime($absolute_path)
             );
         }
     }
