@@ -64,8 +64,8 @@ check(widgetCss.includes(':focus-visible') && widgetCss.includes('var(--uas-focu
   'widget controls use the semantic visible-focus token');
 check(widgetCss.includes('prefers-reduced-motion'),
   'widget motion respects prefers-reduced-motion');
-check(header.includes('language_attributes()') && header.includes("is_rtl() ? 'rtl' : 'ltr'"),
-  'document language and direction are emitted from WordPress locale');
+check(header.includes('language_attributes()') && !header.includes('dir="<?php echo is_rtl()'),
+  'document language and direction come from WordPress locale without duplicate dir attributes');
 check(header.includes('href="#main-content"') && header.includes('skip-link'),
   'theme header provides a skip link to the main content');
 check(!themeCss.includes('html {\\n  direction: rtl;'),
