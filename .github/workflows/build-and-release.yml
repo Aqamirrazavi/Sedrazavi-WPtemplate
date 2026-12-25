@@ -200,3 +200,32 @@ jobs:
       - name: Tear Down Test Stack
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
+
+  publish-installable-zips:
+    name: Publish individually downloadable WordPress packages
+    needs: build-and-package
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download verified production packages
+        uses: actions/download-artifact@v4
+        with:
+          name: sedrazavi-production-suite
+          path: release-artifacts
+
+      - name: Publish each ZIP as a separate GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sedrazavi-build-${{ github.run_number }}
+          name: SedRazavi WordPress Packages — Build ${{ github.run_number }}
+          prerelease: true
+          draft: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-artifacts/*.zip
+            release-artifacts/themes/*.zip
+            release-artifacts/checksums.sha256
