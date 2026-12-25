@@ -1223,8 +1223,8 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
               onOpenManualAccountModal={() => setShowManualAccountModal(true)}
             />
 
-            {/* Key Practice Areas Radar Chart */}
-            <KeyPracticeAreasRadarChart />
+            {/* Practice-area success metrics are sample data; show only in explicit demo mode. */}
+            {isDemoMode && <KeyPracticeAreasRadarChart />}
 
             {/* Advanced Case Filtering, Search & Categorization Suite */}
             <AdvancedCaseFilterSuite
