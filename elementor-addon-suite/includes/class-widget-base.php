@@ -29,7 +29,8 @@ abstract class Universal_Widget_Base extends \Elementor\Widget_Base {
      * @return array
      */
     public function get_categories() {
-        return [Plugin::CATEGORY_SLUG, 'sedrazavi-sovereign-suite'];
+        $category = class_exists(__NAMESPACE__ . '\\Plugin') ? Plugin::CATEGORY_SLUG : 'universal-addon-suite';
+        return [$category, 'sedrazavi-sovereign-suite'];
     }
 
     /**
