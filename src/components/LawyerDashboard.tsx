@@ -158,7 +158,7 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
   initialPortalMode = 'attorney',
   userPhoneNumber,
   userName,
-  userRole = 'admin',
+  userRole = 'client',
   isAdminActingAsLawyer: isAdminActingAsLawyerProp,
   onLogout,
   onOpenBooking,
@@ -204,7 +204,7 @@ export const LawyerDashboard: React.FC<LawyerDashboardProps> = ({
     if (typeof isAdminActingAsLawyerProp === 'boolean') return isAdminActingAsLawyerProp;
     if (userRole === 'admin') return true;
     if (typeof window !== 'undefined' && Boolean((window as any).SedRazaviReactConfig?.currentUser?.isAdmin)) return true;
-    return true; // Default admin capability available
+    return false; // Default deny
   });
   const [lawyerProfile, setLawyerProfile] = useState<LawyerSiteProfile>(
     externalProfile || getStoredLawyerProfile()
