@@ -137,3 +137,18 @@ Never aggregate a test count unless the exact test inventory and run are availab
 ## 8. Audit limitations
 
 This register is based on publicly readable repository files and workflow definitions. It does not assert that a particular test currently fails or that a feature is absent from source. It identifies where evidence is missing or where the roadmap itself records unresolved work. Re-run the audit on the exact candidate SHA before each release.
+
+
+## 9. Live E2E finding and remediation — 2026-12-25
+
+The candidate commit `a407bbddd5f5c14887eaaac99ed3d547d66cc3ab` passed static quality, TypeScript, build/package, regression tests, checksums and MCP runtime. The live WordPress portability workflow exposed a real Site A → Site B failure: no `elementor_library` record was created for the selected template.
+
+**Root cause confirmed from repository inputs:** the E2E fixture requested `hero-legal-luxury`, but no such JSON file exists in the canonical Elementor template directory. The exporter silently ignored unknown selected template slugs, allowing a valid-looking ZIP to omit the requested asset.
+
+**Remediation committed to the feature branch:**
+- Exporter now fails closed and returns a structured `missing_template` error when a requested template is missing or unreadable.
+- E2E fixture now requests the existing canonical `template-hero-section` template.
+- Live E2E explicitly verifies the expected template path exists in the ZIP before activation/hydration.
+- Contract test protects the fail-closed behavior.
+
+**Status:** `IMPLEMENTED_UNVERIFIED` until the new candidate SHA completes both live WordPress and productization runtime workflows. Do not mark portability `PASS` based on this code change alone.
