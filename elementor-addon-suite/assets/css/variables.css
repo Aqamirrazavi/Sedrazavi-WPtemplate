@@ -22,6 +22,10 @@ html[data-theme="light"] {
   --uas-secondary-color: #0B132B;
   --uas-accent-color: #D4AF37;
   --uas-accent-hover: #AA820A;
+  --uas-accent-text: #8A6908;
+  --uas-success-text: #047857;
+  --uas-warning-text: #92400E;
+  --uas-danger-text: #B91C1C;
 
   --uas-text-main: #0F172A;
   --uas-text-secondary: #334155;
@@ -93,6 +97,10 @@ body.dark-mode {
   --uas-focus-color: #E5C158;
   --uas-accent-color: #D4AF37;
   --uas-accent-hover: #E5C158;
+  --uas-accent-text: #E5C158;
+  --uas-success-text: #6EE7B7;
+  --uas-warning-text: #FCD34D;
+  --uas-danger-text: #FCA5A5;
 
   --uas-text-main: #F8FAFC;
   --uas-text-secondary: #CBD5E1;
@@ -186,3 +194,10 @@ body.dark-mode {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Contrast-safe semantic foreground utilities. */
+.uas-text-accent { color: var(--uas-accent-text, #8A6908); }
+.uas-text-success { color: var(--uas-success-text, #047857); }
+.uas-text-warning { color: var(--uas-warning-text, #92400E); }
+.uas-text-danger { color: var(--uas-danger-text, #B91C1C); }
