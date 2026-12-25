@@ -87,7 +87,7 @@ KIT_ZIP_PATH=$(wp eval '
     fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\n");
     exit(1);
   }
-  $zip = new \\ZipArchive();
+  $zip = new \ZipArchive();
   $zip->open($res["zip_path"]);
   $widget_entry = $zip->locateName("e2e-legal-sovereign-kit/includes/widgets/class-widget-hero.php") !== false;
   fwrite(STDERR, "KIT_DEBUG " . json_encode([
@@ -96,7 +96,7 @@ KIT_ZIP_PATH=$(wp eval '
     "manifest_widgets" => $res["manifest"]["widgets"] ?? [],
     "template_widget_map" => $res["manifest"]["template_widget_map"] ?? [],
     "zip_widget_entry" => $widget_entry
-  ]) . "\\n");
+  ]) . "\n");
   $zip->close();
   echo $res["zip_path"];
 ' --allow-root)
