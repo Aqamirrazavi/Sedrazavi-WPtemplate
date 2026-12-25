@@ -165,6 +165,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     : '';
   const restNonce = typeof serverContext?.rest?.nonce === 'string' ? serverContext.rest.nonce : '';
   const [remoteCases, setRemoteCases] = useState<ClientCase[]>([]);
+  const [apiDemoMode, setApiDemoMode] = useState(false);
   const [caseDataStatus, setCaseDataStatus] = useState<'loading' | 'ready' | 'error' | 'unavailable'>(
     () => demoMode || Array.isArray(cases) ? 'ready' : casesEndpoint && restNonce ? 'loading' : 'unavailable'
   );
@@ -185,6 +186,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     }
 
     let isCurrent = true;
+    setApiDemoMode(false);
     setCaseDataStatus('loading');
     fetch(casesEndpoint, {
       credentials: 'same-origin',
@@ -204,6 +206,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
         if (!isCurrent) return;
         const rows = Array.isArray(payload?.cases) ? payload.cases : [];
         setRemoteCases(rows.map(normalizeServerClientCase).filter((item): item is ClientCase => item !== null));
+        setApiDemoMode(payload?.is_demo === true);
         setCaseDataStatus('ready');
       })
       .catch(() => {
@@ -383,7 +386,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     <div className="space-y-8 text-right font-persian" id="client-portal-module">
       
       {integrationNotice && <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200" role="status">{integrationNotice}</p>}
-      {demoMode && <p className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs font-semibold text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-200" role="status">حالت نمایشی فعال است؛ داده‌ها واقعی نیستند و برای عملیات حقوقی استفاده نمی‌شوند.</p>}
+      {(demoMode || apiDemoMode) && <p className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs font-semibold text-sky-900 dark:border-sky-700 dark:bg-sky-950/30 dark:text-sky-200" role="status">حالت نمایشی فعال است؛ داده‌ها واقعی نیستند و برای عملیات حقوقی استفاده نمی‌شوند.</p>}
 
       {/* Client Identity Header Card */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#0B132B] via-[#1C2541] to-[#0B132B] text-white border border-[#D4AF37]/40 shadow-xl relative overflow-hidden">
