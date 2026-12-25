@@ -132,3 +132,57 @@ body.dark-mode {
 .uas-align-end {
   text-align: end;
 }
+
+
+/* Semantic interaction, accessibility and motion tokens (WCAG 2.2 AA baseline). */
+:root,
+html[data-theme="light"] {
+  --uas-focus-color: #1D4ED8;
+  --uas-focus-ring: 0 0 0 2px var(--uas-bg-surface), 0 0 0 4px var(--uas-focus-color);
+  --uas-focus-offset: 3px;
+  --uas-motion-fast: 120ms;
+  --uas-motion-standard: 200ms;
+  --uas-motion-slow: 320ms;
+  --uas-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --uas-layer-dropdown: 100;
+  --uas-layer-sticky: 200;
+  --uas-layer-overlay: 800;
+  --uas-layer-modal: 900;
+  --uas-layer-toast: 1000;
+}
+html[data-theme="dark"],
+html.dark,
+.dark,
+body.dark-mode {
+  --uas-focus-color: #93C5FD;
+}
+
+/* Visible keyboard focus: never remove the browser's only focus indicator. */
+.uas-widget-container :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible,
+.uas-widget-container :where([role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"]):focus-visible {
+  outline: 2px solid var(--uas-focus-color, #1D4ED8);
+  outline-offset: var(--uas-focus-offset, 3px);
+  box-shadow: var(--uas-focus-ring);
+}
+.uas-widget-container :where(button, input[type="button"], input[type="submit"], input[type="reset"], select) {
+  min-height: 44px;
+}
+.uas-widget-container :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+}
+.uas-widget-container :where(img, video, iframe, table) {
+  max-width: 100%;
+}
+.uas-widget-container :where(a, button) {
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uas-widget-container *,
+  .uas-widget-container *::before,
+  .uas-widget-container *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
