@@ -94,6 +94,11 @@
           "slug": "danger-text-accessible",
           "color": "#B91C1C",
           "name": "Accessible Danger Text (Compatibility)"
+        },
+        {
+          "slug": "muted-slate",
+          "color": "#64748B",
+          "name": "Muted Slate (canonical alias)"
         }
       ]
     },
