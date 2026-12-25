@@ -157,9 +157,20 @@ class Dependency_Resolver {
         $auto_added_widgets  = [];
         $normalized_selected = [];
 
+        $canonical_selected_widgets = [];
+        $normalized_selected = [];
         foreach ($widgets as $w_raw) {
-            $normalized_selected[] = strtolower(str_replace(['uas_', 'class-widget-', '.php', '-'], ['', '', '', '_'], $w_raw));
+            $normalized_key = strtolower(str_replace(['uas_', 'class-widget-', '.php', '-'], ['', '', '', '_'], sanitize_key($w_raw)));
+            $normalized_selected[] = $normalized_key;
+
+            // Normalize aliases such as "hero" and "class-widget-hero.php" to
+            // the canonical Elementor widgetType slug used by template JSON (uas_hero).
+            $canonical_slug = $widget_catalog[$normalized_key]['slug'] ?? '';
+            $canonical_selected[] = $normalized_key;
+            $canonical_selected = array_values(array_unique($canonical_selected));
+            $canonical_selected_widgets[] = !empty($canonical_slug) ? sanitize_key($canonical_slug) : sanitize_key($w_raw);
         }
+        $widgets = array_values(array_unique($canonical_selected_widgets));
 
         foreach ($templates as $t_slug) {
             $t_file = UAS_PATH . 'templates/' . $t_slug . '.json';
