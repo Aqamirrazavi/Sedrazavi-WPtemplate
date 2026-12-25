@@ -17,6 +17,8 @@ html[data-theme="light"] {
 
   --uas-primary-color: #2563EB;
   --uas-primary-hover: #1D4ED8;
+  --uas-on-primary: #FFFFFF;
+  --uas-focus-color: #1D4ED8;
   --uas-secondary-color: #0B132B;
   --uas-accent-color: #D4AF37;
   --uas-accent-hover: #AA820A;
@@ -87,6 +89,8 @@ body.dark-mode {
 
   --uas-primary-color: #3B82F6;
   --uas-primary-hover: #2563EB;
+  --uas-on-primary: #0B132B;
+  --uas-focus-color: #E5C158;
   --uas-accent-color: #D4AF37;
   --uas-accent-hover: #E5C158;
 
