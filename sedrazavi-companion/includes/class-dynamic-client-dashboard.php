@@ -188,7 +188,16 @@ class SedRazavi_Dynamic_Client_Dashboard {
         register_rest_route('sedrazavi/v1', '/portal/summary', [
             'methods'             => 'GET',
             'callback'            => [$this, 'rest_get_portal_summary'],
-            'permission_callback' => 'is_user_logged_in',
+            'permission_callback' => static function ($request) {
+                if (!is_user_logged_in()) {
+                    return new WP_Error(
+                        'rest_not_logged_in',
+                        __('Authentication required.', 'sedrazavi-companion'),
+                        ['status' => 401]
+                    );
+                }
+                return true;
+            },
         ]);
     }
 
