@@ -53,7 +53,7 @@ assert.ok(designerFooter.includes('aria-modal="true"'));
 for (const selector of ["document.getElementById('sr-theme-toggle')", "document.getElementById('sr-palette-trigger')", "document.getElementById('sr-mobile-menu-btn')", "document.getElementById('sr-drawer-backdrop')"]) assert.ok(designerJs.includes(selector));
 assert.ok(designerJs.includes('function storageGet(key, fallback)'));
 assert.ok(designerJs.includes('function storageSet(key, value)'));
-assert.equal((designerJs.match(/localStorage\\./g) || []).length, 2, 'storage is accessed only inside guarded helpers');
+assert.equal(designerJs.split('localStorage.').length - 1, 2, 'storage is accessed only inside guarded helpers');
 assert.ok(designerJs.includes("storageGet('sr_sound_enabled', '0') === '1'"));
 assert.ok(designerJs.includes("mobileDrawer.addEventListener('keydown'"));
 assert.ok(designerJs.includes("consultationModal.addEventListener('keydown'"));
