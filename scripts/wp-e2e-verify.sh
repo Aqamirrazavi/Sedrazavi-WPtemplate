@@ -140,6 +140,10 @@ wp eval '
     "elementor_library_registered" => post_type_exists("elementor_library"),
     "template_files" => array_map("basename", glob($tpl_dir . "*.json") ?: []),
     "manifest_templates" => $manifest["templates"] ?? [],
+    "manifest_widgets" => $manifest["widgets"] ?? [],
+    "manifest_auto_added_widgets" => $manifest["auto_added_widgets"] ?? [],
+    "widget_files" => array_map("basename", glob(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/includes/widgets/*.php") ?: []),
+    "expected_hero_file" => file_exists(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/includes/widgets/class-widget-hero.php"),
     "skipped_templates" => get_option("uas_skipped_templates_e2e-legal-sovereign-kit", []),
     "templates_by_slug" => count(get_posts(["post_type" => "elementor_library", "post_status" => "any", "meta_key" => "_uas_custom_tpl_slug", "meta_value" => "template-hero-section"])),
   ];
