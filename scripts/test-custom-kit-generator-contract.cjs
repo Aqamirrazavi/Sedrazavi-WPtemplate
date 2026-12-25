@@ -8,8 +8,8 @@ const invalidQuery = slash.repeat(4) + 'UniversalElementorSuite' + slash.repeat(
 const validBridge = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Theme_Builder_Bridge::instance();';
 const validGutenberg = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Gutenberg_Blocks::instance();';
 const validElementor = slash.repeat(2) + 'Elementor' + slash.repeat(2) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();';
-const invalidElementor = slash.repeat(4) + 'Elementor' + slash.repeat(4) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();
-const customWidgetOnlyGuard = 'if (strpos(' + slash + '$w_type, \'uas_\') !== 0)';';
+const invalidElementor = slash.repeat(4) + 'Elementor' + slash.repeat(4) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();';
+const customWidgetOnlyGuard = "if (strpos(" + slash + "$w_type, 'uas_') !== 0)";
 
 const checks = [
   ['standalone and custom kit generators emit valid UAS namespace expressions', source.includes(validQuery) && source.includes(validBridge) && source.includes(validGutenberg)],
