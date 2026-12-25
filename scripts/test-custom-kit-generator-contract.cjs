@@ -1,0 +1,24 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+
+const source = fs.readFileSync('elementor-addon-suite/includes/packaging/class-package-exporter.php', 'utf8');
+const slash = String.fromCharCode(92);
+const validQuery = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Dynamic_Query_Engine::instance();';
+const invalidQuery = slash.repeat(4) + 'UniversalElementorSuite' + slash.repeat(4) + 'Dynamic_Query_Engine::instance();';
+const validBridge = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Theme_Builder_Bridge::instance();';
+const validGutenberg = slash.repeat(2) + 'UniversalElementorSuite' + slash.repeat(2) + 'Gutenberg_Blocks::instance();';
+const validElementor = slash.repeat(2) + 'Elementor' + slash.repeat(2) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();';
+const invalidElementor = slash.repeat(4) + 'Elementor' + slash.repeat(4) + 'Plugin::' + slash + '$instance->files_manager->clear_cache();';
+
+const checks = [
+  ['standalone and custom kit generators emit valid UAS namespace expressions', source.includes(validQuery) && source.includes(validBridge) && source.includes(validGutenberg)],
+  ['Elementor cache expression emits a single namespace separator', source.includes(validElementor) && !source.includes(invalidElementor)],
+  ['custom kit generator does not contain over-escaped dynamic query expression', !source.includes(invalidQuery)],
+  ['class_exists checks retain escaped namespace strings', source.includes("class_exists('" + slash.repeat(4) + "UniversalElementorSuite")],
+];
+
+for (const [label, passed] of checks) {
+  process.stdout.write((passed ? 'PASS ' : 'FAIL ') + label + '\n');
+  assert.ok(passed, label);
+}
+process.stdout.write('\n' + checks.length + '/' + checks.length + ' custom kit generator checks passed.\n');
