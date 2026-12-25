@@ -87,6 +87,17 @@ KIT_ZIP_PATH=$(wp eval '
     fwrite(STDERR, "Site A custom bundle build failed: " . json_encode($res) . "\n");
     exit(1);
   }
+  $zip = new \\ZipArchive();
+  $zip->open($res["zip_path"]);
+  $widget_entry = $zip->locateName("e2e-legal-sovereign-kit/includes/widgets/class-widget-hero.php") !== false;
+  fwrite(STDERR, "KIT_DEBUG " . json_encode([
+    "UAS_PATH" => UAS_PATH,
+    "source_widget_exists" => is_file(UAS_PATH . "includes/widgets/class-widget-hero.php"),
+    "manifest_widgets" => $res["manifest"]["widgets"] ?? [],
+    "template_widget_map" => $res["manifest"]["template_widget_map"] ?? [],
+    "zip_widget_entry" => $widget_entry
+  ]) . "\\n");
+  $zip->close();
   echo $res["zip_path"];
 ' --allow-root)
 
@@ -142,6 +153,7 @@ wp eval '
       "plugin_main_file_exists" => file_exists(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/e2e-legal-sovereign-kit.php"),
       "template_dir_exists" => is_dir(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/templates"),
       "template_file_exists" => is_file(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/templates/template-hero-section.json"),
+      "hero_widget_file_exists" => is_file(WP_PLUGIN_DIR . "/e2e-legal-sovereign-kit/includes/widgets/class-widget-hero.php"),
       "elementor_library_registered" => post_type_exists("elementor_library"),
       "bundle_integrity" => get_option("uas_bundle_integrity_e2e-legal-sovereign-kit"),
       "template_import_diagnostics" => get_option("uas_template_import_diagnostics_e2e-legal-sovereign-kit"),
