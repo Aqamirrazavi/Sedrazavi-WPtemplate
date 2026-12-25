@@ -88,13 +88,13 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
         $show_stats = !empty($settings['show_stats']) && 'yes' === $settings['show_stats'];
         // Elementor render smoke tests and partial WordPress bootstrap contexts may
         // not expose the user API. Fail closed to the logged-out presentation.
-        $is_auth = function_exists('is_user_logged_in') && \\is_user_logged_in();
+        $is_auth = function_exists('is_user_logged_in') && \is_user_logged_in();
         $user = $is_auth && function_exists('wp_get_current_user')
-            ? \\wp_get_current_user()
+            ? \wp_get_current_user()
             : null;
-        $permalink = function_exists('get_permalink') ? \\get_permalink() : '';
+        $permalink = function_exists('get_permalink') ? \get_permalink() : '';
         $login_url = function_exists('wp_login_url')
-            ? \\wp_login_url($permalink)
+            ? \wp_login_url($permalink)
             : '/wp-login.php';
 
         // If shortcode function exists and produces output, we can integrate it, otherwise render pure native semantic UI
@@ -131,7 +131,7 @@ class Universal_Client_Portal_Widget extends Universal_Widget_Base {
 
                 <?php
                 // If shortcode hook is registered, invoke it cleanly inside the native container
-                if (function_exists('shortcode_exists') && \\shortcode_exists('sedrazavi_client_dashboard')) {
+                if (function_exists('shortcode_exists') && \shortcode_exists('sedrazavi_client_dashboard')) {
                     echo do_shortcode('[sedrazavi_client_dashboard]');
                 }
                 ?>
