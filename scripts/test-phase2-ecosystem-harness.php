@@ -177,6 +177,17 @@ namespace UniversalElementorSuite\Widgets {
             echo htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
         }
     }
+    // WordPress core provides rest_url() in production. Keep offline widget
+    // rendering deterministic without requiring a full WP bootstrap.
+    if (!function_exists(__NAMESPACE__ . '\\rest_url')) {
+        function rest_url($path = '') {
+            if (\\function_exists('rest_url')) {
+                return \\rest_url($path);
+            }
+            return 'http://example.com/wp-json/' . ltrim((string) $path, '/');
+        }
+    }
+
 }
 
 namespace {
@@ -523,6 +534,14 @@ namespace {
         if ($w_id === 'uas_hero') {
             if (strpos($html, 'uas-hero-preset-modern-card') === false || strpos($html, 'hero-showcase.svg') === false || strpos($html, 'images.unsplash.com') !== false) {
                 fwrite(STDERR, "FAIL: Phase 5 Golden Widget uas_hero failed preset/sovereign-media render assertion\n");
+                exit(1);
+            }
+        }
+
+        if ($w_id === 'uas_email_otp') {
+            if (strpos($html, 'action="http://example.com/wp-json/sedrazavi/v1/auth/email-otp-send"') === false ||
+                strpos($html, 'type="email"') === false) {
+                fwrite(STDERR, "FAIL: Email OTP widget must render a valid REST form action and email input.\\n");
                 exit(1);
             }
         }
