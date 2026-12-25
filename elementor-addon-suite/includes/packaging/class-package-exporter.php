@@ -494,6 +494,9 @@ if (!defined('ABSPATH')) {
 // Widget category slug is defined by this package; never alias the parent's Plugin class.
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // The full suite owns the shared category when active.
+    }
     \$elements_manager->add_category(
         'universal-addon-suite',
         [
@@ -511,6 +514,9 @@ add_action('elementor/elements/categories_registered', function(\$elements_manag
 });
 
 add_action('elementor/widgets/register', function(\$widgets_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Avoid loading duplicate widget classes; the parent suite registers them.
+    }
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
@@ -540,6 +546,9 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
 });
 
 \$uas_register_standalone_assets = function() {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Parent Asset_Manifest owns shared UAS handles and assets.
+    }
     if (file_exists(__DIR__ . '/assets/css/widgets-core.css')) {
         wp_register_style('uas-widgets-core', plugins_url('assets/css/widgets-core.css', __FILE__), [], '{$version}');
         wp_enqueue_style('uas-widgets-core');
@@ -586,26 +595,32 @@ add_action('wp_enqueue_scripts', \$uas_register_standalone_assets);
         $has_cpts      = !empty($manifest['capabilities']['cpt_schemas']);
         $fn_slug       = str_replace('-', '_', sanitize_key($slug));
 
-        $bridge_code = $has_bridge ? "if (file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
-    require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
-        \\UniversalElementorSuite\\Theme_Builder_Bridge::instance();
+        $bridge_code = $has_bridge ? "add_action('plugins_loaded', function() {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && file_exists(__DIR__ . '/includes/class-theme-builder-bridge.php')) {
+        require_once __DIR__ . '/includes/class-theme-builder-bridge.php';
+        if (class_exists('\\\\UniversalElementorSuite\\\\Theme_Builder_Bridge')) {
+            \\UniversalElementorSuite\\Theme_Builder_Bridge::instance();
+        }
     }
-}" : "";
+}, 30);" : "";
 
-        $query_code = $has_query ? "if (file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
-    require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
-        \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
+        $query_code = $has_query ? "add_action('plugins_loaded', function() {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && file_exists(__DIR__ . '/includes/class-dynamic-query-engine.php')) {
+        require_once __DIR__ . '/includes/class-dynamic-query-engine.php';
+        if (class_exists('\\\\UniversalElementorSuite\\\\Dynamic_Query_Engine')) {
+            \\UniversalElementorSuite\\Dynamic_Query_Engine::instance();
+        }
     }
-}" : "";
+}, 30);" : "";
 
-        $gutenberg_code = $has_gutenberg ? "if (file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
-    require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
-    if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
-        \\UniversalElementorSuite\\Gutenberg_Blocks::instance();
+        $gutenberg_code = $has_gutenberg ? "add_action('plugins_loaded', function() {
+    if (!class_exists('\\\\UniversalElementorSuite\\\\Plugin') && file_exists(__DIR__ . '/includes/class-gutenberg-blocks.php')) {
+        require_once __DIR__ . '/includes/class-gutenberg-blocks.php';
+        if (class_exists('\\\\UniversalElementorSuite\\\\Gutenberg_Blocks')) {
+            \\UniversalElementorSuite\\Gutenberg_Blocks::instance();
+        }
     }
-}" : "";
+}, 30);" : "";
 
         $cpt_code = $has_cpts ? "if (file_exists(__DIR__ . '/includes/class-kit-cpt-schemas.php')) {
     require_once __DIR__ . '/includes/class-kit-cpt-schemas.php';
@@ -679,6 +694,9 @@ function uas_verify_bundle_checksums_{$fn_slug}() {
 }
 
 add_action('elementor/elements/categories_registered', function(\$elements_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // The full suite owns the shared category when active.
+    }
     \$elements_manager->add_category(
         'universal-addon-suite',
         [
@@ -864,6 +882,9 @@ register_activation_hook(__FILE__, function() {
 
 // 4. Register Custom Selected Widgets in Elementor
 add_action('elementor/widgets/register', function(\$widgets_manager) {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Avoid loading duplicate widget classes; the parent suite registers them.
+    }
     if (file_exists(__DIR__ . '/includes/class-widget-base.php')) {
         require_once __DIR__ . '/includes/class-widget-base.php';
     }
@@ -888,6 +909,9 @@ add_action('elementor/widgets/register', function(\$widgets_manager) {
 
 // 5. Register Canonical uas-* Asset Handles & Enqueue Frontend Scripts & Styles
 \$uas_register_kit_assets = function() {
+    if (class_exists('\\\\UniversalElementorSuite\\\\Plugin')) {
+        return; // Parent Asset_Manifest owns shared UAS handles and assets.
+    }
     if (file_exists(__DIR__ . '/assets/css/widgets-core.css')) {
         wp_register_style('uas-widgets-core', plugins_url('assets/css/widgets-core.css', __FILE__), [], '{$version}');
         wp_enqueue_style('uas-widgets-core');
