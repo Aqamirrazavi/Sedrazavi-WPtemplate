@@ -89,6 +89,11 @@ check('Custom kit hydration strips the UAS widget prefix before converting under
   assert.ok(!templateImporter.includes("str_replace('uas_', '', str_replace('_', '-', $w_type))"));
 });
 
+check('Release ZIP filenames classify the legal theme alias and complete-suite bundle correctly', () => {
+  assert.ok(liveWorkflow.includes('sedrazavi-law-firm-wordpress-theme) kind="THEME"'));
+  assert.ok(liveWorkflow.includes('sedrazavi-complete-suite) kind="PACKAGE"'));
+});
+
 check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
   assert.ok(phase2Harness.includes("function_exists('esc_attr__')"));
   assert.ok(phase2Harness.includes("function esc_attr__($s, $d = '')"));
