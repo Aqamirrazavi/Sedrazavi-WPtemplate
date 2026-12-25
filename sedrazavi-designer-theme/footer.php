@@ -42,7 +42,7 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                 </p>
                 <div class="sr-footer-status-badge">
                     <span class="sr-status-pulse"></span>
-                    <span>ظرفیت پذیرش پروژه جدید: <strong>فعال (۲ اسلات خالی)</strong></span>
+                    <span>برای بررسی ظرفیت و زمان‌بندی، <strong>درخواست مشاوره ثبت کنید</strong></span>
                 </div>
             </div>
 
@@ -99,9 +99,9 @@ $email    = get_theme_mod('sedrazavi_email', 'info@sedrazavi.ir');
                 &copy; <?php echo esc_html(date('Y')); ?> تمامی حقوق متعلق به سیدرضوی استودیو است. توسعه با PHP بومی و المنتور بدون کدنویسی.
             </div>
             <div class="sr-bottom-badges">
-                <span class="sr-badge-pill">⚡ لایت اسپید بهینه</span>
-                <span class="sr-badge-pill">📱 واکنش‌گرا ۱۰۰٪</span>
-                <span class="sr-badge-pill">🔒 امنیت و بدون ری‌اکت فرانت</span>
+                <span class="sr-badge-pill">⚡ معماری سبک</span>
+                <span class="sr-badge-pill">📱 طراحی واکنش‌گرا</span>
+                <span class="sr-badge-pill">🔒 توسعه با اولویت امنیت</span>
             </div>
         </div>
     </div>
