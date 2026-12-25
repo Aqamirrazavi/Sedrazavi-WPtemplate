@@ -35,6 +35,7 @@ const templateImporter = read('elementor-addon-suite/includes/class-template-imp
 const phase2Harness = read('scripts/test-phase2-ecosystem-harness.php');
 
 check('Custom kit hydration strips the UAS widget prefix before converting underscores to filename dashes', () => {
+  assert.ok(packageExporter.includes("$widget_filename = 'class-widget-' . str_replace('_', '-', substr($widget_name, 4)) . '.php';"));
   assert.ok(packageExporter.includes("strpos(\\$w_type, 'uas_') === 0 ? substr(\\$w_type, 4) : \\$w_type"));
   assert.ok(packageExporter.includes("str_replace('_', '-', \\$widget_suffix)"));
   assert.ok(!packageExporter.includes("str_replace('uas_', '', str_replace('_', '-', \\$w_type))"));
