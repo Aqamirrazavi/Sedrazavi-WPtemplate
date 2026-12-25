@@ -37,6 +37,8 @@ check('Custom kit hydration strips the UAS widget prefix before converting under
   assert.ok(packageExporter.includes("strpos(\\$w_type, 'uas_') === 0 ? substr(\\$w_type, 4) : \\$w_type"));
   assert.ok(packageExporter.includes("str_replace('_', '-', \\$widget_suffix)"));
   assert.ok(!packageExporter.includes("str_replace('uas_', '', str_replace('_', '-', \\$w_type))"));
+  assert.ok(packageExporter.includes("$base_name = str_replace('_', '-', str_replace('uas_', '', $w_raw));"));
+  assert.ok(!packageExporter.includes("$base_name = str_replace('uas_', '', str_replace('_', '-', $w_raw));"));
 });
 
 check('Phase 2 smoke harness stubs escaped attribute translation used by the Before/After widget', () => {
