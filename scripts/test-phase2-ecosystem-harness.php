@@ -179,10 +179,10 @@ namespace UniversalElementorSuite\Widgets {
     }
     // WordPress core provides rest_url() in production. Keep offline widget
     // rendering deterministic without requiring a full WP bootstrap.
-    if (!function_exists(__NAMESPACE__ . '\\rest_url')) {
+    if (!function_exists(__NAMESPACE__ . '\rest_url')) {
         function rest_url($path = '') {
-            if (\\function_exists('rest_url')) {
-                return \\rest_url($path);
+            if (\function_exists('rest_url')) {
+                return \rest_url($path);
             }
             return 'http://example.com/wp-json/' . ltrim((string) $path, '/');
         }
@@ -541,7 +541,7 @@ namespace {
         if ($w_id === 'uas_email_otp') {
             if (strpos($html, 'action="http://example.com/wp-json/sedrazavi/v1/auth/email-otp-send"') === false ||
                 strpos($html, 'type="email"') === false) {
-                fwrite(STDERR, "FAIL: Email OTP widget must render a valid REST form action and email input.\\n");
+                fwrite(STDERR, "FAIL: Email OTP widget must render a valid REST form action and email input.\n");
                 exit(1);
             }
         }
