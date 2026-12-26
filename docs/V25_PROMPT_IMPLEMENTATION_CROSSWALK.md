@@ -110,3 +110,19 @@ Run: [51986979202 — Legal theme and plugin PHP quality](https://github.com/Aqa
 - `VERIFIED`: فقط پس از اجرای آزمون در محیط اعلام‌شده و ذخیره log/evidence.
 
 این سند ادعای Production Ready بودن محصول نمی‌کند.
+
+
+## Runtime evidence update — 2026-12-26
+
+The standalone legal package now has a dedicated GitHub Actions runtime workflow: `.github/workflows/legal-firm-runtime.yml`. It provisions a clean WordPress 6.8 + MySQL environment, activates `standalone-themes/sedrazavi-legal-theme` and `sedrazavi-legal-core`, and installs Elementor Free.
+
+The runtime suite in `sedrazavi-legal-core/tests/wordpress-runtime.php` passed on PR head `918dbcd40a977ec5af41c2655d616346b7a14389` (workflow run [51999551238](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/51999551238)). Verified in that environment:
+- canonical private case CPT registration and REST/public exclusion;
+- creation/presence of all five Legal Core operational roles;
+- object-level access for two distinct clients and an assigned attorney, including denial of cross-client reads and client edits;
+- real WordPress `WP_Query` row isolation for owned, mixed, anonymous, and administrator queries, including an attempted `suppress_filters=true` bypass;
+- native consultation Gutenberg block registration;
+- registration of all five Legal Core Elementor widgets with Elementor Free loaded;
+- activation of the contact page, theme and plugin without a theme load error.
+
+**Evidence boundary:** this is a real WordPress/PHP/WP-CLI runtime pass, not an interactive browser test. Elementor Editor drag/drop/save/reopen, Gutenberg editor save/reopen, attachment REST and direct-download abuse cases, cache/export/feed/sitemap isolation, full browser accessibility, and Site A→Site B migration remain `NOT_RUN` until their dedicated tests are implemented and executed. The separate product workflow's legacy WordPress runtime job is not evidence for the standalone Legal Core package; its Live WordPress + WP-CLI E2E job remained skipped.
