@@ -137,7 +137,7 @@ class Plugin {
     }
 
     /**
-     * Single Source of Truth: 31 Production-Ready Native Visual Elementor Widgets
+     * Single Source of Truth: 32 Production-Ready Native Visual Elementor Widgets
      *
      * @return array
      */
@@ -196,7 +196,7 @@ class Plugin {
 
         $disabled_widgets = (array) get_option('uas_disabled_widgets', []);
 
-        // 2. Load 31 Production-Ready Native Visual Elementor Widgets (Topic-Agnostic & Specialized Industry)
+        // 2. Load 32 Production-Ready Native Visual Elementor Widgets (Topic-Agnostic & Specialized Industry)
         $widgets_map = self::get_widgets_map();
 
         foreach ($widgets_map as $widget_id => $data) {
