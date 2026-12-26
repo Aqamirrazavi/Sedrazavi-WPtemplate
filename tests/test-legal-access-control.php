@@ -45,6 +45,6 @@ srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 7, [100]
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 8, [100]) === ['edit_sr_legal_cases'], 'assigned associate can edit assigned case');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 9, [100]) === ['edit_sr_legal_cases'], 'assigned paralegal can edit assigned case');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_post', 8, [100]) === ['do_not_allow'], 'associate cannot delete case records');
-srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_post', 11, [100]) === ['read'], 'senior attorney with case-management authority passes privileged mapping');
+srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_post', 11, [100]) === ['delete_sr_legal_cases'], 'senior attorney with case-management authority can delete assigned records');
 srlc_assert(SRLC_Access_Control::map_case_capabilities(['edit_posts'], 'edit_post', 8, [200]) === ['edit_posts'], 'authorization filter leaves unrelated post types unchanged');
 echo "PASS: all legal access-control contract tests passed\n";
