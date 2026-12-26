@@ -5,13 +5,13 @@
  * @package SedRazavi_Legal
  */
 if (!defined('ABSPATH')) { exit; }
-$services = get_posts([
-    'post_type' => post_type_exists('service') ? 'service' : 'post',
+$services = post_type_exists('sr_legal_service') ? get_posts([
+    'post_type' => 'sr_legal_service',
     'post_status' => 'publish',
     'posts_per_page' => 6,
     'orderby' => 'menu_order date',
     'order' => 'ASC',
-]);
+]) : [];
 $phone = get_theme_mod('sr_legal_phone', '');
 $consult_url = get_theme_mod('sr_legal_consult_url', home_url('/contact/'));
 ?>
@@ -37,7 +37,7 @@ foreach ($defaults as $i => $item) :
 $title = $item[1]; $excerpt = $item[2]; $url = $consult_url;
 if (isset($services[$i])) { $title = get_the_title($services[$i]); $excerpt = wp_trim_words(wp_strip_all_tags(get_post_field('post_content',$services[$i]->ID)), 22); $url = get_permalink($services[$i]); }
 ?><article class="sr-service-card"><span class="sr-service-index"><?php echo esc_html($item[0]); ?></span><h3><?php echo esc_html($title); ?></h3><p><?php echo esc_html($excerpt); ?></p><a class="sr-text-link" href="<?php echo esc_url($url); ?>">جزئیات و مشاوره <span aria-hidden="true">←</span></a></article><?php endforeach; ?></div></div></section>
-<section class="sr-section"><div class="sr-container sr-about-grid"><div class="sr-about-visual"><div><strong>01</strong><span>دقت در تحلیل؛ تعهد در پیگیری</span></div></div><div class="sr-about-copy"><span class="sr-eyebrow">درباره دفتر حقوقی</span><h2>تصمیم حقوقی خوب، با شناخت دقیق مسئله آغاز می‌شود.</h2><p>در هر موضوع، ابتدا اسناد و واقعیت‌ها بررسی می‌شوند؛ سپس گزینه‌های قانونی، محدودیت‌ها و ریسک‌های هر مسیر به زبان روشن توضیح داده می‌شوند تا تصمیم‌گیری آگاهانه و مسئولانه ممکن باشد.</p><p>اصل بنیادین این مجموعه، صداقت حرفه‌ای، رعایت محرمانگی و پرهیز از وعده نتیجه قطعی در فرایندهای قضایی است.</p><div class="sr-stat-row"><div class="sr-stat"><strong>شفاف</strong><span>در توضیح مسیر و هزینه‌ها</span></div><div class="sr-stat"><strong>محرمانه</strong><span>در نگهداری اطلاعات موکل</span></div><div class="sr-stat"><strong>مسئولانه</strong><span>در پیگیری امور حقوقی</span></div></div></div></div></section>
-<section class="sr-section sr-section--white"><div class="sr-container"><header class="sr-section-head"><span class="sr-eyebrow">فرایند همکاری</span><h2>مسیر همکاری، روشن و مرحله‌به‌مرحله</h2><p>از نخستین تماس تا تعیین اقدام بعدی، هر مرحله با اطلاع و هماهنگی شما انجام می‌شود.</p></header><div class="sr-process-grid"><article class="sr-process-step"><h3>ثبت درخواست</h3><p>شرح کوتاه موضوع و تعیین زمان مناسب برای ارتباط.</p></article><article class="sr-process-step"><h3>بررسی اولیه</h3><p>شناخت مسئله، مرور اسناد و تعیین اطلاعات تکمیلی.</p></article><article class="sr-process-step"><h3>ارائه راهکار</h3><p>توضیح گزینه‌ها، ریسک‌ها، هزینه‌ها و زمان‌بندی احتمالی.</p></article><article class="sr-process-step"><h3>اقدام و پیگیری</h3><p>شروع همکاری با توافق روشن و گزارش‌دهی منظم.</p></article></div></div></section>
+<section class="sr-section" id="about"><div class="sr-container sr-about-grid"><div class="sr-about-visual"><div><strong>01</strong><span>دقت در تحلیل؛ تعهد در پیگیری</span></div></div><div class="sr-about-copy"><span class="sr-eyebrow">درباره دفتر حقوقی</span><h2>تصمیم حقوقی خوب، با شناخت دقیق مسئله آغاز می‌شود.</h2><p>در هر موضوع، ابتدا اسناد و واقعیت‌ها بررسی می‌شوند؛ سپس گزینه‌های قانونی، محدودیت‌ها و ریسک‌های هر مسیر به زبان روشن توضیح داده می‌شوند تا تصمیم‌گیری آگاهانه و مسئولانه ممکن باشد.</p><p>اصل بنیادین این مجموعه، صداقت حرفه‌ای، رعایت محرمانگی و پرهیز از وعده نتیجه قطعی در فرایندهای قضایی است.</p><div class="sr-stat-row"><div class="sr-stat"><strong>شفاف</strong><span>در توضیح مسیر و هزینه‌ها</span></div><div class="sr-stat"><strong>محرمانه</strong><span>در نگهداری اطلاعات موکل</span></div><div class="sr-stat"><strong>مسئولانه</strong><span>در پیگیری امور حقوقی</span></div></div></div></div></section>
+<section class="sr-section sr-section--white" id="process"><div class="sr-container"><header class="sr-section-head"><span class="sr-eyebrow">فرایند همکاری</span><h2>مسیر همکاری، روشن و مرحله‌به‌مرحله</h2><p>از نخستین تماس تا تعیین اقدام بعدی، هر مرحله با اطلاع و هماهنگی شما انجام می‌شود.</p></header><div class="sr-process-grid"><article class="sr-process-step"><h3>ثبت درخواست</h3><p>شرح کوتاه موضوع و تعیین زمان مناسب برای ارتباط.</p></article><article class="sr-process-step"><h3>بررسی اولیه</h3><p>شناخت مسئله، مرور اسناد و تعیین اطلاعات تکمیلی.</p></article><article class="sr-process-step"><h3>ارائه راهکار</h3><p>توضیح گزینه‌ها، ریسک‌ها، هزینه‌ها و زمان‌بندی احتمالی.</p></article><article class="sr-process-step"><h3>اقدام و پیگیری</h3><p>شروع همکاری با توافق روشن و گزارش‌دهی منظم.</p></article></div></div></section>
 <section class="sr-section"><div class="sr-container"><div class="sr-cta-band"><div><h2>برای بررسی موضوع حقوقی خود آماده‌اید؟</h2><p>درخواست خود را ثبت کنید تا امکان هماهنگی جلسه بررسی شود.</p></div><a class="sr-button sr-button--gold" href="<?php echo esc_url($consult_url); ?>">درخواست وقت مشاوره</a></div></div></section>
 </main>
