@@ -15,6 +15,7 @@ final class SedRazavi_Legal_Core {
  public static function instance() { if (null === self::$instance) { self::$instance = new self(); } return self::$instance; }
  private function __construct() {
   add_action('init', [$this,'register_content_types']);
+  add_action('wp_enqueue_scripts', [$this,'enqueue_assets']);
   add_action('init', [$this,'register_consultation_block']);
   add_action('admin_post_nopriv_srlc_submit_consultation', [$this,'handle_consultation']);
   add_action('admin_post_srlc_submit_consultation', [$this,'handle_consultation']);
@@ -22,6 +23,11 @@ final class SedRazavi_Legal_Core {
   add_action('save_post_sr_legal_case', [$this,'save_case_meta'], 10, 2);
   add_filter('manage_sr_legal_case_posts_columns', [$this,'case_columns']);
   add_action('manage_sr_legal_case_posts_custom_column', [$this,'render_case_column'], 10, 2);
+ }
+ public function enqueue_assets() {
+  $relative = 'assets/css/consultation-form.css';
+  $path = plugin_dir_path(__FILE__) . $relative;
+  if (is_readable($path)) { wp_enqueue_style('srlc-consultation-form', plugin_dir_url(__FILE__) . $relative, [], (string) filemtime($path)); }
  }
  public function register_content_types() {
   register_post_type('sr_legal_service', [
@@ -33,7 +39,7 @@ final class SedRazavi_Legal_Core {
    'labels'=>['name'=>__('پرونده‌های حقوقی','sedrazavi-legal-core'),'singular_name'=>__('پرونده حقوقی','sedrazavi-legal-core')],
    'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>true,
    'show_in_rest'=>false,'has_archive'=>false,'menu_icon'=>'dashicons-lock','supports'=>['title','editor','author','revisions'],
-   'capability_type'=>['sr_legal_case','sr_legal_cases'],'map_meta_cap'=>true,
+   'capability_type'=>'post',
   ]);
   register_post_type('sr_legal_consultation', [
    'labels'=>['name'=>__('درخواست‌های مشاوره','sedrazavi-legal-core'),'singular_name'=>__('درخواست مشاوره','sedrazavi-legal-core')],
