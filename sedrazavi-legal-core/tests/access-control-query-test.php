@@ -5,9 +5,10 @@
  */
 define('ABSPATH', __DIR__ . '/');
 $GLOBALS['srlc_test_user_id'] = 0;
+$GLOBALS['srlc_test_is_admin'] = false;
 function add_action(...$args) {}
 function add_filter(...$args) {}
-function is_admin() { return false; }
+function is_admin() { return (bool) $GLOBALS['srlc_test_is_admin']; }
 function get_current_user_id() { return (int) $GLOBALS['srlc_test_user_id']; }
 function current_user_can($cap) { return !empty($GLOBALS['srlc_test_caps'][$cap]); }
 class WP_Query {
@@ -50,6 +51,24 @@ $where = SRLC_Access_Control::filter_case_owner_where(' WHERE 1=1', $owned);
 srlc_assert(strpos($where, 'wp_posts.post_author = 42') !== false, 'query must include canonical post author');
 srlc_assert(strpos($where, '_srlc_client_user_id') !== false, 'query must include canonical client ownership');
 srlc_assert(strpos($where, '_sedrazavi_assigned_lawyer_id') !== false, 'query must include legacy assigned attorney mapping');
+
+$GLOBALS['srlc_test_is_admin'] = true;
+$secondary_admin_query = new WP_Query(['post_type' => 'sr_legal_case']);
+SRLC_Access_Control::restrict_case_queries($secondary_admin_query);
+srlc_assert($secondary_admin_query->get('_srlc_owner_filter_user') === 42, 'secondary wp-admin queries must not bypass owner filtering');
+
+$broad = new WP_Query([]);
+SRLC_Access_Control::restrict_case_queries($broad);
+$broad_where = SRLC_Access_Control::filter_case_owner_where(' WHERE 1=1', $broad);
+srlc_assert(strpos($broad_where, "post_type <> 'sr_legal_case'") !== false, 'implicit all-post-type queries must isolate confidential cases');
+
+$anonymous_broad = new WP_Query([]);
+$GLOBALS['srlc_test_user_id'] = 0;
+SRLC_Access_Control::restrict_case_queries($anonymous_broad);
+$anonymous_broad_where = SRLC_Access_Control::filter_case_owner_where(' WHERE 1=1', $anonymous_broad);
+srlc_assert(strpos($anonymous_broad_where, "post_type <> 'sr_legal_case'") !== false, 'anonymous broad queries must exclude confidential cases');
+$GLOBALS['srlc_test_user_id'] = 42;
+$GLOBALS['srlc_test_is_admin'] = false;
 
 $mixed = new WP_Query(['post_type' => ['post', 'sr_legal_case']]);
 SRLC_Access_Control::restrict_case_queries($mixed);
