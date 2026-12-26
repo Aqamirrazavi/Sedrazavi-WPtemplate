@@ -19,6 +19,7 @@ final class SedRazavi_Legal_Core {
   add_action('init', [$this,'register_content_types']);
   add_action('wp_enqueue_scripts', [$this,'enqueue_assets']);
   add_action('init', [$this,'register_consultation_block']);
+  add_action('rest_api_init', [$this,'register_security_routes']);
   add_action('elementor/widgets/register', [$this,'register_elementor_widgets']);
   add_action('elementor/frontend/after_register_styles', [$this,'register_elementor_styles']);
   add_action('admin_post_nopriv_srlc_submit_consultation', [$this,'handle_consultation']);
@@ -27,6 +28,18 @@ final class SedRazavi_Legal_Core {
   add_action('save_post_sr_legal_case', [$this,'save_case_meta'], 10, 2);
   add_filter('manage_sr_legal_case_posts_columns', [$this,'case_columns']);
   add_action('manage_sr_legal_case_posts_custom_column', [$this,'render_case_column'], 10, 2);
+ }
+ public function register_security_routes() {
+  register_rest_route('srlc/v1','/refresh-nonce',[
+   'methods'=>'GET','permission_callback'=>'__return_true',
+   'callback'=>function(){
+    $response=new WP_REST_Response(['nonce'=>wp_create_nonce('srlc_consultation')],200);
+    $response->header('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
+    $response->header('Pragma','no-cache');
+    $response->header('Vary','Cookie');
+    return $response;
+   },
+  ]);
  }
  public function register_elementor_styles() {
   $relative='assets/css/elementor-legal-services.css'; $path=plugin_dir_path(__FILE__).$relative;
@@ -41,6 +54,14 @@ final class SedRazavi_Legal_Core {
   $relative = 'assets/css/consultation-form.css';
   $path = plugin_dir_path(__FILE__) . $relative;
   if (is_readable($path)) { wp_enqueue_style('srlc-consultation-form', plugin_dir_url(__FILE__) . $relative, [], (string) filemtime($path)); }
+  if (is_singular()) {
+   $post_id=get_queried_object_id();
+   $has_form=$post_id && (has_block('sedrazavi-legal-core/consultation-form',$post_id) || is_page('contact'));
+   if ($has_form) {
+    $js='assets/js/consultation-nonce.js'; $js_path=plugin_dir_path(__FILE__).$js;
+    if (is_readable($js_path)) { wp_enqueue_script('srlc-consultation-nonce',plugin_dir_url(__FILE__).$js,[],(string)filemtime($js_path),true); wp_localize_script('srlc-consultation-nonce','SRLCNonce',['endpoint'=>esc_url_raw(rest_url('srlc/v1/refresh-nonce'))]); }
+   }
+  }
  }
  public function register_content_types() {
   register_post_type('sr_legal_service', [
@@ -57,7 +78,7 @@ final class SedRazavi_Legal_Core {
   register_post_type('sr_legal_consultation', [
    'labels'=>['name'=>__('درخواست‌های مشاوره','sedrazavi-legal-core'),'singular_name'=>__('درخواست مشاوره','sedrazavi-legal-core')],
    'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>'edit.php?post_type=sr_legal_case',
-   'show_in_rest'=>false,'has_archive'=>false,'supports'=>['title','editor'],'map_meta_cap'=>false,'capability_type'=>['srlc_consultation','srlc_consultations'],'capabilities'=>['edit_post'=>'manage_srlc_consultations','read_post'=>'manage_srlc_consultations','delete_post'=>'manage_srlc_consultations','edit_posts'=>'manage_srlc_consultations','edit_others_posts'=>'manage_srlc_consultations','publish_posts'=>'manage_srlc_consultations','read_private_posts'=>'manage_srlc_consultations','delete_posts'=>'manage_srlc_consultations','delete_private_posts'=>'manage_srlc_consultations','delete_published_posts'=>'manage_srlc_consultations','delete_others_posts'=>'manage_srlc_consultations','edit_private_posts'=>'manage_srlc_consultations','edit_published_posts'=>'manage_srlc_consultations','create_posts'=>'manage_srlc_consultations'],
+   'show_in_rest'=>false,'has_archive'=>false,'supports'=>['title','editor'],'show_in_menu'=>true,'map_meta_cap'=>false,'capability_type'=>['srlc_consultation','srlc_consultations'],'capabilities'=>['edit_post'=>'manage_srlc_consultations','read_post'=>'manage_srlc_consultations','delete_post'=>'manage_srlc_consultations','edit_posts'=>'manage_srlc_consultations','edit_others_posts'=>'manage_srlc_consultations','publish_posts'=>'manage_srlc_consultations','read_private_posts'=>'manage_srlc_consultations','delete_posts'=>'manage_srlc_consultations','delete_private_posts'=>'manage_srlc_consultations','delete_published_posts'=>'manage_srlc_consultations','delete_others_posts'=>'manage_srlc_consultations','edit_private_posts'=>'manage_srlc_consultations','edit_published_posts'=>'manage_srlc_consultations','create_posts'=>'manage_srlc_consultations'],
   ]);
   register_taxonomy('sr_legal_expertise',['sr_legal_service'],[
    'labels'=>['name'=>__('حوزه‌های تخصصی','sedrazavi-legal-core'),'singular_name'=>__('حوزه تخصصی','sedrazavi-legal-core')],
@@ -77,7 +98,7 @@ final class SedRazavi_Legal_Core {
   <section class="srlc-form-wrap" aria-labelledby="srlc-form-title">
    <h2 id="srlc-form-title"><?php esc_html_e('درخواست مشاوره حقوقی','sedrazavi-legal-core'); ?></h2>
    <?php if ($success) : ?><p role="status"><?php esc_html_e('درخواست شما ثبت شد. برای هماهنگی با شما تماس گرفته خواهد شد.','sedrazavi-legal-core'); ?></p><?php endif; ?>
-   <form class="srlc-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+   <form class="srlc-form" data-srlc-nonce-refresh="1" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <input type="hidden" name="action" value="srlc_submit_consultation"><?php wp_nonce_field('srlc_consultation','srlc_nonce'); ?>
     <p><label for="srlc-name"><?php esc_html_e('نام و نام خانوادگی','sedrazavi-legal-core'); ?></label><input id="srlc-name" name="fullname" type="text" autocomplete="name" maxlength="120" required></p>
     <p><label for="srlc-phone"><?php esc_html_e('شماره تماس','sedrazavi-legal-core'); ?></label><input id="srlc-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required></p>
