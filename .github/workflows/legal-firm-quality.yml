@@ -28,7 +28,7 @@ jobs:
       - name: Check JavaScript syntax
         run: node --check sedrazavi-legal-core/assets/js/consultation-nonce.js
       - name: Test legal case authorization contract
-        run: php tests/test-legal-access-control.php
+        run: php sedrazavi-legal-core/tests/access-control-query-test.php
       - name: Verify native legal-core architecture
         shell: bash
         run: |
