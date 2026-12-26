@@ -8,6 +8,9 @@ if (!defined('ABSPATH') || !class_exists('SedRazavi_REST_API')) {
     exit(1);
 }
 
+// Buffer test output so wp_set_auth_cookie() can emit headers during WP-CLI E2E.
+ob_start();
+
 require_once ABSPATH . 'wp-admin/includes/user.php';
 
 function sr_otp_assert($condition, $message) {
@@ -97,3 +100,4 @@ wp_delete_user($admin_id);
 wp_logout();
 
 echo "Email OTP live integration checks completed.\n";
+ob_end_flush();
