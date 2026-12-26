@@ -1,0 +1,66 @@
+<?php
+/**
+ * Real WordPress runtime regression for the standalone Legal Core ACL.
+ * Run after activating the plugin: wp eval-file tests/wordpress-runtime.php
+ */
+if (!defined('ABSPATH')) { exit(1); }
+function srlc_runtime_assert($condition, $message) {
+    if (!$condition) {
+        fwrite(STDERR, "FAIL: {$message}\n");
+        exit(1);
+    }
+    echo "PASS: {$message}\n";
+}
+
+srlc_runtime_assert(post_type_exists('sr_legal_case'), 'canonical confidential case CPT is registered');
+$case_type = get_post_type_object('sr_legal_case');
+srlc_runtime_assert($case_type && false === $case_type->public && false === $case_type->show_in_rest, 'case CPT is non-public and excluded from REST');
+srlc_runtime_assert(class_exists('SRLC_Access_Control'), 'Legal Core ACL class is loaded');
+foreach (['legal_client', 'associate_attorney', 'senior_attorney', 'paralegal', 'legal_secretary'] as $role) {
+    srlc_runtime_assert(get_role($role) instanceof WP_Role, "operational role {$role} exists");
+}
+
+$admin_id = get_current_user_id();
+$client_a = wp_insert_user(['user_login'=>'srlc-client-a-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'legal_client']);
+$client_b = wp_insert_user(['user_login'=>'srlc-client-b-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'legal_client']);
+$attorney = wp_insert_user(['user_login'=>'srlc-attorney-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'associate_attorney']);
+srlc_runtime_assert(!is_wp_error($client_a) && !is_wp_error($client_b) && !is_wp_error($attorney), 'isolated test accounts created');
+
+$case_a = wp_insert_post(['post_type'=>'sr_legal_case','post_status'=>'private','post_title'=>'ACL Runtime Case A','post_author'=>$admin_id]);
+$case_b = wp_insert_post(['post_type'=>'sr_legal_case','post_status'=>'private','post_title'=>'ACL Runtime Case B','post_author'=>$admin_id]);
+srlc_runtime_assert(!is_wp_error($case_a) && !is_wp_error($case_b), 'private case fixtures created');
+update_post_meta($case_a, '_srlc_client_user_id', (string)$client_a);
+update_post_meta($case_a, '_srlc_assigned_attorney_id', (string)$attorney);
+update_post_meta($case_b, '_srlc_client_user_id', (string)$client_b);
+
+srlc_runtime_assert(user_can($client_a, 'read_post', $case_a), 'client can read own case by object capability');
+srlc_runtime_assert(!user_can($client_a, 'read_post', $case_b), 'client cannot read another client case by object capability');
+srlc_runtime_assert(!user_can($client_a, 'edit_post', $case_a), 'client cannot edit own case');
+srlc_runtime_assert(user_can($attorney, 'read_post', $case_a), 'assigned attorney can read assigned case');
+srlc_runtime_assert(!user_can($attorney, 'read_post', $case_b), 'assigned attorney cannot read unassigned case');
+
+wp_set_current_user($client_a);
+$owned_query = new WP_Query(['post_type'=>'sr_legal_case','post_status'=>['private'],'posts_per_page'=>-1,'suppress_filters'=>true,'fields'=>'ids']);
+srlc_runtime_assert(false === $owned_query->query_vars['suppress_filters'], 'ACL forcibly overrides suppress_filters=true');
+srlc_runtime_assert(array_map('intval', $owned_query->posts) === [(int)$case_a], 'real WP_Query returns only the current client case');
+
+$mixed_query = new WP_Query(['post_type'=>['post','sr_legal_case'],'post_status'=>['private','publish'],'posts_per_page'=>-1,'fields'=>'ids']);
+srlc_runtime_assert(in_array((int)$case_a, array_map('intval', $mixed_query->posts), true), 'mixed post-type query retains authorized case');
+srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $mixed_query->posts), true), 'mixed post-type query excludes unauthorized case');
+
+wp_set_current_user(0);
+$anonymous_query = new WP_Query(['post_type'=>'sr_legal_case','post_status'=>['private'],'posts_per_page'=>-1,'fields'=>'ids']);
+srlc_runtime_assert(empty($anonymous_query->posts), 'anonymous query cannot enumerate private case records');
+
+wp_set_current_user($admin_id);
+$admin_query = new WP_Query(['post_type'=>'sr_legal_case','post_status'=>['private'],'posts_per_page'=>-1,'fields'=>'ids']);
+$admin_ids = array_map('intval', $admin_query->posts);
+sort($admin_ids);
+$expected_ids = [(int)$case_a,(int)$case_b];
+sort($expected_ids);
+srlc_runtime_assert($admin_ids === $expected_ids, 'administrator with case-management capability can enumerate all cases');
+
+srlc_runtime_assert(WP_Block_Type_Registry::get_instance()->is_registered('sedrazavi-legal-core/consultation-form'), 'native consultation Gutenberg block is registered');
+srlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
+
+echo "PASS: standalone Legal Core real WordPress runtime suite completed\n";
