@@ -117,3 +117,23 @@ final class SedRazavi_Legal_Core {
  public function render_case_column($column,$post_id){if('srlc_case_number'===$column)echo esc_html(get_post_meta($post_id,'_srlc_case_number',true));if('srlc_case_status'===$column)echo esc_html(get_post_meta($post_id,'_srlc_case_status',true));}
 }
 SedRazavi_Legal_Core::instance();
+
+register_activation_hook(__FILE__, function() {
+    $core = SedRazavi_Legal_Core::instance();
+    $core->register_content_types();
+    $contact_page = get_page_by_path('contact');
+    if (!$contact_page) {
+        wp_insert_post([
+            'post_type' => 'page',
+            'post_status' => 'publish',
+            'post_title' => __('درخواست مشاوره حقوقی', 'sedrazavi-legal-core'),
+            'post_name' => 'contact',
+            'post_content' => '<!-- wp:sedrazavi-legal-core/consultation-form /-->',
+        ]);
+    }
+    flush_rewrite_rules();
+});
+register_deactivation_hook(__FILE__, function() {
+    flush_rewrite_rules();
+});
+
