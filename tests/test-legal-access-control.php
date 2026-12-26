@@ -7,6 +7,11 @@ define('ABSPATH', __DIR__);
 $GLOBALS['srlc_test_posts'] = [];
 $GLOBALS['srlc_test_meta'] = [];
 $GLOBALS['srlc_test_users'] = [];
+$GLOBALS['srlc_test_roles'] = [];
+class SRLC_Test_Role { public $caps=[]; public function __construct($caps=[]){$this->caps=$caps;} public function add_cap($cap){$this->caps[$cap]=true;} public function remove_cap($cap){unset($this->caps[$cap]);} }
+function get_role($slug){return $GLOBALS['srlc_test_roles'][$slug]??null;}
+function add_role($slug,$label,$caps){$role=new SRLC_Test_Role($caps);$GLOBALS['srlc_test_roles'][$slug]=$role;return $role;}
+function update_option($name,$value,$autoload=null){$GLOBALS['srlc_test_options'][$name]=$value;return true;}
 function add_action(...$args) {}
 function add_filter(...$args) {}
 function get_post($id) { return $GLOBALS['srlc_test_posts'][$id] ?? null; }
@@ -17,6 +22,8 @@ function current_user_can($cap) { return false; }
 function is_admin() { return false; }
 function get_current_user_id() { return 0; }
 require_once __DIR__ . '/../sedrazavi-legal-core/includes/class-access-control.php';
+$GLOBALS['srlc_test_roles']['administrator']=new SRLC_Test_Role(['manage_options'=>true]);
+SRLC_Access_Control::sync_roles();
 
 function srlc_assert($condition, $message) {
     if (!$condition) {
@@ -39,6 +46,10 @@ $GLOBALS['srlc_test_users'][9] = (object) ['ID'=>9,'roles'=>['paralegal'],'caps'
 $GLOBALS['srlc_test_users'][10] = (object) ['ID'=>10,'roles'=>['associate_attorney'],'caps'=>['edit_sr_legal_cases'=>true]];
 $GLOBALS['srlc_test_users'][11] = (object) ['ID'=>11,'roles'=>['senior_attorney'],'caps'=>['sr_legal_manage_all_cases'=>true,'delete_sr_legal_cases'=>true]];
 
+srlc_assert(!get_role('legal_client')->caps['manage_options'] && empty(get_role('legal_client')->caps['manage_srlc_case_assignments']), 'client role is stripped of elevated admin and assignment capabilities');
+srlc_assert(!get_role('associate_attorney')->caps['manage_srlc_case_assignments'] && !get_role('associate_attorney')->caps['sr_legal_manage_all_cases'], 'associate role cannot reassign ownership or view all cases');
+srlc_assert(!empty(get_role('senior_attorney')->caps['manage_srlc_case_assignments']) && !empty(get_role('senior_attorney')->caps['sr_legal_manage_all_cases']), 'senior attorney receives case assignment and oversight capabilities');
+srlc_assert(!empty(get_role('legal_secretary')->caps['manage_srlc_consultations']) && empty(get_role('legal_secretary')->caps['edit_sr_legal_cases']), 'secretary can triage consultations but cannot edit case records');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'read_post', 7, [100]) === ['read'], 'assigned client can read only their case');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'read_post', 10, [100]) === ['do_not_allow'], 'unassigned associate cannot read another case');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 7, [100]) === ['do_not_allow'], 'client cannot edit case records');
