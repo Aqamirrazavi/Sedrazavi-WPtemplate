@@ -221,7 +221,11 @@ final class Universal_Elementor_Addon_Suite {
             return;
         }
 
-        // 5. Load Elementor Core Engine & Theme Builder Bridge
+        // 5. Load centralized Elementor compatibility and editor integration layer.
+        require_once UAS_PATH . 'includes/class-elementor-compatibility.php';
+        \\UniversalElementorSuite\\Elementor_Compatibility::instance();
+
+        // 6. Load Elementor Core Engine & Theme Builder Bridge
         require_once UAS_PATH . 'includes/class-plugin.php';
         \UniversalElementorSuite\Plugin::instance();
 
