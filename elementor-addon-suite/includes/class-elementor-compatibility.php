@@ -50,6 +50,17 @@ final class Elementor_Compatibility {
             [],
             (string) filemtime($path)
         );
+
+        $bento_relative = 'assets/css/editorial-bento.css';
+        $bento_path = UAS_PATH . $bento_relative;
+        if (is_readable($bento_path)) {
+            wp_register_style(
+                'uas-editorial-bento',
+                UAS_URL . $bento_relative,
+                [$this->asset_handle],
+                (string) filemtime($bento_path)
+            );
+        }
     }
 
     /**
