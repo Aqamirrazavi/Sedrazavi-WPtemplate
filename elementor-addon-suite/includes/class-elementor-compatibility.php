@@ -53,6 +53,15 @@ final class Elementor_Compatibility {
     }
 
     /**
+     * Enqueue scoped frontend styles after Elementor has registered widget assets.
+     */
+    public function enqueue_frontend_style() {
+        if (wp_style_is($this->asset_handle, 'registered')) {
+            wp_enqueue_style($this->asset_handle);
+        }
+    }
+
+    /**
      * Make editor controls and preview surfaces legible without styling the whole editor UI.
      */
     public function enqueue_editor_style() {
