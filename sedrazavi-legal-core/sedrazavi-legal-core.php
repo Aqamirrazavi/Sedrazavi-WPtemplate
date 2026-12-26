@@ -29,11 +29,17 @@ final class SedRazavi_Legal_Core {
   add_filter('manage_sr_legal_case_posts_columns', [$this,'case_columns']);
   add_action('manage_sr_legal_case_posts_custom_column', [$this,'render_case_column'], 10, 2);
  }
+ private function create_form_token() {
+  $token=bin2hex(random_bytes(24));
+  $owner=hash_hmac('sha256',(string)($_SERVER['REMOTE_ADDR']??''),wp_salt('nonce'));
+  set_transient('srlc_form_token_'.hash('sha256',$token),$owner,10*MINUTE_IN_SECONDS);
+  return $token;
+ }
  public function register_security_routes() {
   register_rest_route('srlc/v1','/refresh-nonce',[
    'methods'=>'GET','permission_callback'=>'__return_true',
    'callback'=>function(){
-    $response=new WP_REST_Response(['nonce'=>wp_create_nonce('srlc_consultation')],200);
+    $response=new WP_REST_Response(['nonce'=>wp_create_nonce('srlc_consultation'),'token'=>$this->create_form_token()],200);
     $response->header('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
     $response->header('Pragma','no-cache');
     $response->header('Vary','Cookie');
@@ -93,13 +99,14 @@ final class SedRazavi_Legal_Core {
   ]);
  }
  public function render_consultation_block($attributes=[], $content='') {
+  $form_token=$this->create_form_token();
   $success=isset($_GET['srlc_sent']) && '1'===sanitize_text_field(wp_unslash($_GET['srlc_sent']));
   ob_start(); ?>
   <section class="srlc-form-wrap" aria-labelledby="srlc-form-title">
    <h2 id="srlc-form-title"><?php esc_html_e('درخواست مشاوره حقوقی','sedrazavi-legal-core'); ?></h2>
    <?php if ($success) : ?><p role="status"><?php esc_html_e('درخواست شما ثبت شد. برای هماهنگی با شما تماس گرفته خواهد شد.','sedrazavi-legal-core'); ?></p><?php endif; ?>
    <form class="srlc-form" data-srlc-nonce-refresh="1" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-    <input type="hidden" name="action" value="srlc_submit_consultation"><?php wp_nonce_field('srlc_consultation','srlc_nonce'); ?>
+    <input type="hidden" name="action" value="srlc_submit_consultation"><?php wp_nonce_field('srlc_consultation','srlc_nonce'); ?><input type="hidden" name="srlc_form_token" value="<?php echo esc_attr($form_token); ?>">
     <p class="srlc-form-status" data-srlc-form-status aria-live="polite"></p>
     <p><label for="srlc-name"><?php esc_html_e('نام و نام خانوادگی','sedrazavi-legal-core'); ?></label><input id="srlc-name" name="fullname" type="text" autocomplete="name" maxlength="120" required></p>
     <p><label for="srlc-phone"><?php esc_html_e('شماره تماس','sedrazavi-legal-core'); ?></label><input id="srlc-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required></p>
@@ -116,6 +123,12 @@ final class SedRazavi_Legal_Core {
  public function handle_consultation() {
   if (!isset($_POST['srlc_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['srlc_nonce'])),'srlc_consultation')) { wp_die(esc_html__('درخواست معتبر نیست.','sedrazavi-legal-core'),'', ['response'=>403]); }
   if (!empty($_POST['website'])) { wp_die(esc_html__('درخواست ثبت نشد.','sedrazavi-legal-core'),'', ['response'=>400]); }
+  $form_token=isset($_POST['srlc_form_token'])?sanitize_text_field(wp_unslash($_POST['srlc_form_token'])):'';
+  $token_key='srlc_form_token_'.hash('sha256',$form_token);
+  $token_owner=$form_token?get_transient($token_key):false;
+  $expected_owner=hash_hmac('sha256',(string)($_SERVER['REMOTE_ADDR']??''),wp_salt('nonce'));
+  if (!$token_owner || !hash_equals((string)$token_owner,$expected_owner)) { wp_die(esc_html__('نشست فرم منقضی شده است. صفحه را تازه‌سازی و دوباره تلاش کنید.','sedrazavi-legal-core'),'', ['response'=>403]); }
+  delete_transient($token_key);
   if (empty($_POST['consent'])) { wp_die(esc_html__('تأیید رضایت الزامی است.','sedrazavi-legal-core'),'', ['response'=>400]); }
   $name=isset($_POST['fullname'])?sanitize_text_field(wp_unslash($_POST['fullname'])):'';
   $phone=isset($_POST['phone'])?sanitize_text_field(wp_unslash($_POST['phone'])):'';
