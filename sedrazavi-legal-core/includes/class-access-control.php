@@ -46,6 +46,7 @@ final class SRLC_Access_Control {
             ],
         ];
 
+        $controlled_caps = ['sr_legal_manage_all_cases','edit_sr_legal_cases','edit_others_sr_legal_cases','publish_sr_legal_cases','read_private_sr_legal_cases','read_sr_legal_cases','delete_sr_legal_cases','delete_others_sr_legal_cases','manage_srlc_consultations','manage_srlc_firm_settings','manage_srlc_case_assignments','manage_options','edit_others_posts','delete_others_posts','publish_posts'];
         foreach ($roles as $slug => $caps) {
             $role = get_role($slug);
             if (!$role) {
@@ -53,9 +54,12 @@ final class SRLC_Access_Control {
                 $role = get_role($slug);
             }
             if (!$role) { continue; }
+            foreach ($controlled_caps as $cap) {
+                if (!empty($caps[$cap])) { $role->add_cap($cap); }
+                else { $role->remove_cap($cap); }
+            }
             foreach ($caps as $cap => $grant) {
                 if ($grant) { $role->add_cap($cap); }
-                else { $role->remove_cap($cap); }
             }
         }
 
