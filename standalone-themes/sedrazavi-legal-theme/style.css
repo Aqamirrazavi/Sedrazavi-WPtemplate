@@ -1,21 +1,9 @@
 /*
 Theme Name: SedRazavi Legal Firm Theme (Standalone)
 Theme URI: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate
-Description: The specialized legal suite standalone theme for law firms, judicial consultants, attorneys, and arbitration courts. Integrates case tracking, judicial fee calculators, and client portals.
+Description: Minimal, accessible and Elementor-compatible WordPress theme for law firms and legal practices.
 Author: Dr. Seyedeh Maryam Razavi
 Author URI: https://sedrazavi.ir
-Version: 6.0.0
+Version: 7.0.0
 Text Domain: sedrazavi-legal-theme
 */
-
-:root {
-  --primary-gold: #D4AF37;
-  --primary-navy: #0B132B;
-  --gold-glow: rgba(212, 175, 55, 0.25);
-}
-
-.legal-badge-verified {
-  background: rgba(212, 175, 55, 0.15);
-  border: 1px solid rgba(212, 175, 55, 0.4);
-  color: #D4AF37;
-}
