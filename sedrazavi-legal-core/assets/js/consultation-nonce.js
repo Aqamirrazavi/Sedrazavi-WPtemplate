@@ -21,10 +21,13 @@
           return response.json();
         })
         .then(function (payload) {
-          if (!payload || !payload.nonce) throw new Error('nonce_missing');
+          if (!payload || !payload.nonce || !payload.token) throw new Error('nonce_missing');
           var nonce = form.querySelector('input[name="srlc_nonce"]');
           if (!nonce) throw new Error('nonce_field_missing');
           nonce.value = payload.nonce;
+          var token = form.querySelector('input[name="srlc_form_token"]');
+          if (!token) throw new Error('form_token_missing');
+          token.value = payload.token;
           submitting = true;
           form.submit();
         })
