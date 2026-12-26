@@ -87,8 +87,8 @@ function sedrazavi_standalone_try_render_elementor($fallback_template_slug = '')
         'post_type'=>'elementor_library','post_status'=>'publish','posts_per_page'=>1,
         'meta_key'=>'_uas_template_slug','meta_value'=>sanitize_key($fallback_template_slug),
     ]);
-    if (!$templates || !isset(\\Elementor\\Plugin::$instance->frontend)) { return false; }
-    echo \\Elementor\\Plugin::$instance->frontend->get_builder_content_for_display((int)$templates[0]->ID);
+    if (!$templates || !isset(\Elementor\Plugin::$instance->frontend)) { return false; }
+    echo \Elementor\Plugin::$instance->frontend->get_builder_content_for_display((int)$templates[0]->ID);
     return true;
 }
 
