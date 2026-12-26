@@ -16,13 +16,13 @@ $case_types=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Serv
 $all_cases=get_posts(['post_type'=>$case_types,'post_status'=>['private','publish'],'posts_per_page'=>50,'orderby'=>'date','order'=>'DESC']);
 $owned_cases=[];
 foreach($all_cases as $case){
- $allowed=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Service::can_user_access_case($case,$uid):((int)$case->post_author===$uid||(int)get_post_meta($case->ID,'_sedrazavi_client_user_id',true)===$uid||(int)get_post_meta($case->ID,'_client_user_id',true)===$uid);
+ $allowed=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Service::can_user_access_case($case,$uid):(class_exists('SRLC_Access_Control')?SRLC_Access_Control::user_can_view_case($uid,$case):((int)$case->post_author===$uid||(int)get_post_meta($case->ID,'_sedrazavi_client_user_id',true)===$uid||(int)get_post_meta($case->ID,'_client_user_id',true)===$uid||(int)get_post_meta($case->ID,'_srlc_client_user_id',true)===$uid));
  if($allowed){$owned_cases[]=$case;}
 }
 $primary_case=!empty($owned_cases)?$owned_cases[0]:null;
-$court_branch=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($primary_case->ID,'_court_branch',true)?:'ثبت نشده'):'پرونده فعالی ثبت نشده است';
+$court_branch=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($primary_case->ID,'_court_branch',true)?:get_post_meta($primary_case->ID,'_srlc_court_branch',true)?:'ثبت نشده'):'پرونده فعالی ثبت نشده است';
 $next_session=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_next_session',true)?:'تعیین نشده'):'—';
-$case_status=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_case_status',true)?:'در حال بررسی'):'—';
+$case_status=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_case_status',true)?:get_post_meta($primary_case->ID,'_srlc_case_status',true)?:'در حال بررسی'):'—';
 ?>
 <section class="sr-portal-stats">
 <article class="sr-portal-card"><span>پرونده‌های قابل مشاهده</span><strong><?php echo esc_html(number_format_i18n(count($owned_cases))); ?></strong><small><?php echo esc_html($court_branch); ?></small></article>
@@ -30,7 +30,7 @@ $case_status=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_case_sta
 <article class="sr-portal-card"><span>وضعیت آخرین پرونده</span><strong class="sr-portal-value"><?php echo esc_html($case_status); ?></strong><small>در صورت نیاز با دفتر تماس بگیرید</small></article>
 </section>
 <section class="sr-portal-card"><h2>پرونده‌های اختصاص‌یافته به شما</h2>
-<?php if($owned_cases): ?><div class="sr-portal-case-list"><?php foreach($owned_cases as $case): ?><article><div><h3><?php echo esc_html(get_the_title($case)); ?></h3><p><?php echo esc_html(get_post_meta($case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($case->ID,'_court_branch',true)?:'مرجع رسیدگی ثبت نشده'); ?></p></div><span><?php echo esc_html(get_post_meta($case->ID,'_sedrazavi_case_status',true)?:'در حال پیگیری'); ?></span></article><?php endforeach; ?></div><?php else: ?><p>در حال حاضر پرونده‌ای به حساب کاربری شما اختصاص داده نشده است.</p><?php endif; ?>
+<?php if($owned_cases): ?><div class="sr-portal-case-list"><?php foreach($owned_cases as $case): ?><article><div><h3><?php echo esc_html(get_the_title($case)); ?></h3><p><?php echo esc_html(get_post_meta($case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($case->ID,'_court_branch',true)?:get_post_meta($case->ID,'_srlc_court_branch',true)?:'مرجع رسیدگی ثبت نشده'); ?></p></div><span><?php echo esc_html(get_post_meta($case->ID,'_sedrazavi_case_status',true)?:get_post_meta($case->ID,'_srlc_case_status',true)?:'در حال پیگیری'); ?></span></article><?php endforeach; ?></div><?php else: ?><p>در حال حاضر پرونده‌ای به حساب کاربری شما اختصاص داده نشده است.</p><?php endif; ?>
 </section>
 <?php endif; ?>
 <p class="sr-portal-notice">برای حفظ محرمانگی، اطلاعات این صفحه فقط پس از احراز هویت نمایش داده می‌شود. در صورت مشاهده مغایرت، لطفاً مستقیماً با دفتر تماس بگیرید.</p>
