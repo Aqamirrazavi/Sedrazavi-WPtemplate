@@ -27,6 +27,8 @@ jobs:
           find standalone-themes/sedrazavi-legal-theme sedrazavi-legal-core -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Check JavaScript syntax
         run: node --check sedrazavi-legal-core/assets/js/consultation-nonce.js
+      - name: Test legal case authorization contract
+        run: php tests/test-legal-access-control.php
       - name: Verify native legal-core architecture
         shell: bash
         run: |
