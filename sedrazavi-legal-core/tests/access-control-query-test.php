@@ -84,4 +84,4 @@ $privileged = new WP_Query(['post_type' => 'sr_legal_case']);
 SRLC_Access_Control::restrict_case_queries($privileged);
 srlc_assert($privileged->get('_srlc_owner_filter_user') === null, 'authorized case managers must not be restricted to own records');
 
-echo "PASS: legal case query isolation regression harness (4 scenarios)\n";
+echo "PASS: legal case query isolation regression harness (7 scenarios)\n";
