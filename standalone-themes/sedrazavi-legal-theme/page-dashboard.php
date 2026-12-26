@@ -12,12 +12,19 @@ get_header();
 <section class="sr-portal-card sr-portal-empty"><h2>ورود به حساب کاربری ضروری است</h2><p>برای مشاهده اطلاعات اختصاصی پرونده‌ها، ابتدا وارد حساب کاربری خود شوید.</p><a class="sr-button" href="<?php echo esc_url(wp_login_url(get_permalink())); ?>">ورود به پرتال موکلین</a></section>
 <?php else :
 $uid=get_current_user_id();
-$case_types=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Service::get_case_post_types():['sedrazavi_case','case','arbitration_case'];
-$all_cases=get_posts(['post_type'=>$case_types,'post_status'=>['private','publish'],'posts_per_page'=>50,'orderby'=>'date','order'=>'DESC']);
+$case_query=new WP_Query([
+ 'post_type'=>'sr_legal_case',
+ 'post_status'=>['private'],
+ 'posts_per_page'=>50,
+ 'orderby'=>'date',
+ 'order'=>'DESC',
+ 'suppress_filters'=>false,
+]);
 $owned_cases=[];
-foreach($all_cases as $case){
- $allowed=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Service::can_user_access_case($case,$uid):(class_exists('SRLC_Access_Control')?SRLC_Access_Control::user_can_view_case($uid,$case):((int)$case->post_author===$uid||(int)get_post_meta($case->ID,'_sedrazavi_client_user_id',true)===$uid||(int)get_post_meta($case->ID,'_client_user_id',true)===$uid||(int)get_post_meta($case->ID,'_srlc_client_user_id',true)===$uid));
- if($allowed){$owned_cases[]=$case;}
+if(class_exists('SRLC_Access_Control')){
+ foreach($case_query->posts as $case){
+  if(SRLC_Access_Control::user_can_view_case($uid,$case)){$owned_cases[]=$case;}
+ }
 }
 $primary_case=!empty($owned_cases)?$owned_cases[0]:null;
 $court_branch=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($primary_case->ID,'_court_branch',true)?:get_post_meta($primary_case->ID,'_srlc_court_branch',true)?:'ثبت نشده'):'پرونده فعالی ثبت نشده است';
