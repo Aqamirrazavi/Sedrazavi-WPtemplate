@@ -30,7 +30,7 @@ Status meanings:
 |---|---|---|
 | Separate lightweight theme and legal core plugin | Partial | PR #21 creates both. Older legal functionality remains split across Companion, Addons and the original theme. |
 | PHP 8.2+ and no React runtime in shipped legal product | Partial | New legal package requires PHP 8.2 and is PHP/Vanilla JS. The wider repository still has React source, bundles, shortcode adapters and conditional enqueue logic. |
-| Elementor native widgets | Partial | 31 generic native widget classes plus one separate legal-services widget. No complete 36-widget legal suite or editor runtime proof. |
+| Elementor native widgets | Partial | 31 generic native widget classes plus 5 native legal widgets (36 total when both plugins are active). The legal widgets are grouped in their own Elementor category; no editor runtime proof yet. |
 | Native Gutenberg support | Partial | Consultation block is native; a full Gutenberg block library for all legal workflows is absent. |
 | Six roles | Partial | PR #21 now provisions administrator plus senior_attorney, associate_attorney, paralegal, legal_client and legal_secretary, with per-case capability mapping. Legacy role manager uses a different role vocabulary. Role matrix runtime tests remain outstanding. |
 | Object-level case access / anti-IDOR | Partial | New legal core has object-level case capability mapping and assigned client/attorney/assistant IDs. Legacy matter portal also has ownership checks. No independent adversarial runtime test has been run. |
@@ -54,7 +54,7 @@ Status meanings:
 | E-signature with OTP | Missing | No verified contract signing workflow with consent evidence, document hash, signer identity, OTP proof and legal review. |
 | ODR, virtual hearing and petition builder | Partial | Legacy ODR module and React components exist; the old addon uses shortcodes and AJAX. Not migrated into the canonical native legal core. |
 | Legal intelligence / contract review | Partial | Existing keyword heuristics and React tools exist. Not an authoritative legal AI engine; must show source citations, jurisdiction, review date and human-review warning. |
-| 36 legal Elementor widgets | Partial | 31 generic UAS widgets and 1 legal widget are present in separate packs. Four or more dedicated widgets and unified registration/QA are missing. |
+| 36 legal Elementor widgets | Partial | 31 generic UAS widgets and 5 native legal widgets are present in separate packages. The 36-widget availability target is met at source level when both are installed; a single consolidated legal-only pack and runtime/editor QA remain open. |
 | 29 editable templates / 3 popups | Partial | 33 JSON files exist in the generic suite; the CSV marks import, editor open, save, frontend render and responsive checks NOT_RUN. Not all are legal templates. |
 | Five dynamic Elementor tags | Missing / not verified | No canonical legal dynamic-tag provider and runtime registration evidence was confirmed. Pro-only tags must degrade safely when Pro is absent. |
 | Elementor Site Settings / global tokens | Partial | Generic design tokens and theme CSS exist; legal brand settings are now configurable. Complete token sync with Elementor Kit and Free/Pro parity is unverified. |
@@ -75,6 +75,9 @@ Status meanings:
 1. Added `includes/class-access-control.php` with six-role identity (administrator plus five legal roles), explicit capabilities and object-level authorization for private cases.
 2. Replaced blanket `manage_options` case access with per-case client, assigned-attorney, assistant and author checks. The case CPT remains non-public and excluded from public REST.
 3. Added case assignment fields for client, responsible attorney and assistant.
+4. Added list-query filtering so private case lists are restricted to assigned client/staff records as well as singular capability checks.
+5. Added four additional native Elementor widgets: attorney profile, expertise grid, legal FAQ and consultation CTA; the legal category now contains five widgets total.
+6. Added native single-service, service-archive and expertise-taxonomy templates, enabling structured dynamic specialty landing pages rather than publishing thin duplicate pages.
 4. Updated the client dashboard to use the canonical `_srlc_*` metadata and the access-control service where available.
 5. Added a cache-safe nonce refresh REST endpoint with `Cache-Control: no-store`, plus a one-time IP-bound anti-replay token for the public consultation form.
 6. Added an accessible live status region and client-side refresh with graceful failure. The server-side POST flow remains available without JavaScript when the initial page token is fresh.
@@ -121,7 +124,7 @@ These changes are recommended before implementing the remaining phases:
 
 ## Verified CI evidence
 
-For commit `3ecadb4c35ec87e2ca6006d58b59e89a0bfae26e`, GitHub Actions run `51973589797` completed successfully:
+For commit `3ecadb4c35ec87e2ca6006d58b59e89a0bfae26e`, GitHub Actions run `51973589797` completed successfully. Newer access-control, template and widget changes have a fresh CI run pending; do not extend this earlier result to later commits:
 - PHP lint: success.
 - No `do_shortcode` / `add_shortcode` dependency in `sedrazavi-legal-core`: success.
 
