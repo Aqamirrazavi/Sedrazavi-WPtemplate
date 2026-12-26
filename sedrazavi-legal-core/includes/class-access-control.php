@@ -12,6 +12,7 @@ final class SRLC_Access_Control {
     public static function boot() {
         add_action('init', [__CLASS__, 'sync_roles'], 1);
         add_filter('map_meta_cap', [__CLASS__, 'map_case_capabilities'], 20, 4);
+        add_action('pre_get_posts', [__CLASS__, 'restrict_case_queries'], 20);
     }
 
     /**
@@ -34,14 +35,14 @@ final class SRLC_Access_Control {
             ],
             'paralegal' => [
                 'read' => true, 'upload_files' => true,
-                'read_sr_legal_cases' => true, 'edit_sr_legal_cases' => true,
+                'read_sr_legal_cases' => true, 'read_private_sr_legal_cases' => true, 'edit_sr_legal_cases' => true,
             ],
             'legal_client' => [
-                'read' => true, 'read_sr_legal_cases' => true,
+                'read' => true, 'read_sr_legal_cases' => true, 'read_private_sr_legal_cases' => true,
             ],
             'legal_secretary' => [
                 'read' => true, 'manage_srlc_consultations' => true,
-                'read_sr_legal_cases' => true,
+                'read_sr_legal_cases' => true, 'read_private_sr_legal_cases' => true,
             ],
         ];
 
@@ -135,6 +136,31 @@ final class SRLC_Access_Control {
         }
 
         return ['do_not_allow'];
+    }
+
+    /**
+     * Restrict list queries as well as singular reads; never expose all private
+     * case titles merely because a role can query private post statuses.
+     */
+    public static function restrict_case_queries($query) {
+        if (is_admin() && !$query->is_main_query()) { return; }
+        $post_type = $query->get('post_type');
+        if (!in_array('sr_legal_case', (array) $post_type, true) && 'sr_legal_case' !== $post_type) { return; }
+        $user_id = get_current_user_id();
+        if (!$user_id || current_user_can('manage_options') || current_user_can('sr_legal_manage_all_cases')) { return; }
+        $ownership = [
+            'relation' => 'OR',
+            ['key'=>'_srlc_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+            ['key'=>'_srlc_assigned_attorney_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+            ['key'=>'_srlc_assistant_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+            ['key'=>'_srlc_legacy_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+        ];
+        $existing = $query->get('meta_query');
+        if (is_array($existing) && !empty($existing)) {
+            $query->set('meta_query', ['relation'=>'AND', $existing, $ownership]);
+        } else {
+            $query->set('meta_query', $ownership);
+        }
     }
 
     public static function user_can_view_case($user_id, $post) {
