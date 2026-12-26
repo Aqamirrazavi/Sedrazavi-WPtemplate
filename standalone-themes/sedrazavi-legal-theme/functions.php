@@ -1,84 +1,96 @@
 <?php
 /**
- * SedRazavi Legal Firm Standalone Parent Theme Functions
+ * SedRazavi Legal Firm standalone theme.
  *
- * @package SedRazavi_Child_Legal
- * @version 5.0.0
+ * @package SedRazavi_Legal
+ * @version 7.0.0
  */
+if (!defined('ABSPATH')) { exit; }
 
-if (!defined('ABSPATH')) {
-    exit;
+if (!defined('SR_LEGAL_THEME_VERSION')) { define('SR_LEGAL_THEME_VERSION', '7.0.0'); }
+if (!defined('SR_LEGAL_THEME_DIR')) { define('SR_LEGAL_THEME_DIR', get_template_directory()); }
+if (!defined('SR_LEGAL_THEME_URI')) { define('SR_LEGAL_THEME_URI', get_template_directory_uri()); }
+
+function sr_legal_theme_setup() {
+    load_theme_textdomain('sedrazavi-legal-theme', SR_LEGAL_THEME_DIR . '/languages');
+    add_theme_support('title-tag');
+    add_theme_support('post-thumbnails');
+    add_theme_support('custom-logo', ['height'=>72,'width'=>260,'flex-height'=>true,'flex-width'=>true]);
+    add_theme_support('automatic-feed-links');
+    add_theme_support('align-wide');
+    add_theme_support('wp-block-styles');
+    add_theme_support('responsive-embeds');
+    add_theme_support('editor-styles');
+    add_editor_style('assets/css/legal-design-system.css');
+    add_theme_support('html5', ['search-form','comment-form','comment-list','gallery','caption','style','script']);
+    add_theme_support('elementor');
+    add_post_type_support('page', 'elementor');
+    add_post_type_support('post', 'elementor');
+    add_image_size('sr-legal-card', 720, 480, true);
+    register_nav_menus([
+        'primary' => esc_html__('منوی اصلی', 'sedrazavi-legal-theme'),
+        'footer' => esc_html__('منوی پایین صفحه', 'sedrazavi-legal-theme'),
+    ]);
 }
+add_action('after_setup_theme', 'sr_legal_theme_setup');
 
-add_action('wp_enqueue_scripts', function() {
-    wp_enqueue_style('sedrazavi-legal-theme-style', get_stylesheet_uri(), [], '6.0.0');
-}, 20);
+function sr_legal_enqueue_assets() {
+    $relative = '/assets/css/legal-design-system.css';
+    $path = SR_LEGAL_THEME_DIR . $relative;
+    if (is_readable($path)) {
+        wp_enqueue_style('sr-legal-design-system', SR_LEGAL_THEME_URI . $relative, [], (string) filemtime($path));
+    }
+}
+add_action('wp_enqueue_scripts', 'sr_legal_enqueue_assets', 20);
+
+function sr_legal_body_classes($classes) {
+    $classes[] = 'sr-legal-site';
+    return $classes;
+}
+add_filter('body_class', 'sr_legal_body_classes');
+
+function sr_legal_customizer($wp_customize) {
+    $wp_customize->add_section('sr_legal_identity', [
+        'title' => esc_html__('هویت دفتر حقوقی', 'sedrazavi-legal-theme'),
+        'priority' => 30,
+    ]);
+    $fields = [
+        'sr_legal_eyebrow' => ['عنوان کوتاه بالای تیتر', 'وکیل شما در مسیر تصمیم‌های مهم'],
+        'sr_legal_hero_title' => ['تیتر اصلی صفحه نخست', 'دفاعی دقیق، راهبردی روشن، <em>اعتمادی ماندگار</em>'],
+        'sr_legal_hero_text' => ['توضیح کوتاه صفحه نخست', 'ارائه خدمات حقوقی و وکالتی با رویکردی مسئولانه، شفاف و مبتنی بر تحلیل دقیق پرونده.'],
+        'sr_legal_phone' => ['شماره تماس', ''],
+        'sr_legal_consult_url' => ['نشانی صفحه درخواست مشاوره', home_url('/contact/')],
+    ];
+    foreach ($fields as $id => $field) {
+        $wp_customize->add_setting($id, ['default'=>$field[1], 'sanitize_callback'=>'sanitize_text_field']);
+        $wp_customize->add_control($id, ['label'=>$field[0], 'section'=>'sr_legal_identity', 'type'=>'text']);
+    }
+}
+add_action('customize_register', 'sr_legal_customizer');
+
+/**
+ * Elementor remains optional. Render only pages actually authored with Elementor.
+ */
+function sedrazavi_standalone_vertical_slug() { return 'sedrazavi-legal-theme'; }
+function sedrazavi_standalone_try_render_elementor($fallback_template_slug = '') {
+    if (!did_action('elementor/loaded') || !class_exists('\\Elementor\\Plugin')) { return false; }
+    $page_id = (int) get_queried_object_id();
+    $mode = $page_id ? get_post_meta($page_id, '_elementor_edit_mode', true) : '';
+    $data = $page_id ? get_post_meta($page_id, '_elementor_data', true) : '';
+    if ($mode === 'builder' && !empty($data)) {
+        while (have_posts()) { the_post(); the_content(); }
+        return true;
+    }
+    if (!$fallback_template_slug || ($page_id && function_exists('has_blocks') && has_blocks((string)get_post_field('post_content', $page_id)))) { return false; }
+    $templates = get_posts([
+        'post_type'=>'elementor_library','post_status'=>'publish','posts_per_page'=>1,
+        'meta_key'=>'_uas_template_slug','meta_value'=>sanitize_key($fallback_template_slug),
+    ]);
+    if (!$templates || !isset(\\Elementor\\Plugin::$instance->frontend)) { return false; }
+    echo \\Elementor\\Plugin::$instance->frontend->get_builder_content_for_display((int)$templates[0]->ID);
+    return true;
+}
 
 add_action('after_switch_theme', function() {
     update_option('sedrazavi_active_archetype', 'legal-firm');
-    update_option('sedrazavi_header_style', 'frosted-glass');
-    update_option('sedrazavi_footer_style', 'modern-cards');
-    update_option('sedrazavi_vector_canvas', 'solid-minimal');
 });
-
-// Standalone theme features
-add_action('after_setup_theme', function() {
-    add_theme_support('title-tag');
-    add_theme_support('post-thumbnails');
-    add_theme_support('align-wide');
-    add_theme_support('responsive-embeds');
-    add_theme_support('html5', ['search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script']);
-});
-
-if (!function_exists('sedrazavi_standalone_vertical_slug')) {
-    function sedrazavi_standalone_vertical_slug() {
-        return 'sedrazavi-legal-theme';
-    }
-}
-
-if (!function_exists('sedrazavi_standalone_try_render_elementor')) {
-    function sedrazavi_standalone_try_render_elementor($fallback_template_slug = '') {
-        if (!did_action('elementor/loaded') || !class_exists('\\Elementor\\Plugin')) {
-            return false;
-        }
-        $page_id = function_exists('get_queried_object_id') ? (int) get_queried_object_id() : 0;
-        $mode    = $page_id > 0 ? get_post_meta($page_id, '_elementor_edit_mode', true) : '';
-        $data    = $page_id > 0 ? get_post_meta($page_id, '_elementor_data', true) : '';
-        if ($mode === 'builder' && !empty($data)) {
-            echo '<div class="sedrazavi-elementor-migrated-page" data-elementor-source="page">';
-            while (have_posts()) {
-                the_post();
-                the_content();
-            }
-            echo '</div>';
-            return true;
-        }
-        if (empty($fallback_template_slug)) {
-            return false;
-        }
-        if ($page_id > 0 && function_exists('has_blocks')) {
-            $raw = (string) get_post_field('post_content', $page_id);
-            if ($raw !== '' && has_blocks($raw)) {
-                return false;
-            }
-        }
-        $templates = get_posts([
-            'post_type'      => 'elementor_library',
-            'post_status'    => 'publish',
-            'posts_per_page' => 1,
-            'meta_key'       => '_uas_template_slug',
-            'meta_value'     => sanitize_key($fallback_template_slug),
-        ]);
-        if (empty($templates)) {
-            return false;
-        }
-        $instance = \Elementor\Plugin::$instance ?? null;
-        if (!$instance || !isset($instance->frontend) || !method_exists($instance->frontend, 'get_builder_content_for_display')) {
-            return false;
-        }
-        echo '<div class="sedrazavi-elementor-migrated-page" data-elementor-source="standalone-kit">';
-        echo $instance->frontend->get_builder_content_for_display((int) $templates[0]->ID);
-        echo '</div>';
-        return true;
-    }
-}
