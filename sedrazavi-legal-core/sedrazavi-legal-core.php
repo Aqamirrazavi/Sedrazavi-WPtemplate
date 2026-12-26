@@ -1,0 +1,113 @@
+<?php
+/**
+ * Plugin Name: SedRazavi Legal Core
+ * Description: هسته مستقل و بومی خدمات حقوقی، پرونده‌های محرمانه و درخواست مشاوره؛ بدون وابستگی به شورت‌کد یا صفحه‌ساز.
+ * Version: 1.0.0
+ * Requires at least: 6.4
+ * Requires PHP: 7.4
+ * Text Domain: sedrazavi-legal-core
+ * License: GPL-2.0-or-later
+ */
+if (!defined('ABSPATH')) { exit; }
+define('SRLC_VERSION', '1.0.0');
+final class SedRazavi_Legal_Core {
+ private static $instance = null;
+ public static function instance() { if (null === self::$instance) { self::$instance = new self(); } return self::$instance; }
+ private function __construct() {
+  add_action('init', [$this,'register_content_types']);
+  add_action('init', [$this,'register_consultation_block']);
+  add_action('admin_post_nopriv_srlc_submit_consultation', [$this,'handle_consultation']);
+  add_action('admin_post_srlc_submit_consultation', [$this,'handle_consultation']);
+  add_action('add_meta_boxes', [$this,'register_meta_boxes']);
+  add_action('save_post_sr_legal_case', [$this,'save_case_meta'], 10, 2);
+  add_filter('manage_sr_legal_case_posts_columns', [$this,'case_columns']);
+  add_action('manage_sr_legal_case_posts_custom_column', [$this,'render_case_column'], 10, 2);
+ }
+ public function register_content_types() {
+  register_post_type('sr_legal_service', [
+   'labels'=>['name'=>__('خدمات حقوقی','sedrazavi-legal-core'),'singular_name'=>__('خدمت حقوقی','sedrazavi-legal-core')],
+   'public'=>true,'show_in_rest'=>true,'has_archive'=>true,'menu_icon'=>'dashicons-hammer',
+   'supports'=>['title','editor','excerpt','thumbnail','page-attributes','revisions'],'rewrite'=>['slug'=>'legal-services'],'menu_position'=>25,
+  ]);
+  register_post_type('sr_legal_case', [
+   'labels'=>['name'=>__('پرونده‌های حقوقی','sedrazavi-legal-core'),'singular_name'=>__('پرونده حقوقی','sedrazavi-legal-core')],
+   'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>true,
+   'show_in_rest'=>false,'has_archive'=>false,'menu_icon'=>'dashicons-lock','supports'=>['title','editor','author','revisions'],
+   'capability_type'=>['sr_legal_case','sr_legal_cases'],'map_meta_cap'=>true,
+  ]);
+  register_post_type('sr_legal_consultation', [
+   'labels'=>['name'=>__('درخواست‌های مشاوره','sedrazavi-legal-core'),'singular_name'=>__('درخواست مشاوره','sedrazavi-legal-core')],
+   'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>'edit.php?post_type=sr_legal_case',
+   'show_in_rest'=>false,'has_archive'=>false,'supports'=>['title','editor'],
+  ]);
+  register_taxonomy('sr_legal_expertise',['sr_legal_service'],[
+   'labels'=>['name'=>__('حوزه‌های تخصصی','sedrazavi-legal-core'),'singular_name'=>__('حوزه تخصصی','sedrazavi-legal-core')],
+   'public'=>true,'show_in_rest'=>true,'hierarchical'=>true,'rewrite'=>['slug'=>'legal-expertise'],
+  ]);
+ }
+ public function register_consultation_block() {
+  register_block_type('sedrazavi-legal-core/consultation-form',[
+   'api_version'=>3,'title'=>__('فرم درخواست مشاوره حقوقی','sedrazavi-legal-core'),'category'=>'widgets','icon'=>'forms',
+   'description'=>__('فرم امن ثبت درخواست مشاوره؛ بدون شورت‌کد.','sedrazavi-legal-core'),
+   'supports'=>['html'=>false,'align'=>['wide','full']],'render_callback'=>[$this,'render_consultation_block'],
+  ]);
+ }
+ public function render_consultation_block($attributes=[], $content='') {
+  $success=isset($_GET['srlc_sent']) && '1'===sanitize_text_field(wp_unslash($_GET['srlc_sent']));
+  ob_start(); ?>
+  <section class="srlc-form-wrap" aria-labelledby="srlc-form-title">
+   <h2 id="srlc-form-title"><?php esc_html_e('درخواست مشاوره حقوقی','sedrazavi-legal-core'); ?></h2>
+   <?php if ($success) : ?><p role="status"><?php esc_html_e('درخواست شما ثبت شد. برای هماهنگی با شما تماس گرفته خواهد شد.','sedrazavi-legal-core'); ?></p><?php endif; ?>
+   <form class="srlc-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+    <input type="hidden" name="action" value="srlc_submit_consultation"><?php wp_nonce_field('srlc_consultation','srlc_nonce'); ?>
+    <p><label for="srlc-name"><?php esc_html_e('نام و نام خانوادگی','sedrazavi-legal-core'); ?></label><input id="srlc-name" name="fullname" type="text" autocomplete="name" maxlength="120" required></p>
+    <p><label for="srlc-phone"><?php esc_html_e('شماره تماس','sedrazavi-legal-core'); ?></label><input id="srlc-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required></p>
+    <p><label for="srlc-email"><?php esc_html_e('ایمیل (اختیاری)','sedrazavi-legal-core'); ?></label><input id="srlc-email" name="email" type="email" autocomplete="email" maxlength="190"></p>
+    <p><label for="srlc-topic"><?php esc_html_e('موضوع درخواست','sedrazavi-legal-core'); ?></label><select id="srlc-topic" name="topic" required><option value=""><?php esc_html_e('انتخاب کنید','sedrazavi-legal-core'); ?></option><?php foreach (['مشاوره حقوقی','امور کیفری','قراردادها و امور تجاری','امور خانواده','املاک و مستغلات','سایر موضوعات'] as $topic) : ?><option value="<?php echo esc_attr($topic); ?>"><?php echo esc_html($topic); ?></option><?php endforeach; ?></select></p>
+    <p><label for="srlc-message"><?php esc_html_e('شرح کوتاه موضوع (از درج اطلاعات بسیار محرمانه خودداری کنید)','sedrazavi-legal-core'); ?></label><textarea id="srlc-message" name="message" rows="5" maxlength="3000" required></textarea></p>
+    <div class="srlc-honeypot" aria-hidden="true"><label for="srlc-website">Website</label><input id="srlc-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <p><label><input type="checkbox" name="consent" value="1" required> <?php esc_html_e('با ثبت این فرم، با تماس دفتر برای بررسی درخواست موافقم.','sedrazavi-legal-core'); ?></label></p>
+    <button type="submit"><?php esc_html_e('ثبت درخواست','sedrazavi-legal-core'); ?></button>
+   </form>
+  </section>
+  <?php return ob_get_clean();
+ }
+ public function handle_consultation() {
+  if (!isset($_POST['srlc_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['srlc_nonce'])),'srlc_consultation')) { wp_die(esc_html__('درخواست معتبر نیست.','sedrazavi-legal-core'),'', ['response'=>403]); }
+  if (!empty($_POST['website'])) { wp_die(esc_html__('درخواست ثبت نشد.','sedrazavi-legal-core'),'', ['response'=>400]); }
+  if (empty($_POST['consent'])) { wp_die(esc_html__('تأیید رضایت الزامی است.','sedrazavi-legal-core'),'', ['response'=>400]); }
+  $name=isset($_POST['fullname'])?sanitize_text_field(wp_unslash($_POST['fullname'])):'';
+  $phone=isset($_POST['phone'])?sanitize_text_field(wp_unslash($_POST['phone'])):'';
+  $email=isset($_POST['email'])?sanitize_email(wp_unslash($_POST['email'])):'';
+  $topic=isset($_POST['topic'])?sanitize_text_field(wp_unslash($_POST['topic'])):'';
+  $message=isset($_POST['message'])?sanitize_textarea_field(wp_unslash($_POST['message'])):'';
+  if (!$name || !$phone || !$topic || !$message || strlen(preg_replace('/\D/','',$phone))<8) { wp_die(esc_html__('لطفاً اطلاعات الزامی را به‌درستی تکمیل کنید.','sedrazavi-legal-core'),'', ['response'=>400]); }
+  $rate_key='srlc_rate_'.hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'').wp_salt('nonce'));
+  if (get_transient($rate_key)) { wp_die(esc_html__('درخواست دیگری اخیراً ثبت شده است. کمی بعد تلاش کنید.','sedrazavi-legal-core'),'', ['response'=>429]); }
+  set_transient($rate_key,1,10*MINUTE_IN_SECONDS);
+  $post_id=wp_insert_post(['post_type'=>'sr_legal_consultation','post_status'=>'private','post_title'=>sprintf(__('درخواست مشاوره: %s','sedrazavi-legal-core'),$name),'post_content'=>$message],true);
+  if (is_wp_error($post_id)) { wp_die(esc_html__('ثبت درخواست با خطا روبه‌رو شد.','sedrazavi-legal-core'),'', ['response'=>500]); }
+  update_post_meta($post_id,'_srlc_name',$name); update_post_meta($post_id,'_srlc_phone',$phone);
+  update_post_meta($post_id,'_srlc_email',$email); update_post_meta($post_id,'_srlc_topic',$topic);
+  update_post_meta($post_id,'_srlc_consent_at',current_time('mysql'));
+  $admin_email=sanitize_email(get_option('admin_email'));
+  if ($admin_email && is_email($admin_email)) { wp_mail($admin_email,__('درخواست مشاوره جدید','sedrazavi-legal-core'),sprintf("نام: %s\nتلفن: %s\nموضوع: %s\nبرای مشاهده جزئیات وارد پیشخوان شوید.",$name,$phone,$topic)); }
+  $redirect=wp_get_referer()?wp_get_referer():home_url('/');
+  wp_safe_redirect(add_query_arg('srlc_sent','1',$redirect)); exit;
+ }
+ public function register_meta_boxes() { add_meta_box('srlc_case_details',__('اطلاعات پرونده (محرمانه)','sedrazavi-legal-core'),[$this,'render_case_meta'],'sr_legal_case','normal','high'); }
+ public function render_case_meta($post) {
+  wp_nonce_field('srlc_save_case','srlc_case_nonce');
+  $fields=['case_number'=>__('شماره پرونده','sedrazavi-legal-core'),'client_user_id'=>__('شناسه کاربری موکل','sedrazavi-legal-core'),'court_branch'=>__('مرجع رسیدگی','sedrazavi-legal-core'),'case_status'=>__('وضعیت پرونده','sedrazavi-legal-core')];
+  foreach($fields as $key=>$label){$value=get_post_meta($post->ID,'_srlc_'.$key,true);echo '<p><label for="srlc_'.esc_attr($key).'">'.esc_html($label).'</label><br><input class="widefat" id="srlc_'.esc_attr($key).'" name="srlc_case['.esc_attr($key).']" value="'.esc_attr($value).'"></p>';}
+  echo '<p>'.esc_html__('اطلاعات فقط در پیشخوان قابل مشاهده است.','sedrazavi-legal-core').'</p>';
+ }
+ public function save_case_meta($post_id,$post) {
+  if (!isset($_POST['srlc_case_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['srlc_case_nonce'])),'srlc_save_case')) return;
+  if ((defined('DOING_AUTOSAVE')&&DOING_AUTOSAVE)||!current_user_can('edit_post',$post_id)||!isset($_POST['srlc_case'])||!is_array($_POST['srlc_case'])) return;
+  foreach(['case_number','client_user_id','court_branch','case_status'] as $key){if(isset($_POST['srlc_case'][$key])) update_post_meta($post_id,'_srlc_'.$key,sanitize_text_field(wp_unslash($_POST['srlc_case'][$key])));}
+ }
+ public function case_columns($columns){$columns['srlc_case_number']=__('شماره پرونده','sedrazavi-legal-core');$columns['srlc_case_status']=__('وضعیت','sedrazavi-legal-core');return $columns;}
+ public function render_case_column($column,$post_id){if('srlc_case_number'===$column)echo esc_html(get_post_meta($post_id,'_srlc_case_number',true));if('srlc_case_status'===$column)echo esc_html(get_post_meta($post_id,'_srlc_case_status',true));}
+}
+SedRazavi_Legal_Core::instance();
