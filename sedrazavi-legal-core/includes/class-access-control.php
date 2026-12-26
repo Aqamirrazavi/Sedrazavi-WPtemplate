@@ -100,8 +100,8 @@ final class SRLC_Access_Control {
             return ['read'];
         }
 
-        $client_id = (int) get_post_meta($post->ID, '_srlc_client_user_id', true);
-        $attorney_id = (int) get_post_meta($post->ID, '_srlc_assigned_attorney_id', true);
+        $client_id = (int) (get_post_meta($post->ID, '_srlc_client_user_id', true) ?: get_post_meta($post->ID, '_sedrazavi_client_user_id', true) ?: get_post_meta($post->ID, '_client_user_id', true));
+        $attorney_id = (int) (get_post_meta($post->ID, '_srlc_assigned_attorney_id', true) ?: get_post_meta($post->ID, '_sedrazavi_assigned_lawyer_id', true));
         $assistant_id = (int) get_post_meta($post->ID, '_srlc_assistant_user_id', true);
         $is_client = ($client_id > 0 && $client_id === (int) $user_id);
         $is_assigned_attorney = ($attorney_id > 0 && $attorney_id === (int) $user_id);
@@ -153,7 +153,9 @@ final class SRLC_Access_Control {
             ['key'=>'_srlc_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
             ['key'=>'_srlc_assigned_attorney_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
             ['key'=>'_srlc_assistant_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-            ['key'=>'_srlc_legacy_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+            ['key'=>'_sedrazavi_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+            ['key'=>'_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
+            ['key'=>'_sedrazavi_assigned_lawyer_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
         ];
         $existing = $query->get('meta_query');
         if (is_array($existing) && !empty($existing)) {
