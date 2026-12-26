@@ -13,6 +13,9 @@ $services = post_type_exists('sr_legal_service') ? get_posts([
     'order' => 'ASC',
 ]) : [];
 $phone = get_theme_mod('sr_legal_phone', '');
+$attorney_name = get_theme_mod('sr_legal_attorney_name', '');
+$license_number = get_theme_mod('sr_legal_license_number', '');
+$bar_association = get_theme_mod('sr_legal_bar_association', '');
 $consult_url = get_theme_mod('sr_legal_consult_url', home_url('/contact/'));
 ?>
 <main id="primary">
@@ -21,7 +24,7 @@ $consult_url = get_theme_mod('sr_legal_consult_url', home_url('/contact/'));
 <h1><?php echo wp_kses_post(get_theme_mod('sr_legal_hero_title', 'دفاعی دقیق، راهبردی روشن، <em>اعتمادی ماندگار</em>')); ?></h1>
 <p class="sr-hero-copy"><?php echo esc_html(get_theme_mod('sr_legal_hero_text', 'ارائه خدمات حقوقی و وکالتی با رویکردی مسئولانه، شفاف و مبتنی بر تحلیل دقیق پرونده؛ از مشاوره نخست تا پیگیری حرفه‌ای موضوع.')); ?></p>
 <div class="sr-hero-actions"><a class="sr-button sr-button--gold" href="<?php echo esc_url($consult_url); ?>">درخواست مشاوره <span aria-hidden="true">←</span></a><a class="sr-button sr-button--outline" href="#legal-services">آشنایی با حوزه‌های تخصصی</a></div></div>
-<aside class="sr-hero-panel"><span class="sr-panel-kicker">رویکرد حرفه‌ای ما</span><h2 class="sr-panel-title">هر پرونده، یک مسیر مستقل و سنجیده</h2><ul class="sr-trust-list"><li>بررسی مستندات و ارزیابی واقع‌بینانه موقعیت حقوقی</li><li>تبیین مسیر، هزینه‌ها و ریسک‌ها پیش از اقدام</li><li>ارتباط منظم و حفظ محرمانگی اطلاعات موکل</li><li>پیگیری مسئولانه و گزارش‌دهی شفاف</li></ul></aside>
+<aside class="sr-hero-panel"><span class="sr-panel-kicker">رویکرد حرفه‌ای ما</span><h2 class="sr-panel-title">هر پرونده، یک مسیر مستقل و سنجیده</h2><?php if($attorney_name || $license_number || $bar_association): ?><div class="sr-attorney-credentials"><?php if($attorney_name): ?><strong><?php echo esc_html($attorney_name); ?></strong><?php endif; ?><?php if($license_number): ?><span>شماره پروانه: <bdi class="sr-ltr-isolate" dir="ltr"><?php echo esc_html($license_number); ?></bdi></span><?php endif; ?><?php if($bar_association): ?><span><?php echo esc_html($bar_association); ?></span><?php endif; ?><small>اطلاعات هویتی درج‌شده توسط مدیریت دفتر</small></div><?php endif; ?><ul class="sr-trust-list"><li>بررسی مستندات و ارزیابی واقع‌بینانه موقعیت حقوقی</li><li>تبیین مسیر، هزینه‌ها و ریسک‌ها پیش از اقدام</li><li>ارتباط منظم و حفظ محرمانگی اطلاعات موکل</li><li>پیگیری مسئولانه و گزارش‌دهی شفاف</li></ul></aside>
 </div></section>
 <section class="sr-section sr-section--white" id="legal-services"><div class="sr-container"><header class="sr-section-head"><span class="sr-eyebrow">حوزه‌های فعالیت</span><h2>خدمات حقوقی متناسب با مسئله شما</h2><p>از مشاوره و تنظیم اسناد تا نمایندگی و پیگیری دعاوی؛ خدمات بر اساس ماهیت و نیاز هر موضوع ارائه می‌شود.</p></header>
 <div class="sr-services-grid"><?php
