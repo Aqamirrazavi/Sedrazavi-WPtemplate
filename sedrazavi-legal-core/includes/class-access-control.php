@@ -27,7 +27,7 @@ final class SRLC_Access_Control {
                 'edit_sr_legal_cases' => true, 'edit_others_sr_legal_cases' => true,
                 'publish_sr_legal_cases' => true, 'read_private_sr_legal_cases' => true,
                 'delete_sr_legal_cases' => true, 'delete_others_sr_legal_cases' => true,
-                'manage_srlc_consultations' => true, 'manage_srlc_firm_settings' => true,
+                'manage_srlc_consultations' => true, 'manage_srlc_firm_settings' => true, 'manage_srlc_case_assignments' => true,
             ],
             'associate_attorney' => [
                 'read' => true, 'upload_files' => true,
@@ -63,7 +63,7 @@ final class SRLC_Access_Control {
         if ($admin) {
             foreach ([
                 'sr_legal_manage_all_cases', 'manage_srlc_consultations',
-                'manage_srlc_firm_settings', 'edit_sr_legal_cases',
+                'manage_srlc_firm_settings', 'manage_srlc_case_assignments', 'edit_sr_legal_cases',
                 'edit_others_sr_legal_cases', 'publish_sr_legal_cases',
                 'read_private_sr_legal_cases', 'delete_sr_legal_cases',
                 'delete_others_sr_legal_cases', 'read_sr_legal_cases'
