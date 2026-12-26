@@ -13,6 +13,7 @@ final class SRLC_Access_Control {
         add_action('init', [__CLASS__, 'sync_roles'], 1);
         add_filter('map_meta_cap', [__CLASS__, 'map_case_capabilities'], 20, 4);
         add_action('pre_get_posts', [__CLASS__, 'restrict_case_queries'], 20);
+        add_filter('posts_where', [__CLASS__, 'filter_case_owner_where'], 20, 2);
     }
 
     /**
@@ -151,24 +152,58 @@ final class SRLC_Access_Control {
     public static function restrict_case_queries($query) {
         if (is_admin() && !$query->is_main_query()) { return; }
         $post_type = $query->get('post_type');
-        if (!in_array('sr_legal_case', (array) $post_type, true) && 'sr_legal_case' !== $post_type) { return; }
+        $types = (array) $post_type;
+        if (!in_array('sr_legal_case', $types, true) && 'sr_legal_case' !== $post_type) { return; }
+
         $user_id = get_current_user_id();
-        if (!$user_id || current_user_can('manage_options') || current_user_can('sr_legal_manage_all_cases')) { return; }
-        $ownership = [
-            'relation' => 'OR',
-            ['key'=>'_srlc_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-            ['key'=>'_srlc_assigned_attorney_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-            ['key'=>'_srlc_assistant_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-            ['key'=>'_sedrazavi_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-            ['key'=>'_client_user_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-            ['key'=>'_sedrazavi_assigned_lawyer_id','value'=>$user_id,'compare'=>'=','type'=>'NUMERIC'],
-        ];
-        $existing = $query->get('meta_query');
-        if (is_array($existing) && !empty($existing)) {
-            $query->set('meta_query', ['relation'=>'AND', $existing, $ownership]);
-        } else {
-            $query->set('meta_query', $ownership);
+        if (!$user_id) {
+            // Fail closed even when a caller explicitly requests private statuses.
+            $query->set('post__in', [0]);
+            return;
         }
+        if (current_user_can('manage_options') || current_user_can('sr_legal_manage_all_cases')) { return; }
+
+        // Include both explicit ownership/assignment and the canonical post author.
+        // The SQL clause is scoped to sr_legal_case so mixed post-type queries do
+        // not accidentally expose unrelated records.
+        $query->set('_srlc_owner_filter_user', (int) $user_id);
+    }
+
+    /**
+     * Enforce owner filtering for list/search queries, including post_author.
+     * This complements map_meta_cap, which protects singular object operations.
+     */
+    public static function filter_case_owner_where($where, $query) {
+        global $wpdb;
+        $user_id = (int) $query->get('_srlc_owner_filter_user');
+        if ($user_id <= 0) { return $where; }
+
+        $types = (array) $query->get('post_type');
+        if (!in_array('sr_legal_case', $types, true) && 'sr_legal_case' !== $query->get('post_type')) {
+            return $where;
+        }
+
+        $meta_keys = [
+            '_srlc_client_user_id',
+            '_srlc_assigned_attorney_id',
+            '_srlc_assistant_user_id',
+            '_sedrazavi_client_user_id',
+            '_client_user_id',
+            '_sedrazavi_assigned_lawyer_id',
+        ];
+        $placeholders = implode(',', array_fill(0, count($meta_keys), '%s'));
+        $meta_values = array_merge([$user_id], $meta_keys, [(string) $user_id]);
+        $ownership_sql = $wpdb->prepare(
+            "({$wpdb->posts}.post_author = %d OR EXISTS (SELECT 1 FROM {$wpdb->postmeta} srlc_owner_meta WHERE srlc_owner_meta.post_id = {$wpdb->posts}.ID AND srlc_owner_meta.meta_key IN ({$placeholders}) AND srlc_owner_meta.meta_value = %s))",
+            ...$meta_values
+        );
+
+        if (count($types) > 1) {
+            $where .= $wpdb->prepare(" AND ({$wpdb->posts}.post_type <> %s OR {$ownership_sql})", 'sr_legal_case');
+        } else {
+            $where .= " AND {$ownership_sql}";
+        }
+        return $where;
     }
 
     public static function user_can_view_case($user_id, $post) {
