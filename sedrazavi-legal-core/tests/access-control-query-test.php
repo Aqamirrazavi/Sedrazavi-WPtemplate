@@ -41,7 +41,9 @@ function srlc_assert($condition, $message) {
 
 $anonymous = new WP_Query(['post_type' => 'sr_legal_case', 'post_status' => 'private']);
 SRLC_Access_Control::restrict_case_queries($anonymous);
-srlc_assert($anonymous->get('post__in') === [0], 'anonymous case queries must fail closed');
+srlc_assert($anonymous->get('_srlc_deny_case_rows') === true, 'anonymous case queries must fail closed');
+$anonymous_where = SRLC_Access_Control::filter_case_owner_where(' WHERE 1=1', $anonymous);
+srlc_assert(strpos($anonymous_where, "post_type <> 'sr_legal_case'") !== false, 'anonymous case SQL must exclude confidential records');
 
 $GLOBALS['srlc_test_user_id'] = 42;
 $owned = new WP_Query(['post_type' => 'sr_legal_case', 'post_status' => 'private']);
