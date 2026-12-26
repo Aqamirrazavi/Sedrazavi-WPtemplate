@@ -1,8 +1,7 @@
-<?php if ( !(function_exists('elementor_theme_do_location') && elementor_theme_do_location('footer')) ) : ?>
-<footer id="colophon" class="site-footer" style="padding: 30px 24px; text-align: center; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 40px; color: #94A3B8; font-size: 14px;">
-    <p>&copy; <?php echo esc_html(gmdate('Y')); ?> <?php bloginfo('name'); ?> — طراحی‌شده با معماری مستقل و بومی اکوسیستم SedRazavi.</p>
-</footer>
-<?php endif; ?>
-<?php wp_footer(); ?>
-</body>
-</html>
+<?php if (!(function_exists('elementor_theme_do_location') && elementor_theme_do_location('footer'))) : ?>
+<footer id="colophon" class="sr-site-footer"><div class="sr-container"><div class="sr-footer-grid">
+<div><h3><?php bloginfo('name'); ?></h3><p>ارائه خدمات حقوقی با تأکید بر دقت، شفافیت، محرمانگی و مسئولیت حرفه‌ای. اطلاعات این وب‌سایت جایگزین مشاوره حقوقی متناسب با شرایط اختصاصی هر پرونده نیست.</p></div>
+<div><h3>دسترسی سریع</h3><div class="sr-footer-links"><?php if (has_nav_menu('footer')) { wp_nav_menu(['theme_location'=>'footer','container'=>false,'items_wrap'=>'%3$s','fallback_cb'=>false]); } else { ?><a href="<?php echo esc_url(home_url('/#legal-services')); ?>">خدمات حقوقی</a><a href="<?php echo esc_url(home_url('/contact/')); ?>">تماس و مشاوره</a><a href="<?php echo esc_url(home_url('/privacy-policy/')); ?>">حریم خصوصی</a><?php } ?></div></div>
+<div><h3>ارتباط با دفتر</h3><?php $phone=get_theme_mod('sr_legal_phone',''); if ($phone) : ?><p><a href="<?php echo esc_url('tel:'.preg_replace('/[^0-9+]/','',$phone)); ?>"><?php echo esc_html($phone); ?></a></p><?php endif; ?><p>برای هماهنگی جلسه، درخواست خود را از صفحه تماس ثبت کنید.</p></div>
+</div><div class="sr-footer-bottom">© <?php echo esc_html(wp_date('Y')); ?> <?php bloginfo('name'); ?>. تمامی حقوق محفوظ است.</div></div></footer>
+<?php endif; ?><?php wp_footer(); ?></body></html>
