@@ -20,7 +20,10 @@ foreach (['legal_client', 'associate_attorney', 'senior_attorney', 'paralegal', 
     srlc_runtime_assert(get_role($role) instanceof WP_Role, "operational role {$role} exists");
 }
 
-$admin_id = get_current_user_id();
+$admin_user = get_user_by('login', 'runtime-admin');
+$admin_id = $admin_user ? (int) $admin_user->ID : 0;
+srlc_runtime_assert($admin_id > 0, 'runtime administrator account is available');
+wp_set_current_user($admin_id);
 $client_a = wp_insert_user(['user_login'=>'srlc-client-a-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'legal_client']);
 $client_b = wp_insert_user(['user_login'=>'srlc-client-b-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'legal_client']);
 $attorney = wp_insert_user(['user_login'=>'srlc-attorney-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'associate_attorney']);
