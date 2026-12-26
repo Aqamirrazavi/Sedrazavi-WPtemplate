@@ -8,6 +8,8 @@ if (!defined('ABSPATH') || !class_exists('SRLC_Access_Control')) {
     exit(1);
 }
 
+require_once ABSPATH . 'wp-admin/includes/user.php';
+
 $failures = [];
 $assert = static function ($condition, $message) use (&$failures) {
     if ($condition) {
