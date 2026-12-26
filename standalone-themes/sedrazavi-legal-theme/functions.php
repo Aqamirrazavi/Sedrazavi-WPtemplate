@@ -26,6 +26,7 @@ function sr_legal_theme_setup() {
     add_theme_support('elementor');
     add_post_type_support('page', 'elementor');
     add_post_type_support('post', 'elementor');
+    add_post_type_support('sr_legal_service', 'elementor');
     add_image_size('sr-legal-card', 720, 480, true);
     register_nav_menus([
         'primary' => esc_html__('منوی اصلی', 'sedrazavi-legal-theme'),
