@@ -56,12 +56,19 @@ function sr_legal_customizer($wp_customize) {
         'priority' => 30,
     ]);
     $fields = [
+        'sr_legal_brand_name' => ['نام دفتر / نام وکیل', ''],
+        'sr_legal_attorney_name' => ['نام وکیل مسئول', ''],
+        'sr_legal_license_number' => ['شماره پروانه وکالت', ''],
+        'sr_legal_bar_association' => ['کانون وکلای متبوع', ''],
+        'sr_legal_office_address' => ['نشانی دفتر', ''],
         'sr_legal_eyebrow' => ['عنوان کوتاه بالای تیتر', 'وکیل شما در مسیر تصمیم‌های مهم'],
         'sr_legal_hero_title' => ['تیتر اصلی صفحه نخست', 'دفاعی دقیق، راهبردی روشن، <em>اعتمادی ماندگار</em>'],
         'sr_legal_hero_text' => ['توضیح کوتاه صفحه نخست', 'ارائه خدمات حقوقی و وکالتی با رویکردی مسئولانه، شفاف و مبتنی بر تحلیل دقیق پرونده.'],
         'sr_legal_phone' => ['شماره تماس', ''],
         'sr_legal_consult_url' => ['نشانی صفحه درخواست مشاوره', home_url('/contact/')],
     ];
+    $wp_customize->add_setting('sr_legal_operating_mode', ['default'=>'solo','sanitize_callback'=>function($value){return in_array($value,['solo','firm'],true)?$value:'solo';}]);
+    $wp_customize->add_control('sr_legal_operating_mode', ['label'=>esc_html__('الگوی فعالیت','sedrazavi-legal-theme'),'section'=>'sr_legal_identity','type'=>'select','choices'=>['solo'=>esc_html__('وکیل مستقل','sedrazavi-legal-theme'),'firm'=>esc_html__('مؤسسه / دفتر چندوکیله','sedrazavi-legal-theme')]]);
     foreach ($fields as $id => $field) {
         $sanitize = ('sr_legal_hero_title' === $id) ? 'wp_kses_post' : (('sr_legal_consult_url' === $id) ? 'esc_url_raw' : 'sanitize_text_field');
         $wp_customize->add_setting($id, ['default'=>$field[1], 'sanitize_callback'=>$sanitize]);
