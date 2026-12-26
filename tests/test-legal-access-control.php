@@ -46,7 +46,7 @@ $GLOBALS['srlc_test_users'][9] = (object) ['ID'=>9,'roles'=>['paralegal'],'caps'
 $GLOBALS['srlc_test_users'][10] = (object) ['ID'=>10,'roles'=>['associate_attorney'],'caps'=>['edit_sr_legal_cases'=>true]];
 $GLOBALS['srlc_test_users'][11] = (object) ['ID'=>11,'roles'=>['senior_attorney'],'caps'=>['sr_legal_manage_all_cases'=>true,'delete_sr_legal_cases'=>true]];
 
-srlc_assert(!get_role('legal_client')->caps['manage_options'] && empty(get_role('legal_client')->caps['manage_srlc_case_assignments']), 'client role is stripped of elevated admin and assignment capabilities');
+srlc_assert(empty(get_role('legal_client')->caps['manage_options']) && empty(get_role('legal_client')->caps['manage_srlc_case_assignments']), 'client role is stripped of elevated admin and assignment capabilities');
 srlc_assert(!get_role('associate_attorney')->caps['manage_srlc_case_assignments'] && !get_role('associate_attorney')->caps['sr_legal_manage_all_cases'], 'associate role cannot reassign ownership or view all cases');
 srlc_assert(!empty(get_role('senior_attorney')->caps['manage_srlc_case_assignments']) && !empty(get_role('senior_attorney')->caps['sr_legal_manage_all_cases']), 'senior attorney receives case assignment and oversight capabilities');
 srlc_assert(!empty(get_role('legal_secretary')->caps['manage_srlc_consultations']) && empty(get_role('legal_secretary')->caps['edit_sr_legal_cases']), 'secretary can triage consultations but cannot edit case records');
