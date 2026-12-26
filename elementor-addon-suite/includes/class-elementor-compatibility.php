@@ -29,6 +29,7 @@ final class Elementor_Compatibility {
 
     private function __construct() {
         add_action('elementor/frontend/after_register_styles', [$this, 'register_frontend_style']);
+        add_action('elementor/frontend/after_enqueue_styles', [$this, 'enqueue_frontend_style']);
         add_action('elementor/editor/after_enqueue_styles', [$this, 'enqueue_editor_style']);
         add_action('admin_notices', [$this, 'maybe_show_environment_notice']);
     }
