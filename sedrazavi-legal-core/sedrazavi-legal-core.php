@@ -20,6 +20,7 @@ final class SedRazavi_Legal_Core {
   add_action('wp_enqueue_scripts', [$this,'enqueue_assets']);
   add_action('init', [$this,'register_consultation_block']);
   add_action('rest_api_init', [$this,'register_security_routes']);
+  add_action('elementor/elements/categories_registered', [$this,'register_elementor_category']);
   add_action('elementor/widgets/register', [$this,'register_elementor_widgets']);
   add_action('elementor/frontend/after_register_styles', [$this,'register_elementor_styles']);
   add_action('admin_post_nopriv_srlc_submit_consultation', [$this,'handle_consultation']);
@@ -47,14 +48,20 @@ final class SedRazavi_Legal_Core {
    },
   ]);
  }
+ public function register_elementor_category($elements_manager) {
+  $elements_manager->add_category('sedrazavi-legal',['title'=>__('ابزارک‌های حقوقی SedRazavi','sedrazavi-legal-core'),'icon'=>'fa fa-balance-scale']);
+ }
  public function register_elementor_styles() {
   $relative='assets/css/elementor-legal-services.css'; $path=plugin_dir_path(__FILE__).$relative;
   if (is_readable($path)) { wp_register_style('srlc-elementor-legal-services',plugin_dir_url(__FILE__).$relative,[],(string)filemtime($path)); }
+  $relative='assets/css/elementor-legal-widgets.css'; $path=plugin_dir_path(__FILE__).$relative;
+  if (is_readable($path)) { wp_register_style('srlc-elementor-legal-widgets',plugin_dir_url(__FILE__).$relative,[],(string)filemtime($path)); }
  }
  public function register_elementor_widgets($widgets_manager) {
   if (!class_exists('Elementor\\Widget_Base')) { return; }
   require_once plugin_dir_path(__FILE__).'includes/class-elementor-legal-services-widget.php';
-  if (class_exists('SRLC_Elementor_Legal_Services_Widget')) { $widgets_manager->register(new SRLC_Elementor_Legal_Services_Widget()); }
+  require_once plugin_dir_path(__FILE__).'includes/class-elementor-legal-widgets.php';
+  foreach(['SRLC_Elementor_Legal_Services_Widget','SRLC_Elementor_Attorney_Profile_Widget','SRLC_Elementor_Expertise_Grid_Widget','SRLC_Elementor_Legal_FAQ_Widget','SRLC_Elementor_Consultation_CTA_Widget'] as $class){if(class_exists($class)){$widgets_manager->register(new $class());}}
  }
  public function enqueue_assets() {
   $relative = 'assets/css/consultation-form.css';
