@@ -34,3 +34,5 @@
 .sr-service-card h2 a{color:inherit;text-decoration:none}
 @media(max-width:850px){.sr-service-body{grid-template-columns:1fr}.sr-service-aside{position:static;order:-1}}
 @media(max-width:600px){.sr-service-hero,.sr-archive-hero{padding:42px 0}.sr-service-body{padding-top:28px;padding-bottom:48px}}
+
+.sr-nav-list,.sr-footer-nav-list{margin:0;padding:0;list-style:none}.sr-nav-list{display:flex;align-items:center;gap:24px}.sr-footer-nav-list{display:grid;gap:8px}.sr-nav-list li,.sr-footer-nav-list li{margin:0;padding:0;list-style:none}.sr-nav-list a,.sr-footer-nav-list a{display:inline-flex;align-items:center;min-height:44px}
