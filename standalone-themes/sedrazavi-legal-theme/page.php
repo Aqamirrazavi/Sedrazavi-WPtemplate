@@ -1,22 +1,9 @@
 <?php
-/**
- * Standalone Page Template
- *
- * @package sedrazavi-legal-theme
- */
-
+/** Standard content page template. @package SedRazavi_Legal */
+if (!defined('ABSPATH')) { exit; }
 get_header();
-?>
-<main id="primary" class="site-main" style="max-width: 1200px; margin: 40px auto; padding: 0 16px;">
-    <?php
-    $rendered_by_elementor = function_exists('sedrazavi_standalone_try_render_elementor')
-        && sedrazavi_standalone_try_render_elementor('template-home-saas-master');
-    if (!$rendered_by_elementor) :
-        while (have_posts()) : the_post();
-            the_content();
-        endwhile;
-    endif;
-    ?>
-</main>
-<?php
-get_footer();
+?><main id="primary" class="sr-content">
+<?php if (have_posts()) : while (have_posts()) : the_post(); ?>
+<article id="post-<?php the_ID(); ?>" <?php post_class(); ?>><header><h1><?php the_title(); ?></h1></header><div class="entry-content"><?php the_content(); ?></div></article>
+<?php endwhile; the_posts_pagination(); endif; ?>
+</main><?php get_footer(); ?>
