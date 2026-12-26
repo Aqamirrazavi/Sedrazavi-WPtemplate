@@ -39,12 +39,12 @@ final class SedRazavi_Legal_Core {
    'labels'=>['name'=>__('پرونده‌های حقوقی','sedrazavi-legal-core'),'singular_name'=>__('پرونده حقوقی','sedrazavi-legal-core')],
    'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>true,
    'show_in_rest'=>false,'has_archive'=>false,'menu_icon'=>'dashicons-lock','supports'=>['title','editor','author','revisions'],
-   'capability_type'=>'post',
+   'capability_type'=>'post','map_meta_cap'=>false,'capabilities'=>['edit_post'=>'manage_options','read_post'=>'manage_options','delete_post'=>'manage_options','edit_posts'=>'manage_options','edit_others_posts'=>'manage_options','publish_posts'=>'manage_options','read_private_posts'=>'manage_options','delete_posts'=>'manage_options','delete_private_posts'=>'manage_options','delete_published_posts'=>'manage_options','delete_others_posts'=>'manage_options','edit_private_posts'=>'manage_options','edit_published_posts'=>'manage_options','create_posts'=>'manage_options'],
   ]);
   register_post_type('sr_legal_consultation', [
    'labels'=>['name'=>__('درخواست‌های مشاوره','sedrazavi-legal-core'),'singular_name'=>__('درخواست مشاوره','sedrazavi-legal-core')],
    'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>'edit.php?post_type=sr_legal_case',
-   'show_in_rest'=>false,'has_archive'=>false,'supports'=>['title','editor'],
+   'show_in_rest'=>false,'has_archive'=>false,'supports'=>['title','editor'],'map_meta_cap'=>false,'capabilities'=>['edit_post'=>'manage_options','read_post'=>'manage_options','delete_post'=>'manage_options','edit_posts'=>'manage_options','edit_others_posts'=>'manage_options','publish_posts'=>'manage_options','read_private_posts'=>'manage_options','delete_posts'=>'manage_options','delete_private_posts'=>'manage_options','delete_published_posts'=>'manage_options','delete_others_posts'=>'manage_options','edit_private_posts'=>'manage_options','edit_published_posts'=>'manage_options','create_posts'=>'manage_options'],
   ]);
   register_taxonomy('sr_legal_expertise',['sr_legal_service'],[
    'labels'=>['name'=>__('حوزه‌های تخصصی','sedrazavi-legal-core'),'singular_name'=>__('حوزه تخصصی','sedrazavi-legal-core')],
