@@ -12,6 +12,7 @@ class SRLC_Test_Role { public $caps=[]; public function __construct($caps=[]){$t
 function get_role($slug){return $GLOBALS['srlc_test_roles'][$slug]??null;}
 function add_role($slug,$label,$caps){$role=new SRLC_Test_Role($caps);$GLOBALS['srlc_test_roles'][$slug]=$role;return $role;}
 function update_option($name,$value,$autoload=null){$GLOBALS['srlc_test_options'][$name]=$value;return true;}
+function __($text,$domain=null){return $text;}
 function add_action(...$args) {}
 function add_filter(...$args) {}
 function get_post($id) { return $GLOBALS['srlc_test_posts'][$id] ?? null; }
