@@ -17,12 +17,23 @@ final class SedRazavi_Legal_Core {
   add_action('init', [$this,'register_content_types']);
   add_action('wp_enqueue_scripts', [$this,'enqueue_assets']);
   add_action('init', [$this,'register_consultation_block']);
+  add_action('elementor/widgets/register', [$this,'register_elementor_widgets']);
+  add_action('elementor/frontend/after_register_styles', [$this,'register_elementor_styles']);
   add_action('admin_post_nopriv_srlc_submit_consultation', [$this,'handle_consultation']);
   add_action('admin_post_srlc_submit_consultation', [$this,'handle_consultation']);
   add_action('add_meta_boxes', [$this,'register_meta_boxes']);
   add_action('save_post_sr_legal_case', [$this,'save_case_meta'], 10, 2);
   add_filter('manage_sr_legal_case_posts_columns', [$this,'case_columns']);
   add_action('manage_sr_legal_case_posts_custom_column', [$this,'render_case_column'], 10, 2);
+ }
+ public function register_elementor_styles() {
+  $relative='assets/css/elementor-legal-services.css'; $path=plugin_dir_path(__FILE__).$relative;
+  if (is_readable($path)) { wp_register_style('srlc-elementor-legal-services',plugin_dir_url(__FILE__).$relative,[],(string)filemtime($path)); }
+ }
+ public function register_elementor_widgets($widgets_manager) {
+  if (!class_exists('\\\\Elementor\\\\Widget_Base')) { return; }
+  require_once plugin_dir_path(__FILE__).'includes/class-elementor-legal-services-widget.php';
+  if (class_exists('SRLC_Elementor_Legal_Services_Widget')) { $widgets_manager->register(new SRLC_Elementor_Legal_Services_Widget()); }
  }
  public function enqueue_assets() {
   $relative = 'assets/css/consultation-form.css';
