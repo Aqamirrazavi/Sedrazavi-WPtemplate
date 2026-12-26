@@ -97,7 +97,9 @@ final class SRLC_Access_Control {
         if (!$user) { return ['do_not_allow']; }
 
         if (user_can($user, 'manage_options') || user_can($user, 'sr_legal_manage_all_cases')) {
-            return ['read'];
+            if ('read_post' === $cap) { return ['read']; }
+            if ('edit_post' === $cap) { return ['edit_sr_legal_cases']; }
+            if ('delete_post' === $cap) { return ['delete_sr_legal_cases']; }
         }
 
         $client_id = (int) (get_post_meta($post->ID, '_srlc_client_user_id', true) ?: get_post_meta($post->ID, '_sedrazavi_client_user_id', true) ?: get_post_meta($post->ID, '_client_user_id', true));
