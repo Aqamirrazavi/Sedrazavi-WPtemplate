@@ -25,6 +25,11 @@ jobs:
         run: |
           set -euo pipefail
           find standalone-themes/sedrazavi-legal-theme sedrazavi-legal-core -type f -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Verify no shortcode dependency in new legal core
+      - name: Verify no shortcode API dependency in new legal core
+        shell: bash
         run: |
-          ! grep -R -nE '\\[[a-zA-Z_][a-zA-Z0-9_-]*' sedrazavi-legal-core
+          set -euo pipefail
+          if grep -R -nE 'do_shortcode|add_shortcode' sedrazavi-legal-core; then
+            echo "Shortcode API dependency detected in legal core."
+            exit 1
+          fi
