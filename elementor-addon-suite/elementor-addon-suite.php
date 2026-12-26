@@ -10,7 +10,6 @@
  * Domain Path: /languages
  * Requires at least: 6.0
  * Requires PHP: 7.4
- * Elementor tested up to: 3.25
  * Elementor Pro tested up to: 3.25
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -221,7 +220,11 @@ final class Universal_Elementor_Addon_Suite {
             return;
         }
 
-        // 5. Load Elementor Core Engine & Theme Builder Bridge
+        // 5. Load centralized Elementor compatibility and editor integration layer.
+        require_once UAS_PATH . 'includes/class-elementor-compatibility.php';
+        \\UniversalElementorSuite\\Elementor_Compatibility::instance();
+
+        // 6. Load Elementor Core Engine & Theme Builder Bridge
         require_once UAS_PATH . 'includes/class-plugin.php';
         \UniversalElementorSuite\Plugin::instance();
 

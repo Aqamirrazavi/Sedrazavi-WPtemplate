@@ -137,13 +137,14 @@ class Plugin {
     }
 
     /**
-     * Single Source of Truth: 31 Production-Ready Native Visual Elementor Widgets
+     * Single Source of Truth: 32 Production-Ready Native Visual Elementor Widgets
      *
      * @return array
      */
     public static function get_widgets_map() {
         return [
             'uas_hero'              => ['file' => 'class-widget-hero.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Hero_Widget'],
+            'uas_editorial_bento'   => ['file' => 'class-widget-editorial-bento.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Editorial_Bento_Widget'],
             'uas_services_grid'     => ['file' => 'class-widget-services-grid.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Services_Grid_Widget'],
             'uas_testimonials'      => ['file' => 'class-widget-testimonials.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Testimonials_Widget'],
             'uas_posts_grid'        => ['file' => 'class-widget-posts.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Posts_Widget'],
@@ -195,7 +196,7 @@ class Plugin {
 
         $disabled_widgets = (array) get_option('uas_disabled_widgets', []);
 
-        // 2. Load 31 Production-Ready Native Visual Elementor Widgets (Topic-Agnostic & Specialized Industry)
+        // 2. Load 32 Production-Ready Native Visual Elementor Widgets (Topic-Agnostic & Specialized Industry)
         $widgets_map = self::get_widgets_map();
 
         foreach ($widgets_map as $widget_id => $data) {
@@ -220,6 +221,9 @@ class Plugin {
     public function register_frontend_styles() {
         if (class_exists('\UniversalElementorSuite\Asset_Manifest')) {
             Asset_Manifest::instance()->register_scope('frontend', 'styles');
+            if (class_exists('Elementor_Compatibility')) {
+                Elementor_Compatibility::instance()->register_frontend_style();
+            }
         }
     }
 

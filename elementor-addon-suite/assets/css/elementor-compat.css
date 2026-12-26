@@ -1,0 +1,33 @@
+/* Scoped UAS widget compatibility layer; no global Elementor overrides. */
+.elementor-widget-uas_hero,
+.elementor-widget-uas_services_grid,
+.elementor-widget-uas_faq,
+.elementor-widget-uas_cta,
+.elementor-widget-uas_hero_split,
+.elementor-widget-uas_bento_tabs { min-width: 0; }
+.elementor-widget-uas_hero img,
+.elementor-widget-uas_services_grid img,
+.elementor-widget-uas_faq img { max-width: 100%; height: auto; }
+.elementor-widget-uas_hero :where(a,button,input,select,textarea),
+.elementor-widget-uas_services_grid :where(a,button,input,select,textarea),
+.elementor-widget-uas_faq :where(a,button,input,select,textarea),
+.elementor-widget-uas_cta :where(a,button,input,select,textarea) { -webkit-tap-highlight-color: transparent; }
+.elementor-widget-uas_hero :where(a,button):focus-visible,
+.elementor-widget-uas_services_grid :where(a,button):focus-visible,
+.elementor-widget-uas_faq :where(a,button,summary):focus-visible,
+.elementor-widget-uas_cta :where(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.elementor-widget-uas_hero .uas-hero-inner,
+.elementor-widget-uas_services_grid .uas-services-grid { min-width: 0; }
+.elementor-widget-uas_hero [dir="rtl"],
+.elementor-widget-uas_services_grid [dir="rtl"],
+.elementor-widget-uas_faq [dir="rtl"] { text-align: start; }
+@media (max-width: 767px) {
+  .elementor-widget-uas_hero .uas-hero-inner { max-width: 100%; }
+  .elementor-widget-uas_services_grid .uas-services-grid { grid-template-columns: repeat(1,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elementor-widget-uas_hero *,
+  .elementor-widget-uas_services_grid *,
+  .elementor-widget-uas_faq *,
+  .elementor-widget-uas_cta * { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

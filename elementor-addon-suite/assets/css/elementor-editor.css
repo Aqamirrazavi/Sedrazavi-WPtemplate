@@ -1,0 +1,6 @@
+/* Editor-only refinements: intentionally avoid altering Elementor's application chrome. */
+.elementor-editor-active .elementor-element .uas-widget-container { min-width: 0; }
+.elementor-editor-active .elementor-element .uas-widget-container :where(img,svg,video,iframe) { max-width: 100%; }
+.elementor-editor-active .elementor-element .uas-widget-container :where(h1,h2,h3,h4,p) { overflow-wrap: anywhere; }
+.elementor-editor-active .elementor-element .uas-widget-container [dir="rtl"] { direction: rtl; }
+.elementor-editor-active .elementor-element .uas-widget-container [dir="ltr"] { direction: ltr; }
