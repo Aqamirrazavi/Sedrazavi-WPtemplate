@@ -8,7 +8,7 @@ final class SRLC_Elementor_Legal_Services_Widget extends \Elementor\Widget_Base 
  public function get_name() { return 'srlc_legal_services'; }
  public function get_title() { return esc_html__('شبکه خدمات حقوقی','sedrazavi-legal-core'); }
  public function get_icon() { return 'eicon-posts-grid'; }
- public function get_categories() { return ['general']; }
+ public function get_categories() { return ['sedrazavi-legal']; }
  public function get_style_depends() { return ['srlc-elementor-legal-services']; }
  protected function register_controls() {
   $this->start_controls_section('content_section',['label'=>esc_html__('محتوا','sedrazavi-legal-core')]);
