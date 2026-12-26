@@ -4,7 +4,7 @@
  * Description: هسته مستقل و بومی خدمات حقوقی، پرونده‌های محرمانه و درخواست مشاوره؛ بدون وابستگی به شورت‌کد یا صفحه‌ساز.
  * Version: 1.0.0
  * Requires at least: 6.4
- * Requires PHP: 7.4
+ * Requires PHP: 8.2
  * Text Domain: sedrazavi-legal-core
  * License: GPL-2.0-or-later
  */
