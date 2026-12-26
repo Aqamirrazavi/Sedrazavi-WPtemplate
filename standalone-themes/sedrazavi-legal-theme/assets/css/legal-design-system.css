@@ -12,3 +12,25 @@
 .sr-site-header a,.sr-site-footer a,.sr-button,.sr-text-link{min-height:44px}
 @media(max-width:767px){.sr-attorney-credentials{margin:14px 0}.sr-site-header{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.sr-legal-site *,.sr-legal-site *::before,.sr-legal-site *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Native legal service and expertise archives. */
+.sr-service-hero,.sr-archive-hero{padding:clamp(48px,7vw,88px) 0;background:var(--sr-ink);color:#fff}
+.sr-service-hero h1,.sr-archive-hero h1{max-width:820px;margin:18px 0;font-size:clamp(30px,5vw,52px);line-height:1.35}
+.sr-service-hero p,.sr-archive-hero p{max-width:700px;color:rgba(255,255,255,.72);line-height:2}
+.sr-breadcrumb{display:flex;gap:10px;align-items:center;color:rgba(255,255,255,.62);font-size:12px}
+.sr-breadcrumb a{color:inherit;text-decoration:none}
+.sr-term-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.sr-term-pills a{padding:6px 12px;border:1px solid rgba(255,255,255,.2);border-radius:24px;color:#e8d8b7;text-decoration:none;font-size:11px}
+.sr-service-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:42px;padding-top:54px;padding-bottom:72px;align-items:start}
+.sr-service-content{min-width:0;line-height:2.1}
+.sr-service-content h2,.sr-service-content h3{margin-top:1.8em;color:var(--sr-ink)}
+.sr-service-content a{color:var(--sr-gold-deep)}
+.sr-service-aside{position:sticky;top:110px;padding:24px;border:1px solid var(--sr-line);border-radius:16px;background:#fff;box-shadow:var(--sr-shadow)}
+.sr-service-aside h2{font-size:18px;line-height:1.8}
+.sr-service-aside p{color:var(--sr-muted);font-size:12px;line-height:1.9}
+.sr-archive-content{padding-top:48px;padding-bottom:72px}
+.sr-archive-thumb{display:block;margin:-22px -22px 18px;overflow:hidden;border-radius:16px 16px 0 0;aspect-ratio:3/2}
+.sr-archive-thumb img{width:100%;height:100%;object-fit:cover}
+.sr-service-card h2 a{color:inherit;text-decoration:none}
+@media(max-width:850px){.sr-service-body{grid-template-columns:1fr}.sr-service-aside{position:static;order:-1}}
+@media(max-width:600px){.sr-service-hero,.sr-archive-hero{padding:42px 0}.sr-service-body{padding-top:28px;padding-bottom:48px}}
