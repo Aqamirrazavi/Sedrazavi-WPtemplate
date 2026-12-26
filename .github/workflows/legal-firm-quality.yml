@@ -25,7 +25,9 @@ jobs:
         run: |
           set -euo pipefail
           find standalone-themes/sedrazavi-legal-theme sedrazavi-legal-core -type f -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Verify no shortcode API dependency in new legal core
+      - name: Check JavaScript syntax
+        run: node --check sedrazavi-legal-core/assets/js/consultation-nonce.js
+      - name: Verify native legal-core architecture
         shell: bash
         run: |
           set -euo pipefail
@@ -33,3 +35,6 @@ jobs:
             echo "Shortcode API dependency detected in legal core."
             exit 1
           fi
+          grep -q "map_case_capabilities" sedrazavi-legal-core/includes/class-access-control.php
+          grep -q "restrict_case_queries" sedrazavi-legal-core/includes/class-access-control.php
+          grep -q "'public'=>false" sedrazavi-legal-core/sedrazavi-legal-core.php
