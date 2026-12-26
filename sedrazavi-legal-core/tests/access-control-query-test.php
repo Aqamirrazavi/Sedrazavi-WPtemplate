@@ -59,6 +59,7 @@ $GLOBALS['srlc_test_is_admin'] = true;
 $secondary_admin_query = new WP_Query(['post_type' => 'sr_legal_case']);
 SRLC_Access_Control::restrict_case_queries($secondary_admin_query);
 srlc_assert($secondary_admin_query->get('_srlc_owner_filter_user') === 42, 'secondary wp-admin queries must not bypass owner filtering');
+srlc_assert($secondary_admin_query->suppress_filters === false, 'case queries must not permit suppress_filters to disable ACL SQL');
 
 $broad = new WP_Query([]);
 SRLC_Access_Control::restrict_case_queries($broad);
