@@ -62,7 +62,8 @@ function sr_legal_customizer($wp_customize) {
         'sr_legal_consult_url' => ['نشانی صفحه درخواست مشاوره', home_url('/contact/')],
     ];
     foreach ($fields as $id => $field) {
-        $wp_customize->add_setting($id, ['default'=>$field[1], 'sanitize_callback'=>'sanitize_text_field']);
+        $sanitize = ('sr_legal_hero_title' === $id) ? 'wp_kses_post' : (('sr_legal_consult_url' === $id) ? 'esc_url_raw' : 'sanitize_text_field');
+        $wp_customize->add_setting($id, ['default'=>$field[1], 'sanitize_callback'=>$sanitize]);
         $wp_customize->add_control($id, ['label'=>$field[0], 'section'=>'sr_legal_identity', 'type'=>'text']);
     }
 }
