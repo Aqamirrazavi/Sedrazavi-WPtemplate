@@ -52,11 +52,14 @@ srlc_assert(!get_role('associate_attorney')->caps['manage_srlc_case_assignments'
 srlc_assert(!empty(get_role('senior_attorney')->caps['manage_srlc_case_assignments']) && !empty(get_role('senior_attorney')->caps['sr_legal_manage_all_cases']), 'senior attorney receives case assignment and oversight capabilities');
 srlc_assert(!empty(get_role('legal_secretary')->caps['manage_srlc_consultations']) && empty(get_role('legal_secretary')->caps['edit_sr_legal_cases']), 'secretary can triage consultations but cannot edit case records');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'read_post', 7, [100]) === ['read'], 'assigned client can read only their case');
+srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'read_sr_legal_case', 7, [100]) === ['read'], 'WordPress custom read meta capability is mapped for assigned clients');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'read_post', 10, [100]) === ['do_not_allow'], 'unassigned associate cannot read another case');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 7, [100]) === ['do_not_allow'], 'client cannot edit case records');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 8, [100]) === ['edit_sr_legal_cases'], 'assigned associate can edit assigned case');
+srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_sr_legal_case', 8, [100]) === ['edit_sr_legal_cases'], 'WordPress custom edit meta capability is mapped for assigned attorneys');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'edit_post', 9, [100]) === ['edit_sr_legal_cases'], 'assigned paralegal can edit assigned case');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_post', 8, [100]) === ['do_not_allow'], 'associate cannot delete case records');
+srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_sr_legal_case', 8, [100]) === ['do_not_allow'], 'WordPress custom delete meta capability denies unauthorized associates');
 srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_post', 11, [100]) === ['delete_sr_legal_cases'], 'senior attorney with case-management authority can delete assigned records');
 srlc_assert(SRLC_Access_Control::map_case_capabilities(['edit_posts'], 'edit_post', 8, [200]) === ['edit_posts'], 'authorization filter leaves unrelated post types unchanged');
 echo "PASS: all legal access-control contract tests passed\n";
