@@ -14,7 +14,7 @@
 <span class="sr-brand-mark" aria-hidden="true">§</span><span><span class="sr-brand-name"><?php echo esc_html(get_theme_mod('sr_legal_brand_name',get_bloginfo('name')) ?: get_bloginfo('name')); ?></span><span class="sr-brand-caption"><?php echo esc_html(get_theme_mod('sr_legal_operating_mode','solo')==='firm'?'مؤسسه حقوقی و وکالت':(get_theme_mod('sr_legal_attorney_name','')?:'وکیل پایه‌یک دادگستری')); ?></span></span>
 </a>
 <nav class="sr-primary-nav" aria-label="<?php esc_attr_e('ناوبری اصلی', 'sedrazavi-legal-theme'); ?>">
-<?php if (has_nav_menu('primary')) { wp_nav_menu(['theme_location'=>'primary','container'=>false,'items_wrap'=>'%3$s','fallback_cb'=>false]); } else { ?>
+<?php if (has_nav_menu('primary')) { wp_nav_menu(['theme_location'=>'primary','container'=>false,'items_wrap'=>'<ul class="sr-nav-list">%3$s</ul>','fallback_cb'=>false]); } else { ?>
 <a href="<?php echo esc_url(home_url('/#legal-services')); ?>">حوزه‌های فعالیت</a><a href="<?php echo esc_url(home_url('/#about')); ?>">درباره ما</a><a href="<?php echo esc_url(home_url('/#process')); ?>">فرایند همکاری</a>
 <?php } ?>
 </nav>
