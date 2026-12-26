@@ -144,6 +144,7 @@ class Plugin {
     public static function get_widgets_map() {
         return [
             'uas_hero'              => ['file' => 'class-widget-hero.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Hero_Widget'],
+            'uas_editorial_bento'   => ['file' => 'class-widget-editorial-bento.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Editorial_Bento_Widget'],
             'uas_services_grid'     => ['file' => 'class-widget-services-grid.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Services_Grid_Widget'],
             'uas_testimonials'      => ['file' => 'class-widget-testimonials.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Testimonials_Widget'],
             'uas_posts_grid'        => ['file' => 'class-widget-posts.php', 'class' => '\UniversalElementorSuite\Widgets\Universal_Posts_Widget'],
