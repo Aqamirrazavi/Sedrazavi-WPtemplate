@@ -160,7 +160,10 @@ check('standalone-themes/sedrazavi-legal-theme/page-dashboard.php removes static
     assert(!pageDash.includes(fake), `Found static fake dashboard card text: ${fake}`);
   }
   assert(pageDash.includes('is_user_logged_in()'));
-  assert(pageDash.includes('SedRazavi_Case_Data_Service::can_user_access_case'));
+  assert(pageDash.includes("'post_type'=>'sr_legal_case'"), 'standalone portal must query only the canonical Legal Core case CPT');
+  assert(pageDash.includes('SRLC_Access_Control::user_can_view_case'), 'every displayed case must pass Legal Core object-level authorization');
+  assert(pageDash.includes("'suppress_filters'=>false"), 'portal must preserve mandatory query ACL filters');
+  assert(pageDash.includes('class_exists(\'SRLC_Access_Control\')'), 'portal must fail closed when Legal Core ACL is unavailable');
 });
 
 console.log(`\n📊 Phase 2 Verification Summary: ${passed}/${total} passed\n`);
