@@ -92,7 +92,8 @@ final class SRLC_Access_Control {
      * Apply per-record authorization; knowing a post ID is never sufficient.
      */
     public static function map_case_capabilities($caps, $cap, $user_id, $args) {
-        if (!in_array($cap, ['read_post', 'edit_post', 'delete_post'], true) || empty($args[0])) {
+        $case_caps = ['read_post' => 'read', 'edit_post' => 'edit', 'delete_post' => 'delete', 'read_sr_legal_case' => 'read', 'edit_sr_legal_case' => 'edit', 'delete_sr_legal_case' => 'delete'];
+        if (!isset($case_caps[$cap]) || empty($args[0])) {
             return $caps;
         }
         $post = get_post((int) $args[0]);
@@ -102,9 +103,9 @@ final class SRLC_Access_Control {
         if (!$user) { return ['do_not_allow']; }
 
         if (user_can($user, 'manage_options') || user_can($user, 'sr_legal_manage_all_cases')) {
-            if ('read_post' === $cap) { return ['read']; }
-            if ('edit_post' === $cap) { return ['edit_sr_legal_cases']; }
-            if ('delete_post' === $cap) { return ['delete_sr_legal_cases']; }
+            if ('read' === $case_caps[$cap]) { return ['read']; }
+            if ('edit' === $case_caps[$cap]) { return ['edit_sr_legal_cases']; }
+            if ('delete' === $case_caps[$cap]) { return ['delete_sr_legal_cases']; }
         }
 
         $client_id = (int) (get_post_meta($post->ID, '_srlc_client_user_id', true) ?: get_post_meta($post->ID, '_sedrazavi_client_user_id', true) ?: get_post_meta($post->ID, '_client_user_id', true));
@@ -115,14 +116,14 @@ final class SRLC_Access_Control {
         $is_assigned_assistant = ($assistant_id > 0 && $assistant_id === (int) $user_id);
         $is_author = ((int) $post->post_author === (int) $user_id);
 
-        if ('read_post' === $cap) {
+        if ('read' === $case_caps[$cap]) {
             if ($is_client || $is_assigned_attorney || $is_assigned_assistant || $is_author) {
                 return ['read'];
             }
             return ['do_not_allow'];
         }
 
-        if ('edit_post' === $cap) {
+        if ('edit' === $case_caps[$cap]) {
             if ($is_assigned_attorney && user_can($user, 'edit_sr_legal_cases')) {
                 return ['edit_sr_legal_cases'];
             }
@@ -135,7 +136,7 @@ final class SRLC_Access_Control {
             return ['do_not_allow'];
         }
 
-        if ('delete_post' === $cap) {
+        if ('delete' === $case_caps[$cap]) {
             if ($is_assigned_attorney && user_can($user, 'delete_sr_legal_cases')) {
                 return ['delete_sr_legal_cases'];
             }
@@ -150,38 +151,42 @@ final class SRLC_Access_Control {
      * case titles merely because a role can query private post statuses.
      */
     public static function restrict_case_queries($query) {
-        if (is_admin() && !$query->is_main_query()) { return; }
         $post_type = $query->get('post_type');
         $types = (array) $post_type;
-        if (!in_array('sr_legal_case', $types, true) && 'sr_legal_case' !== $post_type) { return; }
+        $is_explicit_case_query = in_array('sr_legal_case', $types, true) || 'sr_legal_case' === $post_type;
+        $may_include_case_rows = $is_explicit_case_query || empty($post_type) || 'any' === $post_type;
+        if (!$may_include_case_rows) { return; }
 
         $user_id = get_current_user_id();
         if (!$user_id) {
-            // Fail closed even when a caller explicitly requests private statuses.
-            $query->set('post__in', [0]);
+            // Also protect broad "any post type" queries from private CPT leakage.
+            $query->set('_srlc_deny_case_rows', true);
             return;
         }
         if (current_user_can('manage_options') || current_user_can('sr_legal_manage_all_cases')) { return; }
 
-        // Include both explicit ownership/assignment and the canonical post author.
-        // The SQL clause is scoped to sr_legal_case so mixed post-type queries do
-        // not accidentally expose unrelated records.
+        // Do not skip secondary wp-admin queries: list tables, dashboard widgets,
+        // search and plugin-generated queries must receive the same row isolation.
         $query->set('_srlc_owner_filter_user', (int) $user_id);
     }
 
     /**
-     * Enforce owner filtering for list/search queries, including post_author.
-     * This complements map_meta_cap, which protects singular object operations.
+     * Enforce row-level isolation for explicit, mixed and broad post queries.
      */
     public static function filter_case_owner_where($where, $query) {
         global $wpdb;
+        if ($query->get('_srlc_deny_case_rows')) {
+            return $where . $wpdb->prepare(" AND {$wpdb->posts}.post_type <> %s", 'sr_legal_case');
+        }
+
         $user_id = (int) $query->get('_srlc_owner_filter_user');
         if ($user_id <= 0) { return $where; }
 
-        $types = (array) $query->get('post_type');
-        if (!in_array('sr_legal_case', $types, true) && 'sr_legal_case' !== $query->get('post_type')) {
-            return $where;
-        }
+        $post_type = $query->get('post_type');
+        $types = (array) $post_type;
+        $explicit_types = !empty($post_type) && 'any' !== $post_type;
+        $only_cases = $explicit_types && 1 === count($types) && in_array('sr_legal_case', $types, true);
+        if ($explicit_types && !in_array('sr_legal_case', $types, true)) { return $where; }
 
         $meta_keys = [
             '_srlc_client_user_id',
@@ -198,10 +203,12 @@ final class SRLC_Access_Control {
             ...$meta_values
         );
 
-        if (count($types) > 1) {
-            $where .= $wpdb->prepare(" AND ({$wpdb->posts}.post_type <> %s OR {$ownership_sql})", 'sr_legal_case');
-        } else {
+        if ($only_cases) {
             $where .= " AND {$ownership_sql}";
+        } else {
+            // Mixed, "any", and implicit post-type queries retain other content
+            // while restricting every sr_legal_case row to its authorized owner.
+            $where .= $wpdb->prepare(" AND ({$wpdb->posts}.post_type <> %s OR {$ownership_sql})", 'sr_legal_case');
         }
         return $where;
     }
