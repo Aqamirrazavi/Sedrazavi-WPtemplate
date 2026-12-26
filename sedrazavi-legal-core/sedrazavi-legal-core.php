@@ -159,7 +159,8 @@ final class SedRazavi_Legal_Core {
  public function register_meta_boxes() { add_meta_box('srlc_case_details',__('اطلاعات پرونده (محرمانه)','sedrazavi-legal-core'),[$this,'render_case_meta'],'sr_legal_case','normal','high'); }
  public function render_case_meta($post) {
   wp_nonce_field('srlc_save_case','srlc_case_nonce');
-  $fields=['case_number'=>__('شماره پرونده','sedrazavi-legal-core'),'client_user_id'=>__('شناسه کاربری موکل','sedrazavi-legal-core'),'assigned_attorney_id'=>__('شناسه وکیل مسئول','sedrazavi-legal-core'),'assistant_user_id'=>__('شناسه دستیار پرونده','sedrazavi-legal-core'),'court_branch'=>__('مرجع رسیدگی','sedrazavi-legal-core'),'case_status'=>__('وضعیت پرونده','sedrazavi-legal-core')];
+  $fields=['case_number'=>__('شماره پرونده','sedrazavi-legal-core'),'court_branch'=>__('مرجع رسیدگی','sedrazavi-legal-core'),'case_status'=>__('وضعیت پرونده','sedrazavi-legal-core')];
+  if(current_user_can('manage_srlc_case_assignments')){$fields['client_user_id']=__('شناسه کاربری موکل','sedrazavi-legal-core');$fields['assigned_attorney_id']=__('شناسه وکیل مسئول','sedrazavi-legal-core');$fields['assistant_user_id']=__('شناسه دستیار پرونده','sedrazavi-legal-core');}
   foreach($fields as $key=>$label){$value=get_post_meta($post->ID,'_srlc_'.$key,true);echo '<p><label for="srlc_'.esc_attr($key).'">'.esc_html($label).'</label><br><input class="widefat" id="srlc_'.esc_attr($key).'" name="srlc_case['.esc_attr($key).']" value="'.esc_attr($value).'"></p>';}
   echo '<p>'.esc_html__('اطلاعات فقط در پیشخوان قابل مشاهده است.','sedrazavi-legal-core').'</p>';
  }
@@ -167,7 +168,7 @@ final class SedRazavi_Legal_Core {
   if (!isset($_POST['srlc_case_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['srlc_case_nonce'])),'srlc_save_case')) return;
   if ((defined('DOING_AUTOSAVE')&&DOING_AUTOSAVE)||!current_user_can('edit_post',$post_id)||!isset($_POST['srlc_case'])||!is_array($_POST['srlc_case'])) return;
   foreach(['case_number','court_branch','case_status'] as $key){if(isset($_POST['srlc_case'][$key])) update_post_meta($post_id,'_srlc_'.$key,sanitize_text_field(wp_unslash($_POST['srlc_case'][$key])));}
-  foreach(['client_user_id','assigned_attorney_id','assistant_user_id'] as $key){if(isset($_POST['srlc_case'][$key])){$user_id=absint($_POST['srlc_case'][$key]);if(!$user_id||get_user_by('id',$user_id)){update_post_meta($post_id,'_srlc_'.$key,$user_id);}}}
+  if(current_user_can('manage_srlc_case_assignments')){foreach(['client_user_id','assigned_attorney_id','assistant_user_id'] as $key){if(isset($_POST['srlc_case'][$key])){$user_id=absint($_POST['srlc_case'][$key]);if(!$user_id||get_user_by('id',$user_id)){update_post_meta($post_id,'_srlc_'.$key,$user_id);}}}}
  }
  public function case_columns($columns){$columns['srlc_case_number']=__('شماره پرونده','sedrazavi-legal-core');$columns['srlc_case_status']=__('وضعیت','sedrazavi-legal-core');return $columns;}
  public function render_case_column($column,$post_id){if('srlc_case_number'===$column)echo esc_html(get_post_meta($post_id,'_srlc_case_number',true));if('srlc_case_status'===$column)echo esc_html(get_post_meta($post_id,'_srlc_case_status',true));}
