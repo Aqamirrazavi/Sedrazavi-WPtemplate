@@ -131,6 +131,12 @@ jobs:
             docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then exit 1; fi'
           done
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
+      - name: Activate standalone Legal Core and verify real WordPress ACL
+        run: |
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-legal-core
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-legal-theme
+          docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-legal-core-runtime.php
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
       - name: Verify Elementor phase-one registration and activation harness
         run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase1-elementor-harness.php
       - name: Install MCP Bridge from canonical release ZIP
