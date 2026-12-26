@@ -64,8 +64,8 @@ sort($expected_ids);
 srlc_runtime_assert($admin_ids === $expected_ids, 'administrator with case-management capability can enumerate all cases');
 
 srlc_runtime_assert(WP_Block_Type_Registry::get_instance()->is_registered('sedrazavi-legal-core/consultation-form'), 'native consultation Gutenberg block is registered');
-if (class_exists('Elementor\\Plugin') && isset(\\Elementor\\Plugin::$instance->widgets_manager)) {
-    $registered_widgets = \\Elementor\\Plugin::$instance->widgets_manager->get_widget_types();
+if (class_exists('Elementor\\Plugin') && isset(\Elementor\Plugin::$instance->widgets_manager)) {
+    $registered_widgets = \Elementor\Plugin::$instance->widgets_manager->get_widget_types();
     foreach (['srlc_legal_services', 'srlc_attorney_profile', 'srlc_expertise_grid', 'srlc_legal_faq', 'srlc_consultation_cta'] as $widget_name) {
         srlc_runtime_assert(isset($registered_widgets[$widget_name]), "Elementor widget {$widget_name} is registered in the live editor runtime");
     }
