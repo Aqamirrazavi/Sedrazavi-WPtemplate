@@ -54,26 +54,43 @@
 
 ## 4. اصلاحات انجام‌شده در این دور
 
-### SRLC-SEC-QUERY-01 — Fail-closed برای query پرونده‌های ناشناس
-در `sedrazavi-legal-core/includes/class-access-control.php`:
-- query پرونده محرمانه برای کاربر ناشناس اکنون با `post__in = [0]` بسته می‌شود؛ حتی اگر caller وضعیت private را صریحاً درخواست کند.
-- فیلتر query احراز هویت‌شده، نویسنده canonical پرونده را نیز در کنار شناسه موکل/وکیل/دستیار لحاظ می‌کند تا رفتار فهرست با مجوز read_post سازگار شود.
-- شرط SQL به نوع `sr_legal_case` محدود است تا query چندنوعی سایر محتوا را ناخواسته فیلتر نکند.
+### SRLC-SEC-CAP-01 — نگاشت قابلیت‌های واقعی CPT
+در `sedrazavi-legal-core/includes/class-access-control.php`، فیلتر `map_meta_cap` علاوه بر نام‌های عمومی، سه capability واقعی ثبت‌شده برای CPT را نیز پوشش می‌دهد:
+- `read_sr_legal_case`
+- `edit_sr_legal_case`
+- `delete_sr_legal_case`
 
-### SRLC-SEC-QUERY-02 — Regression harness
-فایل `sedrazavi-legal-core/tests/access-control-query-test.php` اضافه شد؛ چهار سناریو را پوشش می‌دهد: anonymous fail-closed، owner filter، legacy metadata و mixed post type/admin bypass.
+این اصلاح ضروری بود؛ زیرا CPT از `capability_type` سفارشی و `map_meta_cap` استفاده می‌کند و WordPress در بررسی object-level ممکن است همین نام‌های singular را به فیلتر ارسال کند.
+
+### SRLC-SEC-QUERY-02 — ایزوله‌سازی queryهای گسترده و فرعی
+- محدودیت دیگر به main query محدود نیست؛ queryهای ثانویه پیشخوان نیز فیلتر می‌شوند.
+- queryهای صریح پرونده، mixed post type، `any` و queryهای بدون post_type که ممکن است ردیف پرونده را برگردانند پوشش داده شده‌اند.
+- query ناشناس، ردیف‌های `sr_legal_case` را در SQL حذف می‌کند.
+- برای queryهای مشمول ACL، `suppress_filters` غیرفعال می‌شود تا caller نتواند فیلتر `posts_where` را با این گزینه دور بزند.
+- شرط مالکیت شامل `post_author` و شناسه‌های مالک/وکیل/دستیار canonical و legacy شناخته‌شده است.
+
+### SRLC-PORTAL-01 — پرتال موکل و CPT canonical
+قالب `standalone-themes/sedrazavi-legal-theme/page-dashboard.php` دیگر CPTهای قدیمی و fallbackهای دستی مبتنی بر meta را برای نمایش پرونده مخلوط نمی‌کند. داده را از `sr_legal_case` می‌خواند، `suppress_filters=false` را صریح می‌کند و هر رکورد را با `SRLC_Access_Control::user_can_view_case()` دوباره بررسی می‌کند. مهاجرت داده‌های CPT قدیمی همچنان انجام‌نشده/نیازمند برنامه مستقل است؛ بنابراین این اصلاح عمداً fail-closed است.
+
+### SRLC-TEST-01 — پوشش رگرسیون
+- `sedrazavi-legal-core/tests/access-control-query-test.php`: هفت سناریو برای anonymous، owner، legacy meta، mixed query، broad query، secondary wp-admin query و مدیر پرونده.
+- `tests/test-legal-access-control.php`: تست ماتریس نقش‌ها و قابلیت‌های عمومی و سه capability سفارشی CPT.
+- Workflow `.github/workflows/legal-firm-quality.yml` هر دو مجموعه را اجرا می‌کند.
+
+### CI — PASS روی SHA مشخص
+Commit: `f3f1b2c89a1209c988cb00e7e6d273369cb3eab1`  
+Run: [51986979202 — Legal theme and plugin PHP quality](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/51986979202)
+
+نتیجه: PHP lint، JS syntax، query isolation harness، role/custom-capability tests و native legal-core architecture gate همگی موفق شدند.
 
 ### SRLC-COMPAT-01 — قرارداد نسخه PHP
 هدر افزونه Legal Core از PHP 7.4 به PHP 8.2 تغییر یافت تا با قرارداد محصول همسو باشد.
-
-### CI
-Workflow `.github/workflows/legal-firm-quality.yml` اکنون harness جدید را اجرا می‌کند. اجرای CI برای commit این اصلاحات باید بررسی شود؛ تا قبل از نتیجه Actions، این تست را PASS گزارش نکن.
 
 ## 5. ترتیب اجرایی پیشنهادی از اینجا
 
 | اولویت | کار | شرط پذیرش |
 |---|---|---|
-| P0 | اجرای harness جدید و lint؛ رفع خطا | GitHub Actions سبز روی SHA مشخص |
+| P0 | اجرای harness جدید و lint؛ رفع خطا | **PASS ایستا/قراردادی** روی SHA `f3f1b2c`; runtime WordPress هنوز NOT_RUN |
 | P0 | آزمون امنیتی یکپارچه پرونده و REST/attachment | ماتریس ۶ نقش و IDOR در WordPress واقعی |
 | P1 | تثبیت plugin boundary و data ownership | یک registry و مالک CPT/route/role مشخص |
 | P1 | Golden Slice بومی Elementor + Gutenberg + Theme fallback | Editor open/edit/save و frontend |
