@@ -38,7 +38,7 @@ abstract class Universal_Widget_Base extends \Elementor\Widget_Base {
      * @return array
      */
     public function get_style_depends() {
-        return ['uas-widgets-core'];
+        return ['uas-widgets-core', 'uas-elementor-compat'];
     }
 
     /**
