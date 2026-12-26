@@ -124,8 +124,8 @@ These changes are recommended before implementing the remaining phases:
 
 ## Verified CI evidence
 
-For commit `3ecadb4c35ec87e2ca6006d58b59e89a0bfae26e`, GitHub Actions run `51973589797` completed successfully. Newer access-control, template and widget changes have a fresh CI run pending; do not extend this earlier result to later commits:
+For commit `a250e54a7eba6255a745cf5dc3709c658c55e412`, GitHub Actions run `51974427769` completed successfully. The checked PHP lint, JavaScript syntax and native legal-core architecture gates all passed:
 - PHP lint: success.
 - No `do_shortcode` / `add_shortcode` dependency in `sedrazavi-legal-core`: success.
 
-This is static PHP quality evidence only. It is not proof of live WordPress, Elementor, accessibility, security or production readiness.
+This is static PHP/JavaScript quality evidence only. It is not proof of live WordPress, Elementor, accessibility, security or production readiness.
