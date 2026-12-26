@@ -220,6 +220,9 @@ class Plugin {
     public function register_frontend_styles() {
         if (class_exists('\UniversalElementorSuite\Asset_Manifest')) {
             Asset_Manifest::instance()->register_scope('frontend', 'styles');
+            if (class_exists('Elementor_Compatibility')) {
+                Elementor_Compatibility::instance()->register_frontend_style();
+            }
         }
     }
 
