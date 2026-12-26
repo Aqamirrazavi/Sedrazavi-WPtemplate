@@ -1,95 +1,38 @@
 <?php
 /**
- * Template Name: پرتال موکلین و استعلام پرونده (Legal Client Portal)
- *
- * @package SedRazavi_Child_Legal
- * @version 6.0.0
+ * Template Name: پرتال موکلین و استعلام پرونده
+ * @package SedRazavi_Legal
  */
-
-if (!defined('ABSPATH')) {
-    exit;
-}
-
+if (!defined('ABSPATH')) { exit; }
 get_header();
 ?>
-
-<div class="sr-legal-portal-page min-h-screen py-12 px-4 sm:px-6 lg:px-8 bg-sr-bg text-sr-primary" dir="rtl">
-    <div class="max-w-6xl mx-auto space-y-8">
-        
-        <div class="p-8 rounded-3xl bg-sr-surface border border-sr-border shadow-2xl flex flex-wrap items-center justify-between gap-6">
-            <div class="space-y-2">
-                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-sr-gold/15 text-sr-gold border border-sr-gold/30">
-                    پرتال محرمانه موکلین و داوری
-                </span>
-                <h1 class="text-2xl sm:text-3xl font-extrabold font-serif text-sr-primary">
-                    سامانه هوشمند استعلام پرونده‌های حقوقی
-                </h1>
-                <p class="text-xs text-sr-muted">
-                    پیگیری روند دادرسی، آراء وحدت رویه، اسناد دفاعیه و جلسات دادگاه
-                </p>
-            </div>
-            
-            <a href="<?php echo esc_url(home_url('/#tracking')); ?>" class="px-5 py-2.5 rounded-xl bg-sr-gold hover:bg-sr-gold-hover text-sr-text-inverted text-xs font-bold transition-all shadow-md shadow-sr-gold/20">
-                استعلام با شناسه ۱۶ رقمی سناء ←
-            </a>
-        </div>
-
-        <?php if (!is_user_logged_in()) : ?>
-            <div class="p-8 rounded-2xl bg-sr-surface border border-sr-border text-center space-y-4">
-                <h2 class="text-lg font-bold text-sr-primary">احراز هویت برای مشاهده پرونده‌های محرمانه الزامی است</h2>
-                <p class="text-xs text-sr-muted">لطفاً جهت دسترسی به اسناد، مواعد دادرسی و وضعیت حق‌الوکاله وارد حساب کاربری خود شوید.</p>
-                <a href="<?php echo esc_url(wp_login_url(get_permalink())); ?>" class="inline-block px-6 py-2.5 rounded-xl bg-sr-gold text-sr-text-inverted text-xs font-bold">
-                    ورود به پرتال موکلین
-                </a>
-            </div>
-        <?php else : ?>
-            <?php
-            $uid = get_current_user_id();
-            $case_post_types = class_exists('SedRazavi_Case_Data_Service')
-                ? SedRazavi_Case_Data_Service::get_case_post_types()
-                : array('sedrazavi_case', 'case', 'arbitration_case');
-            $all_cases = get_posts(array(
-                'post_type'      => $case_post_types,
-                'post_status'    => array('private', 'publish'),
-                'posts_per_page' => 50,
-                'orderby'        => 'date',
-                'order'          => 'DESC',
-            ));
-            $owned_cases = array();
-            foreach ($all_cases as $c) {
-                $allowed = class_exists('SedRazavi_Case_Data_Service')
-                    ? SedRazavi_Case_Data_Service::can_user_access_case($c, $uid)
-                    : ((int) $c->post_author === $uid || (int) get_post_meta($c->ID, '_sedrazavi_client_user_id', true) === $uid || (int) get_post_meta($c->ID, '_client_user_id', true) === $uid);
-                if ($allowed) {
-                    $owned_cases[] = $c;
-                }
-            }
-            $primary_case = !empty($owned_cases) ? $owned_cases[0] : null;
-            $court_branch = $primary_case ? (get_post_meta($primary_case->ID, '_sedrazavi_court_branch', true) ?: get_post_meta($primary_case->ID, '_court_branch', true) ?: 'ثبت نشده') : 'پرونده فعالی ثبت نشده است';
-            $next_session = $primary_case ? (get_post_meta($primary_case->ID, '_sedrazavi_next_session', true) ?: 'تعیین نشده') : '—';
-            $fee_status   = $primary_case ? (get_post_meta($primary_case->ID, '_sedrazavi_fee_status', true) ?: (get_post_meta($primary_case->ID, '_sedrazavi_case_status', true) ?: 'در حال بررسی')) : '—';
-            ?>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="p-6 rounded-2xl bg-sr-surface border border-sr-border space-y-2">
-                    <span class="text-xs text-sr-muted">پرونده‌های جاری</span>
-                    <p class="text-3xl font-mono font-bold text-sr-gold"><?php echo esc_html(number_format_i18n(count($owned_cases))); ?></p>
-                    <span class="text-[11px] text-sr-muted"><?php echo esc_html($court_branch); ?></span>
-                </div>
-                <div class="p-6 rounded-2xl bg-sr-surface border border-sr-border space-y-2">
-                    <span class="text-xs text-sr-muted">جلسه رسیدگی آینده</span>
-                    <p class="text-xl font-bold text-sr-primary"><?php echo esc_html($next_session); ?></p>
-                    <span class="text-[11px] text-sr-gold">بر اساس آخرین ثبت کارتابل قضایی</span>
-                </div>
-                <div class="p-6 rounded-2xl bg-sr-surface border border-sr-border space-y-2">
-                    <span class="text-xs text-sr-muted">وضعیت حق‌الوکاله / پرونده</span>
-                    <p class="text-xl font-bold text-emerald-400"><?php echo esc_html($fee_status); ?></p>
-                    <span class="text-[11px] text-sr-muted">اطلاعات زنده پایگاه داده</span>
-                </div>
-            </div>
-        <?php endif; ?>
-
-    </div>
-</div>
-
-<?php
-get_footer();
+<main id="primary" class="sr-portal"><div class="sr-container">
+<header class="sr-portal-head"><div><span class="sr-eyebrow">فضای اختصاصی موکلین</span><h1>پرتال محرمانه پیگیری امور حقوقی</h1><p>دسترسی امن به اطلاعات و وضعیت پرونده‌هایی که به حساب کاربری شما اختصاص یافته‌اند.</p></div><a class="sr-button sr-button--gold" href="<?php echo esc_url(home_url('/#tracking')); ?>">راهنمای پیگیری پرونده</a></header>
+<?php if (!is_user_logged_in()) : ?>
+<section class="sr-portal-card sr-portal-empty"><h2>ورود به حساب کاربری ضروری است</h2><p>برای مشاهده اطلاعات اختصاصی پرونده‌ها، ابتدا وارد حساب کاربری خود شوید.</p><a class="sr-button" href="<?php echo esc_url(wp_login_url(get_permalink())); ?>">ورود به پرتال موکلین</a></section>
+<?php else :
+$uid=get_current_user_id();
+$case_types=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Service::get_case_post_types():['sedrazavi_case','case','arbitration_case'];
+$all_cases=get_posts(['post_type'=>$case_types,'post_status'=>['private','publish'],'posts_per_page'=>50,'orderby'=>'date','order'=>'DESC']);
+$owned_cases=[];
+foreach($all_cases as $case){
+ $allowed=class_exists('SedRazavi_Case_Data_Service')?SedRazavi_Case_Data_Service::can_user_access_case($case,$uid):((int)$case->post_author===$uid||(int)get_post_meta($case->ID,'_sedrazavi_client_user_id',true)===$uid||(int)get_post_meta($case->ID,'_client_user_id',true)===$uid);
+ if($allowed){$owned_cases[]=$case;}
+}
+$primary_case=!empty($owned_cases)?$owned_cases[0]:null;
+$court_branch=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($primary_case->ID,'_court_branch',true)?:'ثبت نشده'):'پرونده فعالی ثبت نشده است';
+$next_session=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_next_session',true)?:'تعیین نشده'):'—';
+$case_status=$primary_case?(get_post_meta($primary_case->ID,'_sedrazavi_case_status',true)?:'در حال بررسی'):'—';
+?>
+<section class="sr-portal-stats">
+<article class="sr-portal-card"><span>پرونده‌های قابل مشاهده</span><strong><?php echo esc_html(number_format_i18n(count($owned_cases))); ?></strong><small><?php echo esc_html($court_branch); ?></small></article>
+<article class="sr-portal-card"><span>جلسه رسیدگی آینده</span><strong class="sr-portal-value"><?php echo esc_html($next_session); ?></strong><small>بر اساس آخرین اطلاعات ثبت‌شده</small></article>
+<article class="sr-portal-card"><span>وضعیت آخرین پرونده</span><strong class="sr-portal-value"><?php echo esc_html($case_status); ?></strong><small>در صورت نیاز با دفتر تماس بگیرید</small></article>
+</section>
+<section class="sr-portal-card"><h2>پرونده‌های اختصاص‌یافته به شما</h2>
+<?php if($owned_cases): ?><div class="sr-portal-case-list"><?php foreach($owned_cases as $case): ?><article><div><h3><?php echo esc_html(get_the_title($case)); ?></h3><p><?php echo esc_html(get_post_meta($case->ID,'_sedrazavi_court_branch',true)?:get_post_meta($case->ID,'_court_branch',true)?:'مرجع رسیدگی ثبت نشده'); ?></p></div><span><?php echo esc_html(get_post_meta($case->ID,'_sedrazavi_case_status',true)?:'در حال پیگیری'); ?></span></article><?php endforeach; ?></div><?php else: ?><p>در حال حاضر پرونده‌ای به حساب کاربری شما اختصاص داده نشده است.</p><?php endif; ?>
+</section>
+<?php endif; ?>
+<p class="sr-portal-notice">برای حفظ محرمانگی، اطلاعات این صفحه فقط پس از احراز هویت نمایش داده می‌شود. در صورت مشاهده مغایرت، لطفاً مستقیماً با دفتر تماس بگیرید.</p>
+</div></main>
+<?php get_footer(); ?>
