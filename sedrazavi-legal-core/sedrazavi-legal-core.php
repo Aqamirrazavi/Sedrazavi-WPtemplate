@@ -31,7 +31,7 @@ final class SedRazavi_Legal_Core {
   if (is_readable($path)) { wp_register_style('srlc-elementor-legal-services',plugin_dir_url(__FILE__).$relative,[],(string)filemtime($path)); }
  }
  public function register_elementor_widgets($widgets_manager) {
-  if (!class_exists('\\\\Elementor\\\\Widget_Base')) { return; }
+  if (!class_exists('Elementor\\Widget_Base')) { return; }
   require_once plugin_dir_path(__FILE__).'includes/class-elementor-legal-services-widget.php';
   if (class_exists('SRLC_Elementor_Legal_Services_Widget')) { $widgets_manager->register(new SRLC_Elementor_Legal_Services_Widget()); }
  }
