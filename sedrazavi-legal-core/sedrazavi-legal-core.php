@@ -100,6 +100,7 @@ final class SedRazavi_Legal_Core {
    <?php if ($success) : ?><p role="status"><?php esc_html_e('درخواست شما ثبت شد. برای هماهنگی با شما تماس گرفته خواهد شد.','sedrazavi-legal-core'); ?></p><?php endif; ?>
    <form class="srlc-form" data-srlc-nonce-refresh="1" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <input type="hidden" name="action" value="srlc_submit_consultation"><?php wp_nonce_field('srlc_consultation','srlc_nonce'); ?>
+    <p class="srlc-form-status" data-srlc-form-status aria-live="polite"></p>
     <p><label for="srlc-name"><?php esc_html_e('نام و نام خانوادگی','sedrazavi-legal-core'); ?></label><input id="srlc-name" name="fullname" type="text" autocomplete="name" maxlength="120" required></p>
     <p><label for="srlc-phone"><?php esc_html_e('شماره تماس','sedrazavi-legal-core'); ?></label><input id="srlc-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required></p>
     <p><label for="srlc-email"><?php esc_html_e('ایمیل (اختیاری)','sedrazavi-legal-core'); ?></label><input id="srlc-email" name="email" type="email" autocomplete="email" maxlength="190"></p>
