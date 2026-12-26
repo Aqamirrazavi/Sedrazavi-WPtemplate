@@ -20,7 +20,7 @@ final class SRLC_Elementor_Legal_Services_Widget extends \Elementor\Widget_Base 
  }
  protected function render() {
   $settings=$this->get_settings_for_display();
-  $query=new \\WP_Query(['post_type'=>'sr_legal_service','post_status'=>'publish','posts_per_page'=>max(1,min(12,(int)($settings['posts_per_page']??6))),'no_found_rows'=>true]);
+  $query=new \WP_Query(['post_type'=>'sr_legal_service','post_status'=>'publish','posts_per_page'=>max(1,min(12,(int)($settings['posts_per_page']??6))),'no_found_rows'=>true]);
   if (!$query->have_posts()) { if (isset(\Elementor\Plugin::$instance->editor) && \Elementor\Plugin::$instance->editor->is_edit_mode()) { echo '<p>'.esc_html__('هنوز خدمتی ثبت نشده است.','sedrazavi-legal-core').'</p>'; } return; }
   $columns=isset($settings['columns'])?absint($settings['columns']):3;
   echo '<section class="srlc-elementor-services" style="--srlc-columns:'.esc_attr(max(1,min(4,$columns))).'">';
