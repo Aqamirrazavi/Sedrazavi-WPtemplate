@@ -157,6 +157,11 @@ final class SRLC_Access_Control {
         $may_include_case_rows = $is_explicit_case_query || empty($post_type) || 'any' === $post_type;
         if (!$may_include_case_rows) { return; }
 
+        // The posts_where isolation is mandatory for these queries; callers must
+        // not be able to opt out with WP_Query's suppress_filters flag.
+        $query->set('suppress_filters', false);
+        if (property_exists($query, 'suppress_filters')) { $query->suppress_filters = false; }
+
         $user_id = get_current_user_id();
         if (!$user_id) {
             // Also protect broad "any post type" queries from private CPT leakage.
