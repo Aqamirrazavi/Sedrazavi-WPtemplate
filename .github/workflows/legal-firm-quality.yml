@@ -95,4 +95,4 @@ jobs:
           set -euo pipefail
           php wp-cli.phar plugin is-active --path="$WP_PATH" sedrazavi-legal-core
           php wp-cli.phar theme is-active --path="$WP_PATH" sedrazavi-legal-theme
-          php wp-cli.phar eval --path="$WP_PATH" 'if (is_wp_error(wp_get_theme()->errors())) { WP_CLI::error("Theme load error"); } if (!class_exists("Elementor\\\\Plugin")) { WP_CLI::error("Elementor did not load"); } echo "PASS: standalone theme and Elementor load in clean WordPress.\\n";'
+          php wp-cli.phar eval --path="$WP_PATH" 'if (is_wp_error(wp_get_theme()->errors())) { WP_CLI::error("Theme load error"); } if (!class_exists(\\Elementor\\Plugin::class)) { WP_CLI::error("Elementor did not load"); } echo "PASS: standalone theme and Elementor load in clean WordPress.";'
