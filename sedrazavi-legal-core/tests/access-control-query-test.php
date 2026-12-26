@@ -17,6 +17,7 @@ class WP_Query {
     public function get($key) { return $this->vars[$key] ?? null; }
     public function set($key, $value) { $this->vars[$key] = $value; }
     public function is_main_query() { return true; }
+    public $suppress_filters = true;
 }
 class SRLC_Test_DB {
     public $posts = 'wp_posts';
