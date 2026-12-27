@@ -18,7 +18,9 @@ final class SRLC_Document_Vault {
         // WordPress Media Library files live under public uploads. Never let an
         // attachment acquire a confidential case as its parent, via admin, REST,
         // classic editor, or wp_update_post(). Such files must use the private vault.
-        add_filter('wp_insert_attachment_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
+        add_filter('wp_insert_post_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
+        add_action('add_attachment', [__CLASS__, 'detach_persisted_public_media_from_cases'], 1);
+        add_action('edit_attachment', [__CLASS__, 'detach_persisted_public_media_from_cases'], 1);
         if (defined('WP_CLI') && WP_CLI) {
             add_action('cli_init', static function () {
                 WP_CLI::add_command('srlc media audit', [__CLASS__, 'cli_audit_legacy_media']);
@@ -81,6 +83,23 @@ final class SRLC_Document_Vault {
      * @param array $data Sanitized post data.
      * @return array
      */
+    /**
+     * Defense in depth for attachment writes performed by WordPress or plugins.
+     * The update is idempotent because a detached attachment has parent ID zero.
+     *
+     * @param int $attachment_id Attachment post ID.
+     */
+    public static function detach_persisted_public_media_from_cases($attachment_id) {
+        $attachment = get_post(absint($attachment_id));
+        if (!$attachment || 'attachment' !== $attachment->post_type || empty($attachment->post_parent)) {
+            return;
+        }
+        $parent = get_post((int) $attachment->post_parent);
+        if ($parent instanceof WP_Post && 'sr_legal_case' === $parent->post_type) {
+            wp_update_post(['ID' => (int) $attachment->ID, 'post_parent' => 0]);
+        }
+    }
+
     public static function detach_public_media_from_cases($data, $postarr, $unsanitized_postarr, $update) {
         if (!is_array($data) || 'attachment' !== ($data['post_type'] ?? '') || empty($data['post_parent'])) {
             return $data;
