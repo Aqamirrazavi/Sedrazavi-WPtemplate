@@ -68,7 +68,7 @@ wp_set_current_user($admin_id);
 $admin_query = new WP_Query(['post_type'=>'sr_legal_case','post_status'=>['private'],'posts_per_page'=>-1,'fields'=>'ids']);
 $admin_ids = array_map('intval', $admin_query->posts);
 sort($admin_ids);
-$expected_ids = [(int)$case_a,(int)$case_b];
+$expected_ids = [(int)$case_a,(int)$case_b,(int)$outsider_case];
 sort($expected_ids);
 srlc_runtime_assert($admin_ids === $expected_ids, 'administrator with case-management capability can enumerate all cases');
 
