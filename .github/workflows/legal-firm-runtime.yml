@@ -57,6 +57,8 @@ jobs:
           php wp-cli.phar plugin install --path="$RUNNER_TEMP/wp" elementor --activate
       - name: Run real WordPress ACL, CPT, block and activation tests
         run: php wp-cli.phar --path="$RUNNER_TEMP/wp" eval-file "$GITHUB_WORKSPACE/sedrazavi-legal-core/tests/wordpress-runtime.php"
+      - name: Exercise authenticated private document upload, download and deletion over HTTP
+        run: bash scripts/test-legal-vault-http.sh
       - name: Verify theme and plugin remain active without fatal errors
         run: |
           set -euo pipefail
