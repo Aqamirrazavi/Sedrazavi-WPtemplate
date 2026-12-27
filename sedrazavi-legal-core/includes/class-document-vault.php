@@ -99,7 +99,7 @@ final class SRLC_Document_Vault {
                 if (!$entry || !isset($entry['name'], $entry['size'])) { continue; }
                 $name = (string) $entry['name'];
                 // Reject suspicious archive paths even though entries are never extracted.
-                if (false !== strpos($name, "\\0") || preg_match('~(^/|(^|/)\\.\\.?(/|$)|^[A-Za-z]:)~', $name)) { continue; }
+                if (false !== strpos($name, chr(0)) || preg_match('~(^/|(^|/)\\.\\.?(/|$)|^[A-Za-z]:)~', $name)) { continue; }
                 $total_uncompressed += (int) $entry['size'];
                 if ($total_uncompressed > 52428800) { break; }
                 if ('[Content_Types].xml' === $name && (int) $entry['size'] > 0) { $has_content_types = true; }
