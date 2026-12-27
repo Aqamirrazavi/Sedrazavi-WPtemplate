@@ -220,4 +220,20 @@ final class SRLC_Access_Control {
         if (!$post || 'sr_legal_case' !== $post->post_type) { return false; }
         return user_can((int) $user_id, 'read_post', $post->ID);
     }
+
+    /**
+     * Permit evidence uploads only for an explicitly assigned case participant.
+     * Viewing a case is necessary but a secretary or unrelated read-only account
+     * must not gain document-write access merely through a broad read capability.
+     */
+    public static function user_can_upload_to_case($user_id, $post) {
+        if (!$post || 'sr_legal_case' !== $post->post_type || !self::user_can_view_case($user_id, $post)) {
+            return false;
+        }
+        $user = get_userdata((int) $user_id);
+        if (!$user) { return false; }
+        if (user_can($user, 'manage_options') || user_can($user, 'sr_legal_manage_all_cases')) { return true; }
+        $allowed_roles = ['legal_client', 'associate_attorney', 'senior_attorney', 'paralegal'];
+        return (bool) array_intersect($allowed_roles, (array) $user->roles);
+    }
 }
