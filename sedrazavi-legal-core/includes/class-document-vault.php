@@ -18,7 +18,7 @@ final class SRLC_Document_Vault {
         // WordPress Media Library files live under public uploads. Never let an
         // attachment acquire a confidential case as its parent, via admin, REST,
         // classic editor, or wp_update_post(). Such files must use the private vault.
-        add_filter('wp_insert_post_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
+        add_filter('wp_insert_attachment_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
         if (defined('WP_CLI') && WP_CLI) {
             add_action('cli_init', static function () {
                 WP_CLI::add_command('srlc media audit', [__CLASS__, 'cli_audit_legacy_media']);
