@@ -114,10 +114,9 @@ final class SRLC_Access_Control {
         $is_client = ($client_id > 0 && $client_id === (int) $user_id);
         $is_assigned_attorney = ($attorney_id > 0 && $attorney_id === (int) $user_id);
         $is_assigned_assistant = ($assistant_id > 0 && $assistant_id === (int) $user_id);
-        $is_author = ((int) $post->post_author === (int) $user_id);
 
         if ('read' === $case_caps[$cap]) {
-            if ($is_client || $is_assigned_attorney || $is_assigned_assistant || $is_author) {
+            if ($is_client || $is_assigned_attorney || $is_assigned_assistant) {
                 return ['read'];
             }
             return ['do_not_allow'];
@@ -128,9 +127,6 @@ final class SRLC_Access_Control {
                 return ['edit_sr_legal_cases'];
             }
             if ($is_assigned_assistant && user_can($user, 'edit_sr_legal_cases')) {
-                return ['edit_sr_legal_cases'];
-            }
-            if ($is_author && user_can($user, 'edit_sr_legal_cases')) {
                 return ['edit_sr_legal_cases'];
             }
             return ['do_not_allow'];
