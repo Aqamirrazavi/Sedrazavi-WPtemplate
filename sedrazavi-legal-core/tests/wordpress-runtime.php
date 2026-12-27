@@ -39,6 +39,7 @@ update_post_meta($case_b, '_srlc_client_user_id', (string)$client_b);
 srlc_runtime_assert(user_can($client_a, 'read_post', $case_a), 'client can read own case by object capability');
 srlc_runtime_assert(!user_can($client_a, 'read_post', $case_b), 'client cannot read another client case by object capability');
 srlc_runtime_assert(!user_can($client_a, 'edit_post', $case_a), 'client cannot edit own case');
+srlc_runtime_assert(!user_can($admin_id, 'read_post', $case_a) || user_can($admin_id, 'manage_options'), 'case creator access remains governed by explicit capabilities');
 srlc_runtime_assert(user_can($attorney, 'read_post', $case_a), 'assigned attorney can read assigned case');
 srlc_runtime_assert(!user_can($attorney, 'read_post', $case_b), 'assigned attorney cannot read unassigned case');
 
@@ -72,6 +73,17 @@ if (class_exists('Elementor\\Plugin') && isset(\Elementor\Plugin::$instance->wid
 } else {
     srlc_runtime_assert(false, 'Elementor Free runtime is available for Legal Core widget registration');
 }
-srlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
+
+$consultation_type = get_post_type_object('sr_legal_consult');
+srlc_runtime_assert($consultation_type && false === $consultation_type->public && false === $consultation_type->publicly_queryable && false === $consultation_type->show_in_rest, 'consultation submissions are private and excluded from public REST');
+srlc_runtime_assert(!isset(rest_get_server()->get_routes()['/wp/v2/sr_legal_case']), 'confidential case collection is absent from core REST routes');
+srlc_runtime_assert(!isset(rest_get_server()->get_routes()['/wp/v2/sr_legal_consult']), 'consultation collection is absent from core REST routes');
+
+wp_set_current_user($client_a);
+$implicit_query = new WP_Query(['post_status'=>['private','publish'],'posts_per_page'=>-1,'fields'=>'ids']);
+srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $implicit_query->posts), true), 'implicit post-type queries do not leak unrelated confidential cases');
+$any_query = new WP_Query(['post_type'=>'any','post_status'=>['private','publish'],'posts_per_page'=>-1,'fields'=>'ids']);
+srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $any_query->posts), true), 'any-post-type queries do not leak unrelated confidential cases');
+\nsrlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
 
 echo "PASS: standalone Legal Core real WordPress runtime suite completed\n";
