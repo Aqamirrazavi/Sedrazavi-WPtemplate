@@ -69,6 +69,22 @@ fi
 DOCUMENT_ID="$(jq -er '.id' "$RESPONSE_PATH")"
 echo "PASS: assigned client uploads a real multipart PDF through authenticated REST (document $DOCUMENT_ID)"
 
+STORED_NAME="$(wp post meta get "$DOCUMENT_ID" _srlc_storage_name)"
+WP_ROOT="$(realpath "$WP_PATH")"
+VAULT_DIR="$(dirname "$WP_ROOT")/srlc-private-vault-$(printf '%s' "$WP_ROOT" | sha256sum | cut -c1-12)"
+STORED_PATH="$VAULT_DIR/$STORED_NAME"
+cp "$STORED_PATH" "${RUNNER_TEMP}/srlc-vault-original.bin"
+printf 'tamper' >> "$STORED_PATH"
+TAMPER_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \\
+  --user "$CLIENT_LOGIN:$CLIENT_APP_PASSWORD" \\
+  "$BASE_URL/wp-json/srlc/v1/documents/$DOCUMENT_ID/download")"
+cp "${RUNNER_TEMP}/srlc-vault-original.bin" "$STORED_PATH"
+if [ "$TAMPER_STATUS" != "500" ]; then
+  echo "Expected tampered document to fail closed with HTTP 500; received $TAMPER_STATUS." >&2
+  exit 1
+fi
+echo "PASS: tampered vault object is rejected before download (HTTP 500)"
+
 UNAUTHORIZED_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
   --user "$OUTSIDER_LOGIN:$OUTSIDER_APP_PASSWORD" \
   "$BASE_URL/wp-json/srlc/v1/documents/$DOCUMENT_ID/download")"
@@ -90,10 +106,6 @@ grep -qi '^X-Content-Type-Options: nosniff' "$HEADER_PATH"
 grep -Eqi '^Cache-Control:.*private.*no-store' "$HEADER_PATH"
 echo "PASS: authorized download streams the exact original bytes with no-sniff and no-store headers"
 
-STORED_NAME="$(wp post meta get "$DOCUMENT_ID" _srlc_storage_name)"
-WP_ROOT="$(realpath "$WP_PATH")"
-VAULT_DIR="$(dirname "$WP_ROOT")/srlc-private-vault-$(printf '%s' "$WP_ROOT" | sha256sum | cut -c1-12)"
-STORED_PATH="$VAULT_DIR/$STORED_NAME"
 test -s "$STORED_PATH"
 wp post delete "$DOCUMENT_ID" --force >/dev/null
 if [ -e "$STORED_PATH" ]; then
