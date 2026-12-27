@@ -1,0 +1,216 @@
+<?php
+/**
+ * Private case-document storage and authorized REST delivery.
+ *
+ * Files are kept outside ABSPATH; they are never exposed through uploads URLs.
+ */
+if (!defined('ABSPATH')) { exit; }
+
+final class SRLC_Document_Vault {
+    const MAX_BYTES = 26214400;
+    const POST_TYPE = 'sr_legal_document';
+
+    public static function boot() {
+        add_action('init', [__CLASS__, 'register_post_type'], 5);
+        add_action('rest_api_init', [__CLASS__, 'register_routes']);
+        add_filter('rest_pre_serve_request', [__CLASS__, 'serve_download'], 10, 4);
+        add_action('before_delete_post', [__CLASS__, 'delete_private_file']);
+    }
+
+    public static function register_post_type() {
+        register_post_type(self::POST_TYPE, [
+            'labels' => ['name' => __('اسناد محرمانه پرونده', 'sedrazavi-legal-core')],
+            'public' => false,
+            'publicly_queryable' => false,
+            'exclude_from_search' => true,
+            'show_ui' => false,
+            'show_in_rest' => false,
+            'supports' => ['title'],
+            'capability_type' => ['srlc_document', 'srlc_documents'],
+            'map_meta_cap' => false,
+            'capabilities' => [
+                'edit_post' => 'manage_srlc_documents',
+                'read_post' => 'manage_srlc_documents',
+                'delete_post' => 'manage_srlc_documents',
+                'edit_posts' => 'manage_srlc_documents',
+                'edit_others_posts' => 'manage_srlc_documents',
+                'publish_posts' => 'manage_srlc_documents',
+                'read_private_posts' => 'manage_srlc_documents',
+                'delete_posts' => 'manage_srlc_documents',
+                'create_posts' => 'manage_srlc_documents',
+            ],
+        ]);
+    }
+
+    public static function register_routes() {
+        register_rest_route('srlc/v1', '/cases/(?P<case_id>\d+)/documents', [
+            'methods' => WP_REST_Server::CREATABLE,
+            'permission_callback' => static function ($request) {
+                $case_id = absint($request['case_id']);
+                return is_user_logged_in() && $case_id && current_user_can('edit_post', $case_id);
+            },
+            'callback' => [__CLASS__, 'upload_document'],
+            'args' => ['case_id' => ['validate_callback' => static function ($value) { return absint($value) > 0; }]],
+        ]);
+        register_rest_route('srlc/v1', '/documents/(?P<document_id>\d+)/download', [
+            'methods' => WP_REST_Server::READABLE,
+            'permission_callback' => static function ($request) {
+                return is_user_logged_in() && self::user_can_download(absint($request['document_id']), get_current_user_id());
+            },
+            'callback' => [__CLASS__, 'prepare_download'],
+            'args' => ['document_id' => ['validate_callback' => static function ($value) { return absint($value) > 0; }]],
+        ]);
+    }
+
+    private static function storage_directory() {
+        $root = realpath(ABSPATH);
+        if (!$root) { return new WP_Error('srlc_storage_root', __('مسیر نصب وردپرس قابل تشخیص نیست.', 'sedrazavi-legal-core')); }
+        $candidate = dirname(rtrim($root, DIRECTORY_SEPARATOR)) . DIRECTORY_SEPARATOR . 'srlc-private-vault';
+        if (!is_dir($candidate) && !wp_mkdir_p($candidate)) {
+            return new WP_Error('srlc_storage_create', __('فضای امن اسناد ایجاد نشد.', 'sedrazavi-legal-core'));
+        }
+        @chmod($candidate, 0700);
+        $directory = realpath($candidate);
+        if (!$directory || 0 === strpos($directory . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) || $directory === $root) {
+            return new WP_Error('srlc_storage_public', __('مسیر خزانه اسناد خارج از ریشه عمومی وردپرس نیست.', 'sedrazavi-legal-core'));
+        }
+        return $directory;
+    }
+
+    public static function upload_document($request) {
+        $case_id = absint($request['case_id']);
+        $case = get_post($case_id);
+        if (!$case || 'sr_legal_case' !== $case->post_type || !current_user_can('edit_post', $case_id)) {
+            return new WP_Error('srlc_case_forbidden', __('دسترسی به پرونده برای بارگذاری سند مجاز نیست.', 'sedrazavi-legal-core'), ['status' => 403]);
+        }
+        $files = $request->get_file_params();
+        if (empty($files['file']) || !is_array($files['file'])) {
+            return new WP_Error('srlc_file_missing', __('فایلی برای بارگذاری ارسال نشده است.', 'sedrazavi-legal-core'), ['status' => 400]);
+        }
+        $file = $files['file'];
+        if (!isset($file['error']) || UPLOAD_ERR_OK !== (int) $file['error'] || empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+            return new WP_Error('srlc_upload_invalid', __('بارگذاری فایل معتبر نیست.', 'sedrazavi-legal-core'), ['status' => 400]);
+        }
+        if (empty($file['size']) || (int) $file['size'] > self::MAX_BYTES) {
+            return new WP_Error('srlc_file_size', __('حجم فایل باید حداکثر ۲۵ مگابایت باشد.', 'sedrazavi-legal-core'), ['status' => 413]);
+        }
+
+        $original_name = sanitize_file_name(wp_basename($file['name']));
+        $extension = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
+        $allowed = [
+            'pdf' => ['application/pdf'],
+            'doc' => ['application/msword', 'application/CDFV2'],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+        ];
+        if (!isset($allowed[$extension]) || !class_exists('finfo')) {
+            return new WP_Error('srlc_file_type', __('نوع فایل پشتیبانی نمی‌شود.', 'sedrazavi-legal-core'), ['status' => 415]);
+        }
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        if (!$mime || !in_array($mime, $allowed[$extension], true)) {
+            return new WP_Error('srlc_file_mime', __('محتوای فایل با پسوند آن مطابقت ندارد.', 'sedrazavi-legal-core'), ['status' => 415]);
+        }
+
+        $directory = self::storage_directory();
+        if (is_wp_error($directory)) { return $directory; }
+        $stored_name = bin2hex(random_bytes(24)) . '.' . $extension;
+        $destination = trailingslashit($directory) . $stored_name;
+        if (!move_uploaded_file($file['tmp_name'], $destination)) {
+            return new WP_Error('srlc_file_move', __('ذخیره امن فایل انجام نشد.', 'sedrazavi-legal-core'), ['status' => 500]);
+        }
+        @chmod($destination, 0600);
+        $document_id = wp_insert_post([
+            'post_type' => self::POST_TYPE,
+            'post_status' => 'private',
+            'post_title' => $original_name,
+            'post_author' => get_current_user_id(),
+        ], true);
+        if (is_wp_error($document_id)) {
+            @unlink($destination);
+            return new WP_Error('srlc_document_record', __('ثبت مشخصات سند انجام نشد.', 'sedrazavi-legal-core'), ['status' => 500]);
+        }
+
+        update_post_meta($document_id, '_srlc_case_id', $case_id);
+        update_post_meta($document_id, '_srlc_storage_name', $stored_name);
+        update_post_meta($document_id, '_srlc_original_name', $original_name);
+        update_post_meta($document_id, '_srlc_mime', $mime);
+        update_post_meta($document_id, '_srlc_size', (int) filesize($destination));
+        update_post_meta($document_id, '_srlc_sha256', hash_file('sha256', $destination));
+        update_post_meta($document_id, '_srlc_uploaded_at', current_time('mysql', true));
+        update_post_meta($document_id, '_srlc_uploaded_by', get_current_user_id());
+
+        return new WP_REST_Response([
+            'id' => (int) $document_id,
+            'case_id' => $case_id,
+            'name' => $original_name,
+            'mime' => $mime,
+            'size' => (int) filesize($destination),
+            'sha256' => hash_file('sha256', $destination),
+            'download' => rest_url('srlc/v1/documents/' . (int) $document_id . '/download'),
+        ], 201);
+    }
+
+    private static function user_can_download($document_id, $user_id) {
+        $document = get_post($document_id);
+        if (!$document || self::POST_TYPE !== $document->post_type || 'private' !== $document->post_status) { return false; }
+        $case_id = absint(get_post_meta($document_id, '_srlc_case_id', true));
+        $case = get_post($case_id);
+        return $case && 'sr_legal_case' === $case->post_type && SRLC_Access_Control::user_can_view_case($user_id, $case);
+    }
+
+    public static function prepare_download($request) {
+        $document_id = absint($request['document_id']);
+        if (!self::user_can_download($document_id, get_current_user_id())) {
+            return new WP_Error('srlc_document_forbidden', __('دسترسی به سند مجاز نیست.', 'sedrazavi-legal-core'), ['status' => 403]);
+        }
+        $directory = self::storage_directory();
+        if (is_wp_error($directory)) { return $directory; }
+        $stored_name = get_post_meta($document_id, '_srlc_storage_name', true);
+        if (!$stored_name || basename($stored_name) !== $stored_name || !preg_match('/\A[a-f0-9]{48}\.(pdf|doc|docx|jpg|jpeg|png)\z/', $stored_name)) {
+            return new WP_Error('srlc_document_path', __('مسیر سند معتبر نیست.', 'sedrazavi-legal-core'), ['status' => 404]);
+        }
+        $path = trailingslashit($directory) . $stored_name;
+        if (!is_file($path) || !is_readable($path)) {
+            return new WP_Error('srlc_document_missing', __('فایل سند پیدا نشد.', 'sedrazavi-legal-core'), ['status' => 404]);
+        }
+        return new WP_REST_Response(['_srlc_private_stream' => true, 'document_id' => $document_id], 200);
+    }
+
+    public static function serve_download($served, $result, $request, $server) {
+        if (0 !== strpos($request->get_route(), '/srlc/v1/documents/') || false === strpos($request->get_route(), '/download')) { return $served; }
+        if (!$result instanceof WP_REST_Response) { return $served; }
+        $data = $result->get_data();
+        if (empty($data['_srlc_private_stream'])) { return $served; }
+        $document_id = absint($data['document_id']);
+        if (!self::user_can_download($document_id, get_current_user_id())) { return $served; }
+        $directory = self::storage_directory();
+        if (is_wp_error($directory)) { return $served; }
+        $stored_name = get_post_meta($document_id, '_srlc_storage_name', true);
+        $path = trailingslashit($directory) . basename((string) $stored_name);
+        if (!is_file($path) || !is_readable($path)) { return $served; }
+
+        $name = sanitize_file_name(get_post_meta($document_id, '_srlc_original_name', true));
+        $mime = sanitize_mime_type(get_post_meta($document_id, '_srlc_mime', true));
+        nocache_headers();
+        header('Content-Type: ' . ($mime ?: 'application/octet-stream'));
+        header('Content-Length: ' . (string) filesize($path));
+        header('Content-Disposition: attachment; filename="' . basename($name) . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
+        readfile($path);
+        return true;
+    }
+
+    public static function delete_private_file($post_id) {
+        if (self::POST_TYPE !== get_post_type($post_id)) { return; }
+        $stored_name = get_post_meta($post_id, '_srlc_storage_name', true);
+        if (!$stored_name || basename($stored_name) !== $stored_name) { return; }
+        $directory = self::storage_directory();
+        if (is_wp_error($directory)) { return; }
+        $path = trailingslashit($directory) . $stored_name;
+        if (is_file($path)) { @unlink($path); }
+    }
+}
