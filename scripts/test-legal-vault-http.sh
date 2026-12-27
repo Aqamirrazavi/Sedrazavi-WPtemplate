@@ -58,7 +58,7 @@ fi
 UPLOAD_STATUS="$(curl -sS -o "$RESPONSE_PATH" -w '%{http_code}' \
   --user "$CLIENT_LOGIN:$CLIENT_APP_PASSWORD" \
   -F "file=@$PDF_PATH;type=application/pdf" \
-  "$BASE_URL/wp-json/srlc/v1/cases/$CASE_ID/documents")"
+  "$BASE_URL/?rest_route=/srlc/v1/cases/$CASE_ID/documents")"
 if [ "$UPLOAD_STATUS" != "201" ]; then
   cat "$RESPONSE_PATH"
   cat "$SERVER_LOG"
@@ -70,7 +70,7 @@ echo "PASS: assigned client uploads a real multipart PDF through authenticated R
 
 UNAUTHORIZED_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
   --user "$OUTSIDER_LOGIN:$OUTSIDER_APP_PASSWORD" \
-  "$BASE_URL/wp-json/srlc/v1/documents/$DOCUMENT_ID/download")"
+  "$BASE_URL/?rest_route=/srlc/v1/documents/$DOCUMENT_ID/download")"
 case "$UNAUTHORIZED_STATUS" in
   401|403) echo "PASS: unrelated client is denied private document download (HTTP $UNAUTHORIZED_STATUS)" ;;
   *) echo "Expected unauthorized download to return 401/403; received $UNAUTHORIZED_STATUS." >&2; exit 1 ;;
