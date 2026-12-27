@@ -199,9 +199,11 @@ final class SRLC_Access_Control {
         ];
         $placeholders = implode(',', array_fill(0, count($meta_keys), '%s'));
         $meta_values = array_merge([$user_id], $meta_keys, [(string) $user_id]);
+        // Query visibility must match map_meta_cap: post_author alone is NOT
+        // an assignment and must never reveal a confidential case title.
         $ownership_sql = $wpdb->prepare(
-            "({$wpdb->posts}.post_author = %d OR EXISTS (SELECT 1 FROM {$wpdb->postmeta} srlc_owner_meta WHERE srlc_owner_meta.post_id = {$wpdb->posts}.ID AND srlc_owner_meta.meta_key IN ({$placeholders}) AND srlc_owner_meta.meta_value = %s))",
-            ...$meta_values
+            "EXISTS (SELECT 1 FROM {$wpdb->postmeta} srlc_owner_meta WHERE srlc_owner_meta.post_id = {$wpdb->posts}.ID AND srlc_owner_meta.meta_key IN ({$placeholders}) AND srlc_owner_meta.meta_value = %s)",
+            ...array_slice($meta_values, 1)
         );
 
         if ($only_cases) {
