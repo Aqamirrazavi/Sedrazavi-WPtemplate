@@ -19,6 +19,7 @@ final class SRLC_Document_Vault {
         // attachment acquire a confidential case as its parent, via admin, REST,
         // classic editor, or wp_update_post(). Such files must use the private vault.
         add_filter('wp_insert_attachment_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
+        add_filter('wp_handle_upload_prefilter', [__CLASS__, 'reject_public_case_media_upload'], 20);
         add_filter('wp_insert_post_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
         add_action('add_attachment', [__CLASS__, 'detach_persisted_public_media_from_cases'], 1);
         add_action('edit_attachment', [__CLASS__, 'detach_persisted_public_media_from_cases'], 1);
@@ -90,6 +91,31 @@ final class SRLC_Document_Vault {
      *
      * @param int $attachment_id Attachment post ID.
      */
+    /**
+     * Reject a Media Library upload when WordPress is told to attach it to a
+     * confidential case. The public uploads directory is never a substitute
+     * for the private document vault.
+     *
+     * @param array $file PHP upload array.
+     * @return array
+     */
+    public static function reject_public_case_media_upload($file) {
+        if (!is_array($file)) { return $file; }
+        $parent_id = 0;
+        foreach (['post', 'post_id', 'parent_post_id'] as $key) {
+            if (isset($_REQUEST[$key]) && is_scalar($_REQUEST[$key])) {
+                $candidate = absint(wp_unslash($_REQUEST[$key]));
+                if ($candidate > 0) { $parent_id = $candidate; break; }
+            }
+        }
+        if (!$parent_id) { return $file; }
+        $parent = get_post($parent_id);
+        if ($parent instanceof WP_Post && 'sr_legal_case' === $parent->post_type) {
+            $file['error'] = __('بارگذاری سند پرونده از کتابخانه رسانه عمومی مجاز نیست؛ از خزانه اسناد محرمانه استفاده کنید.', 'sedrazavi-legal-core');
+        }
+        return $file;
+    }
+
     public static function detach_persisted_public_media_from_cases($attachment_id) {
         $attachment = get_post(absint($attachment_id));
         if (!$attachment || 'attachment' !== $attachment->post_type || empty($attachment->post_parent)) {
