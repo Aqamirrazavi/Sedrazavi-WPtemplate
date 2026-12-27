@@ -372,3 +372,29 @@ Definition of Done هر آیتم:
 
 ## 14. وضعیت نسخه برنامه
 این سند baseline اجرایی است. هر تغییر در ترتیب، معماری، معیار پذیرش یا دامنه باید با تاریخ، دلیل، ریسک و commit مرتبط در همین سند یا changelog ثبت شود. PR #21 تا عبور از Gateهای امنیت، runtime، Elementor/Gutenberg و portability به‌صورت Draft و ادغام‌نشده باقی می‌ماند.
+
+
+## 15. گزارش اجرای تکمیلی — 2026-12-27
+
+### تغییرات پس از baseline
+- اجرای مستقل WordPress Runtime روی commit `8b00cbdbe2a1c12a690d24b37ae5453dd8b662b4` موفق شد؛ WordPress 6.8، MySQL، PHP 8.2، پوسته مستقل، Legal Core و Elementor Free بارگذاری شدند.
+- آزمون runtime مستقل موارد زیر را PASS گزارش کرد: ثبت CPT محرمانه، نقش‌های عملیاتی، object capability موکل و وکیل، جداسازی query، غیرفعال‌بودن enumeration ناشناس، ثبت بلوک Gutenberg، ثبت پنج ویجت Elementor و فعال‌ماندن پوسته/افزونه.
+- PHP quality نیز روی همان commit موفق شد.
+- در ممیزی تکمیلی ACL مشخص شد مالکیت صرفاً بر اساس post_author برای خواندن/ویرایش پرونده کافی نیست. fallback مربوط به author حذف شد تا دسترسی فقط از انتساب صریح موکل/وکیل/دستیار یا capability مدیریتی حاصل شود.
+- آزمون runtime توسعه یافت تا نویسنده غیرمنتسب، CPT مشاوره خصوصی، نبودن CPTهای محرمانه در REST عمومی و queryهای any/broad بررسی شوند.
+- این تغییرات در commitهای `fae4db49fde846b9f8f2333b55d546d48a374429`، `e0fc2d0cdcf55806ae453ef6a22801850127e574` و `3b514b3ee8b8a8d1c00a37fa8dcbe5e6a74206bb` اعمال شده‌اند.
+
+### وضعیت فعلی محور اول
+- VERIFIED: object-level case authorization و query isolation در سناریوهای پوشش‌داده‌شده توسط اجرای مستقل runtime.
+- VERIFIED: ثبت پنج widget و بلوک بومی در runtime؛ این تأیید صرفاً registration است، نه render/visual/editor save-reopen.
+- NOT_RUN: آزمون جدید denial برای author غیرمنتسب و queryهای broad پس از آخرین hardening؛ اجرای workflow جدید هنوز به‌عنوان شاهد این تغییرات در دسترس نیست.
+- NOT_IMPLEMENTED/NOT_RUN: File Vault خارج از webroot، کنترل دانلود attachment، RESTهای سند، export، cache/CDN، backup و جست‌وجوی سراسری. وجود post type یا meta محرمانه جایگزین حفاظت فایل نیست.
+- NOT_RUN: Productization Elementor full runtime؛ اجرای قبلی پیش از رسیدن به مراحل widget/template شکست خورده و مراحل بعدی skipped بودند.
+
+### تصمیم اجرایی بعدی
+1. اجرای مجدد clean WordPress runtime برای hardening جدید و افزودن تست‌های REST و author isolation.
+2. ساخت File Vault واقعی با ذخیره خارج از webroot، metadata حداقلی، authorization مبتنی بر پرونده، دانلود کنترل‌شده و audit.
+3. افزودن آزمون‌های REST، revisions، admin list، search، feeds و export.
+4. تنها پس از عبور این گیت‌ها ورود به توسعه انبوه portal و UI.
+
+هر موردی که هنوز آزمون جدید روی commit نهایی ندارد، VERIFIED محسوب نمی‌شود.
