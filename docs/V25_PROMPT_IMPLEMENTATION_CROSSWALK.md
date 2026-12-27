@@ -17,7 +17,7 @@
 | پوسته حقوقی مینیمال، RTL، responsive، تنظیمات برند | `standalone-themes/sedrazavi-legal-theme`، Customizer، طراحی صفحه نخست و صفحه خدمات در PR21 | پیاده‌سازی پایه؛ runtime تأییدنشده | تکمیل صفحات تخصصی، تست موبایل/RTL، دسترس‌پذیری و Elementor Canvas/Full Width |
 | هسته مستقل حقوقی و CPT خدمات/پرونده/مشاوره | `sedrazavi-legal-core` | پایه موجود | مهاجرت/نگاشت داده‌های CPT قدیمی و تعیین مالکیت یگانه |
 | شش نقش کاربری | `SRLC_Access_Control` پنج نقش عملیاتی + administrator؛ `class-role-manager.php` نیز نقش‌های قدیمی دارد | ناقص/دوگانه | ماتریس واحد شش‌نقشی، migration نقش‌ها و آزمون واقعی هر capability |
-| امنیت پرونده و Anti-IDOR | CPT خصوصی، `map_meta_cap`، فیلتر query، `class-case-data-service.php` و Portal | جزئی/نیازمند آزمون | آزمون REST، attachment، export، search، feed، sitemap، cache و تمام routeها |
+| امنیت پرونده و Anti-IDOR | CPT خصوصی، `map_meta_cap`، فیلتر query حتی با `suppress_filters=true`، آزمون object capability و کنترل مجوز سند در REST | پایهٔ آزموده‌شده؛ پوشش جامع هنوز ناقص | ممیزی همهٔ REST، attachment، export، search، feed، sitemap، cache، revisions، comments و مسیرهای legacy |
 | پنج پرتال/Command Center | Client Matter Portal و Frontend Cockpit و Admin Dashboard موجود | ناقص | تفکیک و تکمیل پنل وکیل، موکل، شریک/همکار، دبیرخانه، کارآموز و هاب مدیر |
 | Attorney HUD و محاسبات قضایی | داشبورد و کدهای محاسبات/بسته‌های JS قدیمی وجود دارد | وجود برخی اجزا؛ کیفیت و محاسبات تأییدنشده | بازنویسی بومی و تست فرمول با داده مرجع و تاریخ شمسی |
 | 57 صفحه تخصصی حقوقی | CPT خدمات و taxonomy حوزه تخصصی + قالب آرشیو/تک‌خدمت | ناقص | تعریف کاتالوگ واقعی 57 حوزه/صفحه، محتوای معتبر، الگوی سئو و لینک‌سازی |
@@ -29,7 +29,7 @@
 | تعارض منافع | سند طراحی دارد؛ پیاده‌سازی قابل اتکای یگانه اثبات نشد | اجرا نشده/اثبات‌نشده | Conflict Registry، تطبیق دقیق و fuzzy، توقف پذیرش تا تأیید شریک ارشد |
 | دفتر کل شراکت و تقسیم حق‌الوکاله | Payment Engine وجود دارد | ledger و قواعد تقسیم در کد بررسی‌شده اثبات نشد | دفتر کل append-only، تسویه، reconciliation و audit |
 | حسابداری امانی پرونده | Payment Engine و داده‌های مالی در Companion | تفکیک Trust/Operating اثبات نشده | حساب امانی دوگانه، سقف برداشت، قبض و تطبیق مانده |
-| خزانه‌گاه امن و اسناد امضاشده | Portal دارای توکن دانلود و ثبت رویداد است | جزئی/نیازمند ممیزی | ذخیره خارج webroot، کنترل Nginx/LiteSpeed، signed URL، hash، پاکسازی metadata، watermark و retention |
+| خزانه‌گاه خصوصی اسناد | `class-document-vault.php`: ذخیره خارج webroot، مسیر پایدار ثبت‌شده، REST upload/download با ACL، metadata و SHA-256، تطبیق اندازه/hash پیش از دانلود و حذف فایل | مسیر واقعی HTTP و integrity در CI PASS؛ اسکن بدافزار/DR/retention تأیید نشده | اسکن بدافزار/قرنطینه، backup/restore، retention، quota، audit append-only، watermark، چندنودی و پیکربندی/آزمون Nginx/LiteSpeed |
 | OTP و ورود دومرحله‌ای | OTP integration و SMS Gateway adapter | موجودی کد؛ کیفیت امنیتی اثبات‌نشده | rate limit، replay prevention، expiry، provider failover و آزمون واقعی |
 | امضای قرارداد و زنجیره عدم‌انکار | Audit Logger/automation components | کامل بودن زنجیره رمزنگاری اثبات نشد | نسخه قرارداد، OTP binding، hash chain، timestamp و گزارش export |
 | تریاژ لید و رزرو | Legal Intake Appointments با REST queue، honeypot و rate limit | پایه موجود | SLA، assignment، کانبان، double-booking و تست concurrency |
