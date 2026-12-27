@@ -1,4 +1,4 @@
-name: Standalone Legal Core WordPress runtime
+name: Standalone Legal Core WordPress runtime and security regression
 on:
   push:
     branches:
