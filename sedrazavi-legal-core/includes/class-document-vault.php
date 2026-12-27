@@ -67,16 +67,33 @@ final class SRLC_Document_Vault {
         $root = realpath(ABSPATH);
         $web_root = realpath(!empty($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : ABSPATH);
         if (!$root || !$web_root) { return new WP_Error('srlc_storage_root', __('مسیر عمومی سایت یا نصب وردپرس قابل تشخیص نیست.', 'sedrazavi-legal-core')); }
-        $vault_name = 'srlc-private-vault-' . substr(hash('sha256', $root), 0, 12);
-        $candidate = dirname(rtrim($web_root, DIRECTORY_SEPARATOR)) . DIRECTORY_SEPARATOR . $vault_name;
-        if (!is_dir($candidate) && !wp_mkdir_p($candidate)) {
-            return new WP_Error('srlc_storage_create', __('فضای امن اسناد ایجاد نشد.', 'sedrazavi-legal-core'));
+
+        // Persist the resolved absolute path once. PHP-FPM and WP-CLI can expose
+        // different DOCUMENT_ROOT values; recomputing on each request can orphan
+        // files during CLI cleanup, scheduled jobs or administrative deletion.
+        $directory = (string) get_option('srlc_document_vault_path', '');
+        if ('' === $directory) {
+            $vault_name = 'srlc-private-vault-' . substr(hash('sha256', $root), 0, 12);
+            $directory = dirname(rtrim($web_root, DIRECTORY_SEPARATOR)) . DIRECTORY_SEPARATOR . $vault_name;
+            if (!is_dir($directory) && !wp_mkdir_p($directory)) {
+                return new WP_Error('srlc_storage_create', __('فضای امن اسناد ایجاد نشد.', 'sedrazavi-legal-core'));
+            }
+            $resolved = realpath($directory);
+            if (!$resolved) { return new WP_Error('srlc_storage_create', __('مسیر خزانه اسناد قابل تشخیص نیست.', 'sedrazavi-legal-core')); }
+            update_option('srlc_document_vault_path', $resolved, false);
+            $directory = $resolved;
+        } else {
+            $resolved = realpath($directory);
+            if (!$resolved || !is_dir($resolved)) {
+                return new WP_Error('srlc_storage_missing', __('مسیر ثبت‌شده خزانه اسناد در دسترس نیست.', 'sedrazavi-legal-core'));
+            }
+            $directory = $resolved;
         }
-        @chmod($candidate, 0700);
-        $directory = realpath($candidate);
-        $inside_web_root = $directory && (0 === strpos($directory . DIRECTORY_SEPARATOR, $web_root . DIRECTORY_SEPARATOR) || $directory === $web_root);
-        $inside_wordpress = $directory && (0 === strpos($directory . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) || $directory === $root);
-        if (!$directory || $inside_web_root || $inside_wordpress) {
+
+        @chmod($directory, 0700);
+        $inside_web_root = (0 === strpos($directory . DIRECTORY_SEPARATOR, rtrim($web_root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) || $directory === $web_root);
+        $inside_wordpress = (0 === strpos($directory . DIRECTORY_SEPARATOR, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) || $directory === $root);
+        if ($inside_web_root || $inside_wordpress) {
             return new WP_Error('srlc_storage_public', __('مسیر خزانه اسناد خارج از ریشه عمومی وب‌سرور نیست.', 'sedrazavi-legal-core'));
         }
         return $directory;
