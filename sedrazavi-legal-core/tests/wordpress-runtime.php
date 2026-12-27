@@ -35,11 +35,15 @@ srlc_runtime_assert(!is_wp_error($case_a) && !is_wp_error($case_b), 'private cas
 update_post_meta($case_a, '_srlc_client_user_id', (string)$client_a);
 update_post_meta($case_a, '_srlc_assigned_attorney_id', (string)$attorney);
 update_post_meta($case_b, '_srlc_client_user_id', (string)$client_b);
+$outsider = wp_insert_user(['user_login'=>'srlc-outsider-'.wp_generate_password(6,false), 'user_pass'=>wp_generate_password(20), 'role'=>'subscriber']);
+$outsider_case = wp_insert_post(['post_type'=>'sr_legal_case','post_status'=>'private','post_title'=>'Unassigned author case','post_author'=>$outsider]);
+srlc_runtime_assert(!is_wp_error($outsider) && !is_wp_error($outsider_case), 'unassigned author fixture created');
+srlc_runtime_assert(!user_can($outsider, 'read_post', $outsider_case), 'case author without explicit assignment cannot read confidential case');
 
 srlc_runtime_assert(user_can($client_a, 'read_post', $case_a), 'client can read own case by object capability');
 srlc_runtime_assert(!user_can($client_a, 'read_post', $case_b), 'client cannot read another client case by object capability');
 srlc_runtime_assert(!user_can($client_a, 'edit_post', $case_a), 'client cannot edit own case');
-srlc_runtime_assert(!user_can($admin_id, 'read_post', $case_a) || user_can($admin_id, 'manage_options'), 'case creator access remains governed by explicit capabilities');
+
 srlc_runtime_assert(user_can($attorney, 'read_post', $case_a), 'assigned attorney can read assigned case');
 srlc_runtime_assert(!user_can($attorney, 'read_post', $case_b), 'assigned attorney cannot read unassigned case');
 
