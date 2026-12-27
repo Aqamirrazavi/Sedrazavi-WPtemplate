@@ -81,6 +81,36 @@ final class SRLC_Document_Vault {
         return $directory;
     }
 
+    /**
+     * Reject renamed ZIP files masquerading as Office Open XML documents.
+     * No extraction is performed; the archive is inspected in place.
+     */
+    private static function is_valid_docx($path) {
+        if (!class_exists('ZipArchive') || !is_file($path) || !is_readable($path)) { return false; }
+        $zip = new ZipArchive();
+        if (true !== $zip->open($path, ZipArchive::CHECKCONS)) { return false; }
+        $valid = false;
+        $total_uncompressed = 0;
+        if ($zip->numFiles > 0 && $zip->numFiles <= 1000) {
+            $has_content_types = false;
+            $has_document = false;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entry = $zip->statIndex($i);
+                if (!$entry || !isset($entry['name'], $entry['size'])) { continue; }
+                $name = (string) $entry['name'];
+                // Reject suspicious archive paths even though entries are never extracted.
+                if (false !== strpos($name, "\\0") || preg_match('~(^/|(^|/)\\.\\.?(/|$)|^[A-Za-z]:)~', $name)) { continue; }
+                $total_uncompressed += (int) $entry['size'];
+                if ($total_uncompressed > 52428800) { break; }
+                if ('[Content_Types].xml' === $name && (int) $entry['size'] > 0) { $has_content_types = true; }
+                if ('word/document.xml' === $name && (int) $entry['size'] > 0) { $has_document = true; }
+            }
+            $valid = $has_content_types && $has_document && $total_uncompressed <= 52428800;
+        }
+        $zip->close();
+        return $valid;
+    }
+
     public static function upload_document($request) {
         $case_id = absint($request['case_id']);
         $case = get_post($case_id);
@@ -116,6 +146,9 @@ final class SRLC_Document_Vault {
         $mime = $finfo->file($file['tmp_name']);
         if (!$mime || !in_array($mime, $allowed[$extension], true)) {
             return new WP_Error('srlc_file_mime', __('محتوای فایل با پسوند آن مطابقت ندارد.', 'sedrazavi-legal-core'), ['status' => 415]);
+        }
+        if ('docx' === $extension && !self::is_valid_docx($file['tmp_name'])) {
+            return new WP_Error('srlc_docx_invalid', __('ساختار داخلی فایل DOCX معتبر نیست.', 'sedrazavi-legal-core'), ['status' => 415]);
         }
 
         $directory = self::storage_directory();
