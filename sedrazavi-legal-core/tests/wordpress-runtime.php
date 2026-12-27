@@ -152,6 +152,7 @@ srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $any_query->post
 srlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
 
 // Public publishing surfaces must not index or enumerate confidential cases.
+wp_set_current_user(0);
 $public_post_types = get_post_types(['public' => true], 'names');
 srlc_runtime_assert(!in_array('sr_legal_case', $public_post_types, true), 'confidential case type is excluded from public post-type and sitemap discovery');
 $feed_query = new WP_Query(['feed' => 'rss2', 'post_type' => 'any', 'post_status' => ['publish', 'private'], 'posts_per_page' => -1]);
