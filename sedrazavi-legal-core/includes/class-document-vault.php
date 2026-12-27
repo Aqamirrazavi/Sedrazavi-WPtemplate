@@ -199,21 +199,42 @@ final class SRLC_Document_Vault {
         return $case && 'sr_legal_case' === $case->post_type && SRLC_Access_Control::user_can_view_case($user_id, $case);
     }
 
+    /**
+     * Resolve a vault object only when its path, size and SHA-256 metadata agree.
+     * This detects accidental corruption or out-of-band modification before bytes
+     * are disclosed to an authorized case participant.
+     */
+    private static function resolve_verified_file($document_id) {
+        $stored_name = (string) get_post_meta($document_id, '_srlc_storage_name', true);
+        if (!$stored_name || basename($stored_name) !== $stored_name || !preg_match('/\\A[a-f0-9]{48}\\.(pdf|doc|docx|jpg|jpeg|png)\\z/', $stored_name)) {
+            return new WP_Error('srlc_document_path', __('مسیر سند معتبر نیست.', 'sedrazavi-legal-core'), ['status' => 404]);
+        }
+        $directory = self::storage_directory();
+        if (is_wp_error($directory)) { return $directory; }
+        $path = trailingslashit($directory) . $stored_name;
+        if (!is_file($path) || !is_readable($path)) {
+            return new WP_Error('srlc_document_missing', __('فایل سند پیدا نشد.', 'sedrazavi-legal-core'), ['status' => 404]);
+        }
+        $expected_size = absint(get_post_meta($document_id, '_srlc_size', true));
+        $expected_hash = strtolower((string) get_post_meta($document_id, '_srlc_sha256', true));
+        $actual_size = filesize($path);
+        if (!$expected_size || false === $actual_size || $expected_size !== (int) $actual_size || !preg_match('/\\A[a-f0-9]{64}\\z/', $expected_hash)) {
+            return new WP_Error('srlc_document_integrity', __('یکپارچگی سند قابل تأیید نیست.', 'sedrazavi-legal-core'), ['status' => 500]);
+        }
+        $actual_hash = hash_file('sha256', $path);
+        if (!$actual_hash || !hash_equals($expected_hash, strtolower($actual_hash))) {
+            return new WP_Error('srlc_document_integrity', __('یکپارچگی سند تأیید نشد؛ دانلود متوقف شد.', 'sedrazavi-legal-core'), ['status' => 500]);
+        }
+        return $path;
+    }
+
     public static function prepare_download($request) {
         $document_id = absint($request['document_id']);
         if (!self::user_can_download($document_id, get_current_user_id())) {
             return new WP_Error('srlc_document_forbidden', __('دسترسی به سند مجاز نیست.', 'sedrazavi-legal-core'), ['status' => 403]);
         }
-        $directory = self::storage_directory();
-        if (is_wp_error($directory)) { return $directory; }
-        $stored_name = get_post_meta($document_id, '_srlc_storage_name', true);
-        if (!$stored_name || basename($stored_name) !== $stored_name || !preg_match('/\A[a-f0-9]{48}\.(pdf|doc|docx|jpg|jpeg|png)\z/', $stored_name)) {
-            return new WP_Error('srlc_document_path', __('مسیر سند معتبر نیست.', 'sedrazavi-legal-core'), ['status' => 404]);
-        }
-        $path = trailingslashit($directory) . $stored_name;
-        if (!is_file($path) || !is_readable($path)) {
-            return new WP_Error('srlc_document_missing', __('فایل سند پیدا نشد.', 'sedrazavi-legal-core'), ['status' => 404]);
-        }
+        $path = self::resolve_verified_file($document_id);
+        if (is_wp_error($path)) { return $path; }
         return new WP_REST_Response(['_srlc_private_stream' => true, 'document_id' => $document_id], 200);
     }
 
@@ -224,11 +245,14 @@ final class SRLC_Document_Vault {
         if (empty($data['_srlc_private_stream'])) { return $served; }
         $document_id = absint($data['document_id']);
         if (!self::user_can_download($document_id, get_current_user_id())) { return $served; }
-        $directory = self::storage_directory();
-        if (is_wp_error($directory)) { return $served; }
-        $stored_name = get_post_meta($document_id, '_srlc_storage_name', true);
-        $path = trailingslashit($directory) . basename((string) $stored_name);
-        if (!is_file($path) || !is_readable($path)) { return $served; }
+        $path = self::resolve_verified_file($document_id);
+        if (is_wp_error($path)) {
+            status_header(500);
+            header('Content-Type: application/json; charset=' . get_option('blog_charset'));
+            header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0');
+            echo wp_json_encode(['code' => $path->get_error_code(), 'message' => $path->get_error_message()]);
+            return true;
+        }
 
         $name = sanitize_file_name(get_post_meta($document_id, '_srlc_original_name', true));
         $mime = sanitize_mime_type(get_post_meta($document_id, '_srlc_mime', true));
