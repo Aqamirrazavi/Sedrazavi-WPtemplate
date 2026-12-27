@@ -49,6 +49,9 @@ srlc_runtime_assert(!in_array((int)$outsider_case, array_map('intval', $outsider
 wp_set_current_user($admin_id);
 
 srlc_runtime_assert(user_can($client_a, 'read_post', $case_a), 'client can read own case by object capability');
+srlc_runtime_assert(SRLC_Access_Control::user_can_upload_to_case($client_a, get_post($case_a)), 'assigned client can upload evidence without gaining case-edit capability');
+srlc_runtime_assert(SRLC_Access_Control::user_can_upload_to_case($attorney, get_post($case_a)), 'assigned attorney can upload case evidence');
+srlc_runtime_assert(!SRLC_Access_Control::user_can_upload_to_case($client_b, get_post($case_a)), 'unrelated client cannot upload case evidence');
 srlc_runtime_assert(!user_can($client_a, 'read_post', $case_b), 'client cannot read another client case by object capability');
 srlc_runtime_assert(!user_can($client_a, 'edit_post', $case_a), 'client cannot edit own case');
 
