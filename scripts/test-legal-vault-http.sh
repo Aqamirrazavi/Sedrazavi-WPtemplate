@@ -71,7 +71,10 @@ echo "PASS: assigned client uploads a real multipart PDF through authenticated R
 
 STORED_NAME="$(wp post meta get "$DOCUMENT_ID" _srlc_storage_name)"
 WP_ROOT="$(realpath "$WP_PATH")"
-VAULT_DIR="$(dirname "$WP_ROOT")/srlc-private-vault-$(printf '%s' "$WP_ROOT" | sha256sum | cut -c1-12)"
+VAULT_DIR="$(wp option get srlc_document_vault_path)"
+case "$VAULT_DIR/" in
+  "$WP_ROOT/"*) echo "Vault path must be outside the WordPress root." >&2; exit 1 ;;
+esac
 STORED_PATH="$VAULT_DIR/$STORED_NAME"
 cp "$STORED_PATH" "${RUNNER_TEMP}/srlc-vault-original.bin"
 printf 'tamper' >> "$STORED_PATH"
