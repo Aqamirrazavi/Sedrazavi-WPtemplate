@@ -23,7 +23,7 @@ $assert = static function ($condition, $message) use (&$failures) {
 $case_type = get_post_type_object('sr_legal_case');
 $assert($case_type && !$case_type->public && !$case_type->publicly_queryable && !$case_type->show_in_rest, 'case CPT is private and not exposed through public REST');
 $assert(post_type_exists('sr_legal_service') && post_type_exists('sr_legal_consultation'), 'legal service and consultation CPTs are registered');
-$assert(!rest_get_server()->getโดย_route('/wp/v2/sr_legal_case'), 'case CPT is not registered as a public wp/v2 REST route');
+$assert(!isset(rest_get_server()->get_routes()['/wp/v2/sr_legal_case']), 'case CPT is not registered as a public wp/v2 REST route');
 
 $admin_id = get_current_user_id();
 $make_user = static function ($suffix, $role) {
