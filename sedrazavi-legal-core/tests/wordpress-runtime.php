@@ -124,6 +124,23 @@ $consultation_type = get_post_type_object('sr_legal_consult');
 srlc_runtime_assert($consultation_type && false === $consultation_type->public && false === $consultation_type->publicly_queryable && false === $consultation_type->show_in_rest, 'consultation submissions are private and excluded from public REST');
 srlc_runtime_assert(!isset(rest_get_server()->get_routes()['/wp/v2/sr_legal_case']), 'confidential case collection is absent from core REST routes');
 srlc_runtime_assert(!isset(rest_get_server()->get_routes()['/wp/v2/sr_legal_consult']), 'consultation collection is absent from core REST routes');
+$case_type_route = rest_do_request(new WP_REST_Request('GET', '/wp/v2/types/sr_legal_case'));
+srlc_runtime_assert(404 === $case_type_route->get_status(), 'confidential case type is not discoverable through REST type enumeration');
+$public_search = new WP_REST_Request('GET', '/wp/v2/search');
+$public_search->set_param('search', 'ACL Runtime Case');
+$public_search->set_param('per_page', 100);
+$public_search_response = rest_do_request($public_search);
+$public_search_items = $public_search_response->get_data();
+$search_leaked_case = false;
+if (is_array($public_search_items)) {
+    foreach ($public_search_items as $search_item) {
+        if (isset($search_item['title']) && false !== stripos(wp_strip_all_tags((string) $search_item['title']), 'ACL Runtime Case')) {
+            $search_leaked_case = true;
+            break;
+        }
+    }
+}
+srlc_runtime_assert(200 === $public_search_response->get_status() && !$search_leaked_case, 'public REST search cannot discover confidential case titles');
 
 wp_set_current_user($client_a);
 $implicit_query = new WP_Query(['post_status'=>['private','publish'],'posts_per_page'=>-1,'fields'=>'ids']);
