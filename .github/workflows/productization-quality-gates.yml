@@ -15,6 +15,20 @@ on:
       - "package.json"
       - "docker-compose.test.yml"
       - ".github/workflows/productization-quality-gates.yml"
+  push:
+    branches: [feat/legal-firm-maximal-design-system]
+    paths:
+      - "wordpress-theme/**"
+      - "elementor-addon-suite/**"
+      - "sedrazavi-companion/**"
+      - "sedrazavi-addons/**"
+      - "sedrazavi-mcp-bridge/**"
+      - "standalone-themes/**"
+      - "sedrazavi-legal-core/**"
+      - "scripts/**"
+      - "package.json"
+      - "docker-compose.test.yml"
+      - ".github/workflows/productization-quality-gates.yml"
   workflow_dispatch:
 
 permissions:
