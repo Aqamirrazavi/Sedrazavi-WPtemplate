@@ -15,6 +15,29 @@ final class SRLC_Document_Vault {
         add_action('rest_api_init', [__CLASS__, 'register_routes']);
         add_filter('rest_pre_serve_request', [__CLASS__, 'serve_download'], 10, 4);
         add_action('before_delete_post', [__CLASS__, 'delete_private_file']);
+        // WordPress Media Library files live under public uploads. Never let an
+        // attachment acquire a confidential case as its parent, via admin, REST,
+        // classic editor, or wp_update_post(). Such files must use the private vault.
+        add_filter('wp_insert_post_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
+    }
+
+    /**
+     * Prevent public Media Library attachments from being associated with a
+     * confidential case. This does not make legacy uploads private; existing
+     * associations require an explicit migration and storage audit.
+     *
+     * @param array $data Sanitized post data.
+     * @return array
+     */
+    public static function detach_public_media_from_cases($data, $postarr, $unsanitized_postarr, $update) {
+        if (!is_array($data) || 'attachment' !== ($data['post_type'] ?? '') || empty($data['post_parent'])) {
+            return $data;
+        }
+        $parent = get_post(absint($data['post_parent']));
+        if ($parent instanceof WP_Post && 'sr_legal_case' === $parent->post_type) {
+            $data['post_parent'] = 0;
+        }
+        return $data;
     }
 
     public static function register_post_type() {
