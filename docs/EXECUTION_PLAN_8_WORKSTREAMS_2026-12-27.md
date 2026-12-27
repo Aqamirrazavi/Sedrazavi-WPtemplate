@@ -408,3 +408,11 @@ Definition of Done هر آیتم:
 - حذف رکورد سند، فایل متناظر را پاک می‌کند؛ فایل هیچ URL عمومی دائمی ندارد.
 - آزمون runtime توسعه یافت تا CPT خصوصی سند، routeهای بارگذاری/دانلود و منع دانلود توسط موکل نامرتبط را بررسی کند.
 - این پیاده‌سازی هنوز VERIFIED نیست؛ workflowهای WordPress Runtime و PHP Quality روی commit `beb1b6c6c8d5f3fbeab7a00d02ba8c90cfaea865` در صف اجرا قرار گرفته‌اند. تست بارگذاری multipart واقعی، اسکن بدافزار، backup/restore، retention و سازگاری Nginx/Apache در محیط میزبانی هدف هنوز لازم است.
+
+
+### نتیجه نخستین اجرای خزانه اسناد و اصلاح harness
+- PHP Quality روی commit `beb1b6c6c8d5f3fbeab7a00d02ba8c90cfaea865` موفق شد؛ بنابراین فایل‌های PHP جدید از نظر syntax lint و آزمون‌های ایستای همان workflow عبور کردند.
+- WordPress Runtime همان commit تا اجرای آزمون زنده پیش رفت و hardening جدید را تأیید کرد: author غیرمنتسب از دسترسی محروم شد؛ CPT و کلاس Vault خصوصی ثبت شدند؛ queryهای مالکیت و mixed query عبور کردند.
+- اجرای runtime در assertion مربوط به فهرست پرونده‌های مدیر شکست خورد؛ علت، assertion قدیمی بود که انتظار دو fixture داشت، در حالی که تست جدید عمداً fixture سوم (نویسنده غیرمنتسب) را اضافه کرده بود. منطق محصول در این مرحله failure نشان نداد؛ انتظار تست به سه fixture اصلاح شد.
+- پس از اصلاح assertion، اجرای مجدد روی commit جدید هنوز در شواهد در دسترس ثبت نشده است؛ بنابراین تست‌های بعدی مربوط به REST download و Elementor registration پس از افزودن Vault همچنان NOT_RUN هستند.
+- وضعیت خزانه اسناد: IMPLEMENTED_STATIC؛ PHP lint موفق؛ runtime authorization suite نیازمند اجرای مجدد پس از اصلاح fixture count؛ multipart upload واقعی و download streaming هنوز به‌طور end-to-end آزموده نشده‌اند.
