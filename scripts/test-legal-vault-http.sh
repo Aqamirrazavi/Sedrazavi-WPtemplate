@@ -8,7 +8,7 @@ wp() { php "$WP_CLI" --path="$WP_PATH" "$@"; }
 
 # Application Password authentication is intentionally enabled only for this
 # disposable local runtime; production HTTPS remains required by WordPress.
-wp config set WP_ENVIRONMENT_TYPE local --type=constant --raw >/dev/null
+wp config set WP_ENVIRONMENT_TYPE local --type=constant >/dev/null
 
 CLIENT_LOGIN="vault-client-$(openssl rand -hex 4)"
 OUTSIDER_LOGIN="vault-outsider-$(openssl rand -hex 4)"
@@ -90,7 +90,13 @@ grep -Eqi '^Cache-Control:.*private.*no-store' "$HEADER_PATH"
 echo "PASS: authorized download streams the exact original bytes with no-sniff and no-store headers"
 
 STORED_NAME="$(wp post meta get "$DOCUMENT_ID" _srlc_storage_name)"
+WP_ROOT="$(realpath "$WP_PATH")"
+VAULT_DIR="$(dirname "$WP_ROOT")/srlc-private-vault-$(printf '%s' "$WP_ROOT" | sha256sum | cut -c1-12)"
+STORED_PATH="$VAULT_DIR/$STORED_NAME"
+test -s "$STORED_PATH"
 wp post delete "$DOCUMENT_ID" --force >/dev/null
-if wp eval 'exit(0);' >/dev/null 2>&1; then
-  echo "PASS: private document record deletion completed"
+if [ -e "$STORED_PATH" ]; then
+  echo "Private document file remained after record deletion." >&2
+  exit 1
 fi
+echo "PASS: deleting a private document record also removes its vault file"
