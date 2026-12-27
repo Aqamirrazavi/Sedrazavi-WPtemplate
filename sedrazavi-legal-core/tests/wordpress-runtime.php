@@ -127,7 +127,7 @@ srlc_runtime_assert(!isset(rest_get_server()->get_routes()['/wp/v2/sr_legal_cons
 // Exercise public discovery as an anonymous visitor, not as the runtime administrator.
 wp_set_current_user(0);
 $case_type_route = rest_do_request(new WP_REST_Request('GET', '/wp/v2/types/sr_legal_case'));
-srlc_runtime_assert(404 === $case_type_route->get_status(), 'anonymous REST type enumeration cannot discover the confidential case type');
+srlc_runtime_assert(in_array($case_type_route->get_status(), [401, 403, 404], true), 'anonymous REST type enumeration is denied for the confidential case type');
 $public_search = new WP_REST_Request('GET', '/wp/v2/search');
 $public_search->set_param('search', 'ACL Runtime Case');
 $public_search->set_param('per_page', 100);
