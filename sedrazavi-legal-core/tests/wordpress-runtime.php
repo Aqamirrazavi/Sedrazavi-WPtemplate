@@ -16,6 +16,10 @@ srlc_runtime_assert(post_type_exists('sr_legal_case'), 'canonical confidential c
 $case_type = get_post_type_object('sr_legal_case');
 srlc_runtime_assert($case_type && false === $case_type->public && false === $case_type->show_in_rest, 'case CPT is non-public and excluded from REST');
 srlc_runtime_assert(class_exists('SRLC_Access_Control'), 'Legal Core ACL class is loaded');
+srlc_runtime_assert(class_exists('SRLC_Document_Vault'), 'private document vault service is loaded');
+$document_type = get_post_type_object('sr_legal_document');
+srlc_runtime_assert($document_type && false === $document_type->public && false === $document_type->show_in_rest, 'document records are private and excluded from public REST');
+
 foreach (['legal_client', 'associate_attorney', 'senior_attorney', 'paralegal', 'legal_secretary'] as $role) {
     srlc_runtime_assert(get_role($role) instanceof WP_Role, "operational role {$role} exists");
 }
@@ -69,6 +73,20 @@ sort($expected_ids);
 srlc_runtime_assert($admin_ids === $expected_ids, 'administrator with case-management capability can enumerate all cases');
 
 srlc_runtime_assert(WP_Block_Type_Registry::get_instance()->is_registered('sedrazavi-legal-core/consultation-form'), 'native consultation Gutenberg block is registered');
+$vault_routes = rest_get_server()->get_routes();
+srlc_runtime_assert(isset($vault_routes['/srlc/v1/cases/(?P<case_id>\\d+)/documents']), 'private document upload route is registered');
+srlc_runtime_assert(isset($vault_routes['/srlc/v1/documents/(?P<document_id>\\d+)/download']), 'authorized private document download route is registered');
+$document_fixture = wp_insert_post(['post_type'=>'sr_legal_document','post_status'=>'private','post_title'=>'Private fixture document','post_author'=>$admin_id]);
+update_post_meta($document_fixture, '_srlc_case_id', (int)$case_a);
+update_post_meta($document_fixture, '_srlc_storage_name', str_repeat('a',48).'.pdf');
+wp_set_current_user($client_b);
+$denied_download = rest_do_request(new WP_REST_Request('GET', '/srlc/v1/documents/'.$document_fixture.'/download'));
+srlc_runtime_assert(in_array($denied_download->get_status(), [401,403], true), 'unrelated client cannot download another case document');
+wp_set_current_user($client_a);
+$own_download = rest_do_request(new WP_REST_Request('GET', '/srlc/v1/documents/'.$document_fixture.'/download'));
+srlc_runtime_assert(404 === $own_download->get_status(), 'assigned client passes authorization but missing vault file is not served');
+wp_delete_post((int)$document_fixture, true);
+
 if (class_exists('Elementor\\Plugin') && isset(\Elementor\Plugin::$instance->widgets_manager)) {
     $registered_widgets = \Elementor\Plugin::$instance->widgets_manager->get_widget_types();
     foreach (['srlc_legal_services', 'srlc_attorney_profile', 'srlc_expertise_grid', 'srlc_legal_faq', 'srlc_consultation_cta'] as $widget_name) {
