@@ -47,7 +47,8 @@ final class SRLC_Document_Vault {
             'methods' => WP_REST_Server::CREATABLE,
             'permission_callback' => static function ($request) {
                 $case_id = absint($request['case_id']);
-                return is_user_logged_in() && $case_id && current_user_can('edit_post', $case_id);
+                $case = $case_id ? get_post($case_id) : null;
+                return is_user_logged_in() && $case && SRLC_Access_Control::user_can_upload_to_case(get_current_user_id(), $case);
             },
             'callback' => [__CLASS__, 'upload_document'],
             'args' => ['case_id' => ['validate_callback' => static function ($value) { return absint($value) > 0; }]],
@@ -114,7 +115,7 @@ final class SRLC_Document_Vault {
     public static function upload_document($request) {
         $case_id = absint($request['case_id']);
         $case = get_post($case_id);
-        if (!$case || 'sr_legal_case' !== $case->post_type || !current_user_can('edit_post', $case_id)) {
+        if (!$case || 'sr_legal_case' !== $case->post_type || !SRLC_Access_Control::user_can_upload_to_case(get_current_user_id(), $case)) {
             return new WP_Error('srlc_case_forbidden', __('دسترسی به پرونده برای بارگذاری سند مجاز نیست.', 'sedrazavi-legal-core'), ['status' => 403]);
         }
         $files = $request->get_file_params();
