@@ -43,6 +43,10 @@ $outsider = wp_insert_user(['user_login'=>'srlc-outsider-'.wp_generate_password(
 $outsider_case = wp_insert_post(['post_type'=>'sr_legal_case','post_status'=>'private','post_title'=>'Unassigned author case','post_author'=>$outsider]);
 srlc_runtime_assert(!is_wp_error($outsider) && !is_wp_error($outsider_case), 'unassigned author fixture created');
 srlc_runtime_assert(!user_can($outsider, 'read_post', $outsider_case), 'case author without explicit assignment cannot read confidential case');
+wp_set_current_user($outsider);
+$outsider_query = new WP_Query(['post_type'=>'sr_legal_case','post_status'=>['private'],'posts_per_page'=>-1,'fields'=>'ids']);
+srlc_runtime_assert(!in_array((int)$outsider_case, array_map('intval', $outsider_query->posts), true), 'unassigned case author cannot enumerate own confidential case through WP_Query');
+wp_set_current_user($admin_id);
 
 srlc_runtime_assert(user_can($client_a, 'read_post', $case_a), 'client can read own case by object capability');
 srlc_runtime_assert(!user_can($client_a, 'read_post', $case_b), 'client cannot read another client case by object capability');
