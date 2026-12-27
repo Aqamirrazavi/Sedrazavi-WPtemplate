@@ -75,8 +75,8 @@ VAULT_DIR="$(dirname "$WP_ROOT")/srlc-private-vault-$(printf '%s' "$WP_ROOT" | s
 STORED_PATH="$VAULT_DIR/$STORED_NAME"
 cp "$STORED_PATH" "${RUNNER_TEMP}/srlc-vault-original.bin"
 printf 'tamper' >> "$STORED_PATH"
-TAMPER_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \\
-  --user "$CLIENT_LOGIN:$CLIENT_APP_PASSWORD" \\
+TAMPER_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' \
+  --user "$CLIENT_LOGIN:$CLIENT_APP_PASSWORD" \
   "$BASE_URL/wp-json/srlc/v1/documents/$DOCUMENT_ID/download")"
 cp "${RUNNER_TEMP}/srlc-vault-original.bin" "$STORED_PATH"
 if [ "$TAMPER_STATUS" != "500" ]; then
