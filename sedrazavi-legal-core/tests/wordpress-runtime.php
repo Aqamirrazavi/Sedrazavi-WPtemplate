@@ -151,4 +151,22 @@ $any_query = new WP_Query(['post_type'=>'any','post_status'=>['private','publish
 srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $any_query->posts), true), 'any-post-type queries do not leak unrelated confidential cases');
 srlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
 
+// Public publishing surfaces must not index or enumerate confidential cases.
+$public_post_types = get_post_types(['public' => true], 'names');
+srlc_runtime_assert(!in_array('sr_legal_case', $public_post_types, true), 'confidential case type is excluded from public post-type and sitemap discovery');
+$feed_query = new WP_Query(['feed' => 'rss2', 'post_type' => 'any', 'post_status' => ['publish', 'private'], 'posts_per_page' => -1]);
+$feed_case_ids = [];
+foreach ((array) $feed_query->posts as $feed_post) {
+    if ($feed_post instanceof WP_Post && 'sr_legal_case' === $feed_post->post_type) { $feed_case_ids[] = (int) $feed_post->ID; }
+}
+srlc_runtime_assert(empty($feed_case_ids), 'feed-style broad queries do not include confidential case records');
+$case_revisions_route = rest_do_request(new WP_REST_Request('GET', '/wp/v2/sr_legal_case/' . (int) $case_a . '/revisions'));
+srlc_runtime_assert(in_array($case_revisions_route->get_status(), [401, 403, 404], true), 'confidential case revisions are not exposed through core REST');
+$case_comments_route = new WP_REST_Request('GET', '/wp/v2/comments');
+$case_comments_route->set_param('post', (int) $case_a);
+wp_set_current_user(0);
+$case_comments_response = rest_do_request($case_comments_route);
+$case_comment_items = $case_comments_response->get_data();
+srlc_runtime_assert(200 === $case_comments_response->get_status() && (is_array($case_comment_items) ? 0 === count($case_comment_items) : true), 'anonymous REST comments query does not expose comments attached to confidential cases');
+
 echo "PASS: standalone Legal Core real WordPress runtime suite completed\n";
