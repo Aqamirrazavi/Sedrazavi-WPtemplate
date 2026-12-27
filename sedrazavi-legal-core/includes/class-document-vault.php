@@ -64,15 +64,19 @@ final class SRLC_Document_Vault {
 
     private static function storage_directory() {
         $root = realpath(ABSPATH);
-        if (!$root) { return new WP_Error('srlc_storage_root', __('مسیر نصب وردپرس قابل تشخیص نیست.', 'sedrazavi-legal-core')); }
-        $candidate = dirname(rtrim($root, DIRECTORY_SEPARATOR)) . DIRECTORY_SEPARATOR . 'srlc-private-vault';
+        $web_root = realpath(!empty($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : ABSPATH);
+        if (!$root || !$web_root) { return new WP_Error('srlc_storage_root', __('مسیر عمومی سایت یا نصب وردپرس قابل تشخیص نیست.', 'sedrazavi-legal-core')); }
+        $vault_name = 'srlc-private-vault-' . substr(hash('sha256', $root), 0, 12);
+        $candidate = dirname(rtrim($web_root, DIRECTORY_SEPARATOR)) . DIRECTORY_SEPARATOR . $vault_name;
         if (!is_dir($candidate) && !wp_mkdir_p($candidate)) {
             return new WP_Error('srlc_storage_create', __('فضای امن اسناد ایجاد نشد.', 'sedrazavi-legal-core'));
         }
         @chmod($candidate, 0700);
         $directory = realpath($candidate);
-        if (!$directory || 0 === strpos($directory . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) || $directory === $root) {
-            return new WP_Error('srlc_storage_public', __('مسیر خزانه اسناد خارج از ریشه عمومی وردپرس نیست.', 'sedrazavi-legal-core'));
+        $inside_web_root = $directory && (0 === strpos($directory . DIRECTORY_SEPARATOR, $web_root . DIRECTORY_SEPARATOR) || $directory === $web_root);
+        $inside_wordpress = $directory && (0 === strpos($directory . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR) || $directory === $root);
+        if (!$directory || $inside_web_root || $inside_wordpress) {
+            return new WP_Error('srlc_storage_public', __('مسیر خزانه اسناد خارج از ریشه عمومی وب‌سرور نیست.', 'sedrazavi-legal-core'));
         }
         return $directory;
     }
