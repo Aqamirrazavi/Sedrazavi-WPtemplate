@@ -106,6 +106,6 @@ $implicit_query = new WP_Query(['post_status'=>['private','publish'],'posts_per_
 srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $implicit_query->posts), true), 'implicit post-type queries do not leak unrelated confidential cases');
 $any_query = new WP_Query(['post_type'=>'any','post_status'=>['private','publish'],'posts_per_page'=>-1,'fields'=>'ids']);
 srlc_runtime_assert(!in_array((int)$case_b, array_map('intval', $any_query->posts), true), 'any-post-type queries do not leak unrelated confidential cases');
-\nsrlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
+srlc_runtime_assert(get_page_by_path('contact') instanceof WP_Post, 'activation provisions the native contact page');
 
 echo "PASS: standalone Legal Core real WordPress runtime suite completed\n";
