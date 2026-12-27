@@ -100,6 +100,28 @@ $valid_zip->close();
 srlc_runtime_assert(true === $docx_reflection->invoke(null, $valid_docx), 'DOCX validator accepts a structurally valid minimal Office Open XML package');
 @unlink($invalid_docx);
 @unlink($valid_docx);
+// Public uploads must never become child attachments of confidential case records.
+$case_media = wp_insert_attachment([
+    'post_title' => 'Confidential case media must stay detached',
+    'post_status' => 'inherit',
+    'post_mime_type' => 'image/jpeg',
+    'post_parent' => (int) $case_a,
+], false, (int) $case_a, true);
+srlc_runtime_assert(!is_wp_error($case_media) && 0 === (int) wp_get_post_parent_id($case_media), 'new Media Library attachment cannot be linked to a confidential case');
+$ordinary_parent = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Ordinary public page']);
+$ordinary_media = wp_insert_attachment([
+    'post_title' => 'Ordinary page media remains supported',
+    'post_status' => 'inherit',
+    'post_mime_type' => 'image/jpeg',
+    'post_parent' => (int) $ordinary_parent,
+], false, (int) $ordinary_parent, true);
+srlc_runtime_assert(!is_wp_error($ordinary_media) && (int) $ordinary_parent === (int) wp_get_post_parent_id($ordinary_media), 'ordinary Media Library attachment can remain linked to a public page');
+wp_update_post(['ID' => (int) $ordinary_media, 'post_parent' => (int) $case_a]);
+srlc_runtime_assert(0 === (int) wp_get_post_parent_id($ordinary_media), 'updating an existing attachment cannot link it to a confidential case');
+wp_delete_attachment((int) $case_media, true);
+wp_delete_attachment((int) $ordinary_media, true);
+wp_delete_post((int) $ordinary_parent, true);
+
 $document_fixture = wp_insert_post(['post_type'=>'sr_legal_document','post_status'=>'private','post_title'=>'Private fixture document','post_author'=>$admin_id]);
 update_post_meta($document_fixture, '_srlc_case_id', (int)$case_a);
 update_post_meta($document_fixture, '_srlc_storage_name', str_repeat('a',48).'.pdf');
