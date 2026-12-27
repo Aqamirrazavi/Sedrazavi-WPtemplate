@@ -100,6 +100,18 @@ $valid_zip->close();
 srlc_runtime_assert(true === $docx_reflection->invoke(null, $valid_docx), 'DOCX validator accepts a structurally valid minimal Office Open XML package');
 @unlink($invalid_docx);
 @unlink($valid_docx);
+// Media Library must reject a contextual upload targeting a confidential case.
+$previous_request = $_REQUEST;
+$_REQUEST['post'] = (string) $case_a;
+$blocked_media_upload = apply_filters('wp_handle_upload_prefilter', [
+    'name' => 'confidential-evidence.pdf',
+    'type' => 'application/pdf',
+    'tmp_name' => '/tmp/nonexistent-srlc-test-upload',
+    'error' => 0,
+    'size' => 128,
+]);
+$_REQUEST = $previous_request;
+srlc_runtime_assert(!empty($blocked_media_upload['error']), 'Media Library prefilter rejects uploads explicitly targeting a confidential case');
 // Public uploads must never become child attachments of confidential case records.
 $case_media = wp_insert_attachment([
     'post_title' => 'Confidential case media must stay detached',
