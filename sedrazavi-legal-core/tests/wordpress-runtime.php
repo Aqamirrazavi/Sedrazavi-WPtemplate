@@ -107,7 +107,9 @@ $case_media = wp_insert_attachment([
     'post_mime_type' => 'image/jpeg',
     'post_parent' => (int) $case_a,
 ], false, (int) $case_a, true);
-srlc_runtime_assert(!is_wp_error($case_media) && 0 === (int) wp_get_post_parent_id($case_media), 'new Media Library attachment cannot be linked to a confidential case');
+srlc_runtime_assert(!is_wp_error($case_media) && $case_media > 0, 'new Media Library attachment fixture is created successfully');
+$case_media_parent = (int) wp_get_post_parent_id($case_media);
+srlc_runtime_assert(0 === $case_media_parent, 'new Media Library attachment cannot be linked to a confidential case (actual parent: ' . $case_media_parent . ')');
 $ordinary_parent = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Ordinary public page']);
 $ordinary_media = wp_insert_attachment([
     'post_title' => 'Ordinary page media remains supported',
