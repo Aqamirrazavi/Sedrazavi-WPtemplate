@@ -19,6 +19,58 @@ final class SRLC_Document_Vault {
         // attachment acquire a confidential case as its parent, via admin, REST,
         // classic editor, or wp_update_post(). Such files must use the private vault.
         add_filter('wp_insert_post_data', [__CLASS__, 'detach_public_media_from_cases'], 20, 4);
+        if (defined('WP_CLI') && WP_CLI) {
+            add_action('cli_init', static function () {
+                WP_CLI::add_command('srlc media audit', [__CLASS__, 'cli_audit_legacy_media']);
+            });
+        }
+    }
+
+    /**
+     * Read-only inventory of legacy public Media Library attachments still
+     * parented to confidential case records. No file is moved or deleted.
+     *
+     * @param int $limit Maximum rows to inspect.
+     * @return array
+     */
+    public static function get_legacy_case_attachments($limit = 500) {
+        global $wpdb;
+        $limit = max(1, min(5000, absint($limit)));
+        $sql = $wpdb->prepare(
+            "SELECT attachment.ID, attachment.post_parent, attachment.post_mime_type
+             FROM {$wpdb->posts} AS attachment
+             INNER JOIN {$wpdb->posts} AS case_post ON case_post.ID = attachment.post_parent
+             WHERE attachment.post_type = %s AND case_post.post_type = %s
+             ORDER BY attachment.ID ASC
+             LIMIT %d",
+            'attachment',
+            'sr_legal_case',
+            $limit
+        );
+        return $wpdb->get_results($sql, ARRAY_A);
+    }
+
+    /**
+     * WP-CLI: wp srlc media audit [--limit=500]
+     * Reports legacy associations without exposing URLs or changing files.
+     */
+    public static function cli_audit_legacy_media($args, $assoc_args) {
+        $limit = isset($assoc_args['limit']) ? absint($assoc_args['limit']) : 500;
+        $items = self::get_legacy_case_attachments($limit);
+        if (!$items) {
+            WP_CLI::success('No Media Library attachments are currently parented to confidential cases.');
+            return;
+        }
+        WP_CLI::warning(sprintf('Found %d legacy attachment association(s). These files may still be publicly reachable; do not assume they are private.', count($items)));
+        foreach ($items as $item) {
+            WP_CLI::log(sprintf(
+                'attachment_id=%d case_id=%d mime=%s',
+                (int) $item['ID'],
+                (int) $item['post_parent'],
+                sanitize_mime_type($item['post_mime_type'])
+            ));
+        }
+        WP_CLI::log('Read-only audit only: no files were moved, deleted, or permission-changed.');
     }
 
     /**
