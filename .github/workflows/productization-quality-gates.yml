@@ -10,6 +10,7 @@ on:
       - "sedrazavi-addons/**"
       - "sedrazavi-mcp-bridge/**"
       - "standalone-themes/**"
+      - "sedrazavi-legal-core/**"
       - "scripts/**"
       - "package.json"
       - "docker-compose.test.yml"
