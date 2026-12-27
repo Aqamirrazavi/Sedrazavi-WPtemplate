@@ -168,6 +168,8 @@ $case_comments_route->set_param('post', (int) $case_a);
 wp_set_current_user(0);
 $case_comments_response = rest_do_request($case_comments_route);
 $case_comment_items = $case_comments_response->get_data();
-srlc_runtime_assert(200 === $case_comments_response->get_status() && (is_array($case_comment_items) ? 0 === count($case_comment_items) : true), 'anonymous REST comments query does not expose comments attached to confidential cases');
+$comments_denied = in_array($case_comments_response->get_status(), [401, 403, 404], true);
+$comments_empty = 200 === $case_comments_response->get_status() && (!is_array($case_comment_items) || 0 === count($case_comment_items));
+srlc_runtime_assert($comments_denied || $comments_empty, 'anonymous REST comments query denies access or returns no comments for confidential cases');
 
 echo "PASS: standalone Legal Core real WordPress runtime suite completed\n";
