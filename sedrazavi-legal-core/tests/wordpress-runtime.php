@@ -120,18 +120,34 @@ wp_update_post(['ID' => (int) $ordinary_media, 'post_parent' => (int) $case_a]);
 srlc_runtime_assert(0 === (int) wp_get_post_parent_id($ordinary_media), 'updating an existing attachment cannot link it to a confidential case');
 
 // Simulate a pre-hardening database row to verify the read-only migration inventory.
-remove_filter('wp_insert_attachment_data', ['SRLC_Document_Vault', 'detach_public_media_from_cases'], 20);
-$legacy_media = wp_insert_attachment([
+// Direct SQL intentionally bypasses WordPress hooks, as a legacy row predates this plugin.
+global $wpdb;
+$legacy_inserted = $wpdb->insert($wpdb->posts, [
+    'post_author' => $admin_id,
+    'post_date' => current_time('mysql'),
+    'post_date_gmt' => current_time('mysql', true),
+    'post_content' => '',
     'post_title' => 'Legacy public attachment audit fixture',
+    'post_excerpt' => '',
     'post_status' => 'inherit',
-    'post_mime_type' => 'application/pdf',
+    'comment_status' => 'closed',
+    'ping_status' => 'closed',
+    'post_name' => 'legacy-public-attachment-audit-fixture',
+    'post_modified' => current_time('mysql'),
+    'post_modified_gmt' => current_time('mysql', true),
     'post_parent' => (int) $case_a,
-], false, (int) $case_a, true);
-add_filter('wp_insert_attachment_data', ['SRLC_Document_Vault', 'detach_public_media_from_cases'], 20, 4);
+    'guid' => 'https://example.test/wp-content/uploads/legacy-audit-fixture.pdf',
+    'menu_order' => 0,
+    'post_type' => 'attachment',
+    'post_mime_type' => 'application/pdf',
+    'comment_count' => 0,
+]);
+$legacy_media = (int) $wpdb->insert_id;
+clean_post_cache($legacy_media);
 $legacy_items = SRLC_Document_Vault::get_legacy_case_attachments(500);
 $legacy_ids = array_map('intval', array_column($legacy_items, 'ID'));
-srlc_runtime_assert(!is_wp_error($legacy_media) && in_array((int) $legacy_media, $legacy_ids, true), 'read-only media audit detects legacy attachments still parented to confidential cases');
-wp_delete_attachment((int) $legacy_media, true);
+srlc_runtime_assert(1 === $legacy_inserted && $legacy_media > 0 && in_array($legacy_media, $legacy_ids, true), 'read-only media audit detects legacy attachments still parented to confidential cases');
+wp_delete_attachment($legacy_media, true);
 
 wp_delete_attachment((int) $case_media, true);
 wp_delete_attachment((int) $ordinary_media, true);
