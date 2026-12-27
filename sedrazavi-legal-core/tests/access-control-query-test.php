@@ -51,7 +51,8 @@ $owned = new WP_Query(['post_type' => 'sr_legal_case', 'post_status' => 'private
 SRLC_Access_Control::restrict_case_queries($owned);
 srlc_assert($owned->get('_srlc_owner_filter_user') === 42, 'authenticated non-admin query must receive owner filter');
 $where = SRLC_Access_Control::filter_case_owner_where(' WHERE 1=1', $owned);
-srlc_assert(strpos($where, 'wp_posts.post_author = 42') !== false, 'query must include canonical post author');
+srlc_assert(strpos($where, 'wp_posts.post_author') === false, 'query must not treat unassigned post author as confidential case owner');
+srlc_assert(strpos($where, 'EXISTS (SELECT 1 FROM wp_postmeta') !== false, 'query must require explicit case assignment metadata');
 srlc_assert(strpos($where, '_srlc_client_user_id') !== false, 'query must include canonical client ownership');
 srlc_assert(strpos($where, '_sedrazavi_assigned_lawyer_id') !== false, 'query must include legacy assigned attorney mapping');
 
