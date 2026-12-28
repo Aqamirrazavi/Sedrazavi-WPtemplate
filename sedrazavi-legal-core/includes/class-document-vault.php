@@ -67,7 +67,7 @@ final class SRLC_Document_Vault {
             $item['size_bytes'] = null;
             $item['sha256'] = null;
             $item['integrity_status'] = 'missing';
-            $normalized = str_replace('\\\\', '/', $relative);
+            $normalized = str_replace('\\', '/', $relative);
             if (!$uploads_root) {
                 $item['integrity_status'] = 'uploads_root_unavailable';
                 continue;
