@@ -48,6 +48,7 @@ class SedRazavi_Case_Data_Service {
      */
     public static function get_confidential_cpts() {
         return array(
+            'sr_legal_case',
             'sedrazavi_case',
             'case',
             'arbitration_case',
@@ -170,7 +171,8 @@ class SedRazavi_Case_Data_Service {
         }
         return user_can($uid, 'manage_options')
             || user_can($uid, 'sedrazavi_manage_cases')
-            || user_can($uid, 'sedrazavi_view_all_cases');
+            || user_can($uid, 'sedrazavi_view_all_cases')
+            || user_can($uid, 'sr_legal_manage_all_cases');
     }
 
     /**
