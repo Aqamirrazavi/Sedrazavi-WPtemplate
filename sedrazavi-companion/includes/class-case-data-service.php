@@ -29,7 +29,7 @@ class SedRazavi_Case_Data_Service {
      * @return array
      */
     public static function get_case_post_types() {
-        return array('sedrazavi_case', 'case', 'arbitration_case', 'sedrazavi_dashboard');
+        return array('sr_legal_case', 'sedrazavi_case', 'case', 'arbitration_case', 'sedrazavi_dashboard');
     }
 
     /**
@@ -38,7 +38,7 @@ class SedRazavi_Case_Data_Service {
      * @return array
      */
     public static function get_litigation_post_types() {
-        return array('sedrazavi_case', 'case');
+        return array('sr_legal_case', 'sedrazavi_case', 'case');
     }
 
     /**
@@ -236,13 +236,15 @@ class SedRazavi_Case_Data_Service {
         $pid = (int) $post->ID;
         // post_author records who created the row; it is not proof of client
         // ownership or legal assignment. Access must come from explicit relations.
-        $assigned_lawyer_id = (int) get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true);
-        $client_uid_primary = (int) get_post_meta($pid, '_sedrazavi_client_user_id', true);
+        $assigned_lawyer_id = (int) (get_post_meta($pid, '_srlc_assigned_attorney_id', true) ?: get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true));
+        $assigned_assistant_id = (int) get_post_meta($pid, '_srlc_assistant_user_id', true);
+        $client_uid_primary = (int) (get_post_meta($pid, '_srlc_client_user_id', true) ?: get_post_meta($pid, '_sedrazavi_client_user_id', true));
         $client_uid_legacy  = (int) get_post_meta($pid, '_client_user_id', true);
         $client_portal_id   = (string) get_post_meta($pid, '_sedrazavi_client_portal_id', true);
 
         if (
             $assigned_lawyer_id === $uid ||
+            $assigned_assistant_id === $uid ||
             $client_uid_primary === $uid ||
             $client_uid_legacy === $uid ||
             ($client_portal_id !== '' && hash_equals($client_portal_id, 'user_' . $uid))
