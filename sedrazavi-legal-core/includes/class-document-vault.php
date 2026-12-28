@@ -44,12 +44,15 @@ final class SRLC_Document_Vault {
             "SELECT attachment.ID, attachment.post_parent, attachment.post_mime_type, case_post.post_type AS case_post_type
              FROM {$wpdb->posts} AS attachment
              INNER JOIN {$wpdb->posts} AS case_post ON case_post.ID = attachment.post_parent
-             WHERE attachment.post_type = %s AND case_post.post_type IN (%s, %s)
+             WHERE attachment.post_type = %s AND case_post.post_type IN (%s, %s, %s, %s, %s)
              ORDER BY attachment.ID ASC
              LIMIT %d",
             'attachment',
             'sr_legal_case',
             'sedrazavi_case',
+            'case',
+            'arbitration_case',
+            'sedrazavi_dashboard',
             $limit
         );
         $items = $wpdb->get_results($sql, ARRAY_A);
