@@ -85,4 +85,6 @@ srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 8), 'legacy p
 srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 9), 'legacy portal service recognizes Legal Core assistant assignment metadata');
 srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(400, 99), 'Legal Core case author without explicit assignment remains denied');
 srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(400, 10), 'unrelated user cannot access Legal Core case through legacy service');
+srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 11), 'Legal Core case manager retains privileged access through the legacy portal service');
+srlc_assert(in_array('sr_legal_case', SedRazavi_Case_Data_Service::get_confidential_cpts(), true), 'Legal Core case CPT is included in legacy confidential query exclusions');
 echo "PASS: all legal access-control contract tests passed\n";
