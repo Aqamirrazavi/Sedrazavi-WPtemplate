@@ -165,7 +165,7 @@ $legacy_inventory = null;
 foreach ($legacy_items as $legacy_item) {
     if ((int) $legacy_item['ID'] === $legacy_media) { $legacy_inventory = $legacy_item; break; }
 }
-srlc_runtime_assert(is_array($legacy_inventory) && array_key_exists('relative_path', $legacy_inventory) && array_key_exists('file_exists', $legacy_inventory) && array_key_exists('size_bytes', $legacy_inventory) && array_key_exists('sha256', $legacy_inventory) && array_key_exists('integrity_status', $legacy_inventory), 'legacy media audit returns file inventory and integrity fields without requiring a physical fixture file');
+srlc_runtime_assert(is_array($legacy_inventory) && array_key_exists('relative_path', $legacy_inventory) && array_key_exists('file_exists', $legacy_inventory) && array_key_exists('size_bytes', $legacy_inventory) && array_key_exists('sha256', $legacy_inventory) && array_key_exists('integrity_status', $legacy_inventory) && isset($legacy_inventory['case_post_type']) && 'sr_legal_case' === $legacy_inventory['case_post_type'], 'legacy media audit returns file inventory and identifies the owning case CPT');
 srlc_runtime_assert('missing' === $legacy_inventory['integrity_status'] && false === $legacy_inventory['file_exists'], 'legacy media audit identifies missing disk files without modifying attachment records');
 update_post_meta($legacy_media, '_wp_attached_file', '../outside-private-area.pdf');
 $unsafe_path_items = SRLC_Document_Vault::get_legacy_case_attachments(500);
