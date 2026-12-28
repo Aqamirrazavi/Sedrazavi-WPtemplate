@@ -167,6 +167,22 @@ foreach ($legacy_items as $legacy_item) {
 }
 srlc_runtime_assert(is_array($legacy_inventory) && array_key_exists('relative_path', $legacy_inventory) && array_key_exists('file_exists', $legacy_inventory) && array_key_exists('size_bytes', $legacy_inventory) && array_key_exists('sha256', $legacy_inventory) && array_key_exists('integrity_status', $legacy_inventory) && isset($legacy_inventory['case_post_type']) && 'sr_legal_case' === $legacy_inventory['case_post_type'], 'legacy media audit returns file inventory and identifies the owning case CPT');
 srlc_runtime_assert('missing' === $legacy_inventory['integrity_status'] && false === $legacy_inventory['file_exists'], 'legacy media audit identifies missing disk files without modifying attachment records');
+srlc_runtime_assert((int) $case_a === (int) $legacy_inventory['associated_case_id'] && 'post_parent' === $legacy_inventory['association_source'], 'legacy media audit exposes the resolved case relation and its source');
+$meta_linked_media = wp_insert_post([
+    'post_title' => 'Legacy metadata-linked attachment',
+    'post_status' => 'inherit',
+    'post_parent' => 0,
+    'post_type' => 'attachment',
+    'post_mime_type' => 'application/pdf',
+]);
+update_post_meta($meta_linked_media, '_srlc_case_id', (string) $case_a);
+$metadata_items = SRLC_Document_Vault::get_legacy_case_attachments(500);
+$metadata_inventory = null;
+foreach ($metadata_items as $metadata_item) {
+    if ((int) $metadata_item['ID'] === (int) $meta_linked_media) { $metadata_inventory = $metadata_item; break; }
+}
+srlc_runtime_assert(is_array($metadata_inventory) && (int) $case_a === (int) $metadata_inventory['associated_case_id'] && 'postmeta:_srlc_case_id' === $metadata_inventory['association_source'], 'read-only media audit detects explicit legacy case links stored only in attachment metadata');
+wp_delete_attachment((int) $meta_linked_media, true);
 update_post_meta($legacy_media, '_wp_attached_file', '../outside-private-area.pdf');
 $unsafe_path_items = SRLC_Document_Vault::get_legacy_case_attachments(500);
 $unsafe_path_status = '';
