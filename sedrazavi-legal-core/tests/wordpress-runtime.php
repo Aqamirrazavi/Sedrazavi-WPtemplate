@@ -167,6 +167,13 @@ foreach ($legacy_items as $legacy_item) {
 }
 srlc_runtime_assert(is_array($legacy_inventory) && array_key_exists('relative_path', $legacy_inventory) && array_key_exists('file_exists', $legacy_inventory) && array_key_exists('size_bytes', $legacy_inventory) && array_key_exists('sha256', $legacy_inventory) && array_key_exists('integrity_status', $legacy_inventory), 'legacy media audit returns file inventory and integrity fields without requiring a physical fixture file');
 srlc_runtime_assert('missing' === $legacy_inventory['integrity_status'] && false === $legacy_inventory['file_exists'], 'legacy media audit identifies missing disk files without modifying attachment records');
+update_post_meta($legacy_media, '_wp_attached_file', '../outside-private-area.pdf');
+$unsafe_path_items = SRLC_Document_Vault::get_legacy_case_attachments(500);
+$unsafe_path_status = '';
+foreach ($unsafe_path_items as $unsafe_path_item) {
+    if ((int) $unsafe_path_item['ID'] === $legacy_media) { $unsafe_path_status = $unsafe_path_item['integrity_status']; break; }
+}
+srlc_runtime_assert('invalid_relative_path' === $unsafe_path_status, 'legacy media audit rejects traversal paths before filesystem resolution');
 wp_delete_attachment($legacy_media, true);
 
 wp_delete_attachment((int) $case_media, true);
