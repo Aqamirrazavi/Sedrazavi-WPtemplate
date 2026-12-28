@@ -71,7 +71,13 @@ final class SRLC_Document_Vault {
                 $item['integrity_status'] = 'uploads_root_unavailable';
                 continue;
             }
-            if ('' === $normalized || false !== strpos($normalized, chr(0)) || preg_match('~(^/|(^|/)\\.\\.?(/|$)|^[A-Za-z]:)~', $normalized)) {
+            if ('' === $normalized) {
+                // A missing attachment metadata path is an absent file reference,
+                // not a traversal attempt; keep it distinct for remediation reports.
+                $item['integrity_status'] = 'missing';
+                continue;
+            }
+            if (false !== strpos($normalized, chr(0)) || preg_match('~(^/|(^|/)\\.\\.?(/|$)|^[A-Za-z]:)~', $normalized)) {
                 $item['integrity_status'] = 'invalid_relative_path';
                 continue;
             }
