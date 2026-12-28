@@ -51,12 +51,49 @@ final class SRLC_Document_Vault {
             'sr_legal_case',
             $limit
         );
-        return $wpdb->get_results($sql, ARRAY_A);
+        $items = $wpdb->get_results($sql, ARRAY_A);
+        if (!is_array($items)) { return []; }
+
+        // Enrich the inventory without mutating attachment records or files.
+        // Never follow a symlink outside the configured uploads directory.
+        $uploads = wp_upload_dir();
+        $uploads_root = !empty($uploads['basedir']) ? realpath($uploads['basedir']) : false;
+        foreach ($items as &$item) {
+            $attachment_id = (int) $item['ID'];
+            $relative = (string) get_post_meta($attachment_id, '_wp_attached_file', true);
+            $item['relative_path'] = $relative;
+            $item['file_exists'] = false;
+            $item['size_bytes'] = null;
+            $item['sha256'] = null;
+            $item['integrity_status'] = 'missing';
+            $candidate = $relative && $uploads_root ? trailingslashit($uploads_root) . ltrim($relative, '/\\\\') : '';
+            $resolved = $candidate ? realpath($candidate) : false;
+            $inside_uploads = $resolved && (0 === strpos($resolved, trailingslashit($uploads_root)));
+            if ($resolved && !$inside_uploads) {
+                $item['integrity_status'] = 'outside_uploads';
+                continue;
+            }
+            if (!$resolved || !is_file($resolved) || !is_readable($resolved)) { continue; }
+            $item['file_exists'] = true;
+            $size = filesize($resolved);
+            $item['size_bytes'] = false === $size ? null : (int) $size;
+            if (false === $size) {
+                $item['integrity_status'] = 'size_unavailable';
+            } elseif ($size > self::MAX_BYTES) {
+                $item['integrity_status'] = 'hash_skipped_large';
+            } else {
+                $hash = hash_file('sha256', $resolved);
+                $item['sha256'] = $hash ? strtolower($hash) : null;
+                $item['integrity_status'] = $hash ? 'hashed' : 'hash_failed';
+            }
+        }
+        unset($item);
+        return $items;
     }
 
     /**
      * WP-CLI: wp srlc media audit [--limit=500]
-     * Reports legacy associations without exposing URLs or changing files.
+     * Read-only inventory of legacy public attachments and their on-disk state.
      */
     public static function cli_audit_legacy_media($args, $assoc_args) {
         $limit = isset($assoc_args['limit']) ? absint($assoc_args['limit']) : 500;
@@ -68,13 +105,18 @@ final class SRLC_Document_Vault {
         WP_CLI::warning(sprintf('Found %d legacy attachment association(s). These files may still be publicly reachable; do not assume they are private.', count($items)));
         foreach ($items as $item) {
             WP_CLI::log(sprintf(
-                'attachment_id=%d case_id=%d mime=%s',
+                'attachment_id=%d case_id=%d mime=%s file_exists=%s size_bytes=%s integrity=%s relative_path=%s sha256=%s',
                 (int) $item['ID'],
                 (int) $item['post_parent'],
-                sanitize_mime_type($item['post_mime_type'])
+                sanitize_mime_type($item['post_mime_type']),
+                !empty($item['file_exists']) ? 'yes' : 'no',
+                null === $item['size_bytes'] ? 'unknown' : (string) $item['size_bytes'],
+                sanitize_key($item['integrity_status']),
+                sanitize_text_field((string) $item['relative_path']),
+                $item['sha256'] ? sanitize_text_field($item['sha256']) : 'not-computed'
             ));
         }
-        WP_CLI::log('Read-only audit only: no files were moved, deleted, or permission-changed.');
+        WP_CLI::log('Read-only audit only: no files, database rows, or permissions were changed. Hashing is limited to files up to 25 MiB.');
     }
 
     /**
