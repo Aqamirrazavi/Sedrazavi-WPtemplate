@@ -38,7 +38,7 @@ jobs:
           coverage: none
       - name: Install WP-CLI
         run: |
-          curl -fsSLo wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          curl --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 --output wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
           php wp-cli.phar --info
       - name: Install clean WordPress
         env:
