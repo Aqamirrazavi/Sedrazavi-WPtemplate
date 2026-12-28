@@ -14,6 +14,8 @@ require_once plugin_dir_path(__FILE__) . 'includes/class-access-control.php';
 SRLC_Access_Control::boot();
 require_once plugin_dir_path(__FILE__) . 'includes/class-document-vault.php';
 SRLC_Document_Vault::boot();
+require_once plugin_dir_path(__FILE__) . 'includes/class-domain-audit.php';
+SRLC_Domain_Audit::boot();
 final class SedRazavi_Legal_Core {
  private static $instance = null;
  public static function instance() { if (null === self::$instance) { self::$instance = new self(); } return self::$instance; }
