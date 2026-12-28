@@ -41,14 +41,15 @@ final class SRLC_Document_Vault {
         global $wpdb;
         $limit = max(1, min(5000, absint($limit)));
         $sql = $wpdb->prepare(
-            "SELECT attachment.ID, attachment.post_parent, attachment.post_mime_type
+            "SELECT attachment.ID, attachment.post_parent, attachment.post_mime_type, case_post.post_type AS case_post_type
              FROM {$wpdb->posts} AS attachment
              INNER JOIN {$wpdb->posts} AS case_post ON case_post.ID = attachment.post_parent
-             WHERE attachment.post_type = %s AND case_post.post_type = %s
+             WHERE attachment.post_type = %s AND case_post.post_type IN (%s, %s)
              ORDER BY attachment.ID ASC
              LIMIT %d",
             'attachment',
             'sr_legal_case',
+            'sedrazavi_case',
             $limit
         );
         $items = $wpdb->get_results($sql, ARRAY_A);
@@ -120,9 +121,10 @@ final class SRLC_Document_Vault {
         WP_CLI::warning(sprintf('Found %d legacy attachment association(s). These files may still be publicly reachable; do not assume they are private.', count($items)));
         foreach ($items as $item) {
             WP_CLI::log(sprintf(
-                'attachment_id=%d case_id=%d mime=%s file_exists=%s size_bytes=%s integrity=%s relative_path=%s sha256=%s',
+                'attachment_id=%d case_id=%d case_type=%s mime=%s file_exists=%s size_bytes=%s integrity=%s relative_path=%s sha256=%s',
                 (int) $item['ID'],
                 (int) $item['post_parent'],
+                sanitize_key($item['case_post_type']),
                 sanitize_mime_type($item['post_mime_type']),
                 !empty($item['file_exists']) ? 'yes' : 'no',
                 null === $item['size_bytes'] ? 'unknown' : (string) $item['size_bytes'],
