@@ -66,8 +66,17 @@ final class SRLC_Document_Vault {
             $item['size_bytes'] = null;
             $item['sha256'] = null;
             $item['integrity_status'] = 'missing';
-            $candidate = $relative && $uploads_root ? trailingslashit($uploads_root) . ltrim($relative, '/\\\\') : '';
-            $resolved = $candidate ? realpath($candidate) : false;
+            $normalized = str_replace('\\\\', '/', $relative);
+            if (!$uploads_root) {
+                $item['integrity_status'] = 'uploads_root_unavailable';
+                continue;
+            }
+            if ('' === $normalized || false !== strpos($normalized, chr(0)) || preg_match('~(^/|(^|/)\\.\\.?(/|$)|^[A-Za-z]:)~', $normalized)) {
+                $item['integrity_status'] = 'invalid_relative_path';
+                continue;
+            }
+            $candidate = trailingslashit($uploads_root) . $normalized;
+            $resolved = realpath($candidate);
             $inside_uploads = $resolved && (0 === strpos($resolved, trailingslashit($uploads_root)));
             if ($resolved && !$inside_uploads) {
                 $item['integrity_status'] = 'outside_uploads';
