@@ -161,6 +161,12 @@ clean_post_cache($legacy_media);
 $legacy_items = SRLC_Document_Vault::get_legacy_case_attachments(500);
 $legacy_ids = array_map('intval', array_column($legacy_items, 'ID'));
 srlc_runtime_assert(1 === $legacy_inserted && $legacy_media > 0 && in_array($legacy_media, $legacy_ids, true), 'read-only media audit detects legacy attachments still parented to confidential cases');
+$legacy_inventory = null;
+foreach ($legacy_items as $legacy_item) {
+    if ((int) $legacy_item['ID'] === $legacy_media) { $legacy_inventory = $legacy_item; break; }
+}
+srlc_runtime_assert(is_array($legacy_inventory) && array_key_exists('relative_path', $legacy_inventory) && array_key_exists('file_exists', $legacy_inventory) && array_key_exists('size_bytes', $legacy_inventory) && array_key_exists('sha256', $legacy_inventory) && array_key_exists('integrity_status', $legacy_inventory), 'legacy media audit returns file inventory and integrity fields without requiring a physical fixture file');
+srlc_runtime_assert('missing' === $legacy_inventory['integrity_status'] && false === $legacy_inventory['file_exists'], 'legacy media audit identifies missing disk files without modifying attachment records');
 wp_delete_attachment($legacy_media, true);
 
 wp_delete_attachment((int) $case_media, true);
