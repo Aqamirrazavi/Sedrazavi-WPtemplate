@@ -41,16 +41,8 @@ final class SRLC_Document_Vault {
         global $wpdb;
         $limit = max(1, min(5000, absint($limit)));
         $case_types = ['sr_legal_case', 'sedrazavi_case', 'case', 'arbitration_case', 'sedrazavi_dashboard'];
-        // Explicit legacy relationship aliases only. Arbitrary numeric attachment
-        // metadata is not treated as a case link to avoid false-positive matches.
-        $relationship_keys = [
-            '_srlc_case_id',
-            '_sedrazavi_case_id',
-            '_case_id',
-            'case_id',
-            '_parent_case_id',
-            'parent_case_id',
-        ];
+        // Explicit legacy relationship aliases only; unknown numeric metadata is ignored.
+        $relationship_keys = ['_srlc_case_id', '_sedrazavi_case_id', '_case_id', 'case_id', '_parent_case_id', 'parent_case_id'];
         $case_placeholders = implode(', ', array_fill(0, count($case_types), '%s'));
         $meta_placeholders = implode(', ', array_fill(0, count($relationship_keys), '%s'));
         $sql = $wpdb->prepare(
@@ -69,7 +61,14 @@ final class SRLC_Document_Vault {
              INNER JOIN {$wpdb->posts} AS case_post ON case_post.ID = CAST(attachment_meta.meta_value AS UNSIGNED)
              WHERE attachment.post_type = %s
                AND attachment_meta.meta_key IN ({$meta_placeholders})
-               AND attachment_meta.meta_value REGEXP '^[0-9]+
+               AND attachment_meta.meta_value <> ''
+               AND attachment_meta.meta_value NOT REGEXP '[^0-9]'
+               AND CAST(attachment_meta.meta_value AS UNSIGNED) > 0
+               AND case_post.post_type IN ({$case_placeholders})
+             ORDER BY ID ASC
+             LIMIT %d",
+            ...array_merge(['attachment'], $case_types, ['attachment'], $relationship_keys, $case_types, [$limit])
+        );
         $items = $wpdb->get_results($sql, ARRAY_A);
         if (!is_array($items)) { return []; }
 
