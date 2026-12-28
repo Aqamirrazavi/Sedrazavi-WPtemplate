@@ -55,6 +55,12 @@ $GLOBALS['srlc_test_users'][11] = (object) ['ID'=>11,'roles'=>['senior_attorney'
 $GLOBALS['srlc_test_users'][99] = (object) ['ID'=>99,'roles'=>['author'],'caps'=>[]];
 $GLOBALS['srlc_test_posts'][300] = (object) ['ID'=>300,'post_type'=>'sedrazavi_case','post_author'=>99];
 $GLOBALS['srlc_test_meta'][300] = ['_sedrazavi_client_user_id'=>7];
+$GLOBALS['srlc_test_posts'][400] = (object) ['ID'=>400,'post_type'=>'sr_legal_case','post_author'=>99];
+$GLOBALS['srlc_test_meta'][400] = [
+    '_srlc_client_user_id'=>7,
+    '_srlc_assigned_attorney_id'=>8,
+    '_srlc_assistant_user_id'=>9,
+];
 
 srlc_assert(empty(get_role('legal_client')->caps['manage_options']) && empty(get_role('legal_client')->caps['manage_srlc_case_assignments']), 'client role is stripped of elevated admin and assignment capabilities');
 srlc_assert(!get_role('associate_attorney')->caps['manage_srlc_case_assignments'] && !get_role('associate_attorney')->caps['sr_legal_manage_all_cases'], 'associate role cannot reassign ownership or view all cases');
@@ -74,4 +80,9 @@ srlc_assert(SRLC_Access_Control::map_case_capabilities([], 'delete_post', 11, [1
 srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(300, 99), 'legacy case author without explicit client or staff assignment is denied');
 srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(300, 7), 'explicitly assigned legacy client can access the case');
 srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(300, 8), 'unrelated legacy attorney cannot access the case');
+srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 7), 'legacy portal service recognizes Legal Core client assignment metadata');
+srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 8), 'legacy portal service recognizes Legal Core attorney assignment metadata');
+srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 9), 'legacy portal service recognizes Legal Core assistant assignment metadata');
+srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(400, 99), 'Legal Core case author without explicit assignment remains denied');
+srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(400, 10), 'unrelated user cannot access Legal Core case through legacy service');
 echo "PASS: all legal access-control contract tests passed\n";
