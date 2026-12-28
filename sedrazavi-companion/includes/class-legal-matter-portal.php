@@ -372,9 +372,8 @@ class SedRazavi_Legal_Matter_Portal {
                     ?: ('CASE-' . $pid);
                 $client_uid = (int) (get_post_meta($pid, '_sedrazavi_client_user_id', true)
                     ?: get_post_meta($pid, '_client_user_id', true));
-                if ($client_uid <= 0) {
-                    $client_uid = (int) $post->post_author;
-                }
+                // A record creator is not automatically the represented client.
+                // Missing explicit client linkage must remain unassigned (deny by default).
                 $assigned_lawyer_id = (int) get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true);
                 $client_id = get_post_meta($pid, '_sedrazavi_client_portal_id', true)
                     ?: ('user_' . $client_uid);
