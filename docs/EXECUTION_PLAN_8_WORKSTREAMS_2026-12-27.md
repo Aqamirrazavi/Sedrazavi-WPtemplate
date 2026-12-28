@@ -416,3 +416,20 @@ Definition of Done هر آیتم:
 - اجرای runtime در assertion مربوط به فهرست پرونده‌های مدیر شکست خورد؛ علت، assertion قدیمی بود که انتظار دو fixture داشت، در حالی که تست جدید عمداً fixture سوم (نویسنده غیرمنتسب) را اضافه کرده بود. منطق محصول در این مرحله failure نشان نداد؛ انتظار تست به سه fixture اصلاح شد.
 - پس از اصلاح assertion، اجرای مجدد روی commit جدید هنوز در شواهد در دسترس ثبت نشده است؛ بنابراین تست‌های بعدی مربوط به REST download و Elementor registration پس از افزودن Vault همچنان NOT_RUN هستند.
 - وضعیت خزانه اسناد: IMPLEMENTED_STATIC؛ PHP lint موفق؛ runtime authorization suite نیازمند اجرای مجدد پس از اصلاح fixture count؛ multipart upload واقعی و download streaming هنوز به‌طور end-to-end آزموده نشده‌اند.
+
+
+---
+
+## الحاکمیت توزیع چندمشتری و چنددامنه (الزام سراسری همه محورها)
+
+از commit مربوط به سند `docs/MULTI_CLIENT_DISTRIBUTION_PORTABILITY_STANDARD.md`، قابلیت تحویل مستقل به چندین کارفرما/مشتری روی دامنه‌ها و هاست‌های متفاوت، گیت پذیرش سراسری پروژه است و به یک محور منفرد محدود نیست.
+
+- هیچ محصولی نباید به دامنه، URL، مسیر filesystem، شناسه دیتابیس، secret یا برند یک مشتری hard-code شود.
+- محصولات باید به سه دسته Standalone، Capability Package و Solution Bundle تفکیک و برای هر دسته artifact و قرارداد وابستگی مستقل تعریف شود.
+- هر نصب مشتری مرز مستقل داده، فایل، cache، تنظیمات، secrets، backup و مجوز است.
+- نصب clean-room، نصب روی دو دامنه/هاست متفاوت، WordPress در زیرپوشه، تغییر HTTPS، export/import و آزمون Site A→Site B جزو Definition of Done است.
+- پشتیبانی Multisite فقط پس از آزمون جداسازی داده و مجوز قابل ادعاست؛ در غیر این صورت باید محدودیت صریح اعلام شود.
+- deactivate/uninstall نباید داده مشتری را بدون رضایت صریح حذف کند؛ migration باید dry-run، نسخه‌دار و قابل ممیزی باشد.
+- نسخه‌بندی، checksum، build قابل بازتولید، dependency manifest و راهنمای rollback برای هر بسته تحویلی اجباری است.
+
+**گیت بعدی اجرایی:** inventory و ممیزی کد محصولات موجود در برابر این استاندارد؛ سپس رفع hard-codeها و وابستگی‌های پنهان، تقویت بسته‌بندی و ساخت دو نصب آزمایشی مستقل برای آزمون انتقال. تا پیش از شواهد این گیت، ادعای سازگاری عمومی با همه هاست‌ها یا Multisite مجاز نیست.
