@@ -47,18 +47,19 @@ To fulfill the need for public law firm marketing and educational precedent show
 ## ADR 003: Nonce Is Not Authorization; Mandatory Capability and Ownership Checks
 
 ### Context
-In initial REST route handlers, a valid `X-WP-Nonce` header was accepted as proof of authentication or permission to overwrite theme settings and access case lists. Under WordPress security standards, nonces protect against CSRF; they do NOT authenticate identity or authorize actions.
+Legacy REST handlers historically treated a valid nonce or broad WordPress capabilities such as `edit_posts` as sufficient authorization. A nonce only mitigates CSRF; it does not authenticate a user or grant access to a specific legal matter. The repository now contains more than one case-data implementation, so authorization must be enforced by the owning domain service and at object level rather than inferred from a generic role.
 
 ### Decision
-1. `check_logged_in_permission` requires `is_user_logged_in()`. Nonce alone never grants logged-in privileges.
-2. `check_save_permissions` requires `current_user_can('manage_options')` or `edit_theme_options` AND valid CSRF nonce.
-3. `check_case_access_permission` validates role capabilities (`manage_options`, `edit_posts`) and enforces per-object ownership checks for clients (`$case_post->post_author == current_user_id`).
+1. Every private REST/AJAX operation requires an authenticated principal and a server-side permission callback; a nonce is an additional CSRF control, never the authorization decision.
+2. Confidential case reads, uploads, edits, downloads and exports require explicit object-level ownership/assignment or a dedicated case-management capability. Generic `edit_posts` is not accepted as a legal permission.
+3. Query-level isolation is enforced in addition to object checks. Tests cover anonymous, unrelated-client, assigned-client, assigned-attorney, administrator, mixed post-type and broad-query cases, including attempted `suppress_filters=true` bypasses.
+4. Any new route must validate request schema, minimize returned fields, avoid confirming the existence of unauthorized records, and provide negative tests.
+5. The legacy theme service and standalone Legal Core currently use different case CPT identifiers. This is a known architecture migration blocker; neither implementation may silently assume the other CPT's capabilities or data. A versioned, reversible data migration and a single canonical owner are required before declaring the domain fully unified.
 
 ### Consequences
-- **Positive:** Complete elimination of IDOR, unauthorized privilege escalation, and settings tampering.
-- **Trade-off:** REST client requests must ensure cookies/sessions accompany requests.
-
----
+- **Positive:** authorization is explicit and layered across route, object and query boundaries.
+- **Trade-off:** legacy integrations must be migrated through documented adapters and a versioned migration; existing CI coverage does not prove every legacy route, export, cache, third-party plugin or production host configuration safe.
+- **Evidence boundary:** runtime PASS applies only to the exact commit, WordPress/PHP matrix and scenarios listed in CI. It is not a blanket claim that all IDOR or disclosure risks have been eliminated.
 
 ## ADR 004: Elementor-First and Gutenberg-Native Co-Existence
 
