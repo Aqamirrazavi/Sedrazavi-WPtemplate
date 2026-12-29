@@ -225,3 +225,42 @@ WP-SEC-01 باید پیش از تغییر قرارداد response تکمیل ش�
 **WP-SEC-05: جزئی از ریسک کاهش یافته، اما بسته کامل نیست.**  
 **WP-SEC-02/03/04/06: باز هستند.**  
 هیچ ادعای رفع کامل آسیب‌پذیری یا آمادگی انتشار مطرح نمی‌شود.
+
+
+## G. تکمیل ممیزی callerها و شواهد CI — بازبینی head فعلی
+
+**Head بررسی‌شده:** `ded7112d0e6e00c76d80e9537db970b70a3ce8ca`  
+**PR:** #21 — همچنان Open، Draft و ادغام‌نشده.
+
+### نقشه caller/consumer تأییدشده
+
+| مسیر | ورودی/فراخوانی | رفتار فعلی | وضعیت |
+|---|---|---|---|
+| Package Manager | `export_standalone_package()` | واگذاری به Exporter | باید به artifact contract مهاجرت کند |
+| admin-post | `uas_download_package` | تولید ZIP در لحظه و stream از `zip_path` | capability + nonce دارد؛ storage هنوز عمومی است |
+| AJAX | `uas_export_package` | پاسخ کامل exporter شامل path/url | مسیر فیزیکی و URL عمومی باید حذف شوند |
+| REST | `/packages/export` | پاسخ مستقیم exporter | permission callback باید بازبینی شود؛ پاسخ نباید path/url بدهد |
+| AJAX | `uas_build_custom_bundle` | تولید custom bundle و بازگرداندن پاسخ | باید artifact ID برگرداند |
+| admin-post | `uas_download_custom_bundle` | دریافت slug و خواندن ZIP از uploads | مسیر مستقل و پرریسک؛ باید با artifact ID جایگزین شود |
+| REST | `/packages/build-custom-bundle` | پاسخ مستقیم exporter | باید به artifact ID و download controller متصل شود |
+| Installer | `import_package_archive(zip_filepath, ...)` | ورودی مسیر فایل محلی | قرارداد ورودی باید به artifact/file handle معتبر محدود شود |
+
+### شواهد فنی مهم
+- Exporter در هر دو مسیر standalone و custom bundle، ZIP را زیر `wp_upload_dir()['basedir']/uas-standalone-packages/` می‌سازد.
+- هر دو مسیر، `zip_path` و `zip_url` را در response برمی‌گردانند.
+- Package Manager در دانلود standalone از `zip_path` استفاده می‌کند و برای custom bundle مستقیماً slug را به مسیر uploads تبدیل می‌کند.
+- بنابراین اصلاح فقط Exporter کافی نیست؛ هر دو handler دانلود و مصرف‌کنندگان AJAX/REST باید هم‌زمان مهاجرت کنند.
+- Installer فعلاً overwrite را با `secure_backup_storage_unavailable` متوقف می‌کند؛ این رفتار باید تا ساخت backup خصوصی حفظ شود.
+
+### وضعیت CI روی head فعلی
+اجرای قدیمی‌تر Productization با run ID `52586928882` شکست داشت: 75/76 تست پاس شدند و تست Stage 2 Installer به‌علت contract mismatch شکست خورد. این run مبنای وضعیت نهایی نیست.
+
+روی head فعلی، سه workflow مربوط به commit بالا پایان یافته‌اند:
+- Productization Quality Gates — run `52587801172`: **SUCCESS**؛ job static و runtime هر دو موفق.
+- WordPress Runtime — run `52587801283`: **SUCCESS**.
+- PHP Quality — run `52587801212`: **SUCCESS**.
+
+در Productization run جدید، Full regression suite، checksum verification، ساخت ZIPهای اصلی و آزمون Clean WordPress/Elementor Runtime همگی موفق ثبت شده‌اند. این موفقیت‌ها به معنی رفع P-001 نیستند؛ تست‌های فعلی هنوز جریان ZIP عمومی Exporter را امن نمی‌کنند.
+
+### تصمیم اجرایی بعدی
+SEC-01 اکنون caller map اولیه دارد، اما تا تعیین قرارداد artifact ID و بررسی permission callbackهای REST کامل محسوب نمی‌شود. گام بعدی باید پیاده‌سازی SEC-02 به‌عنوان سرویس مستقل private storage با اثبات خروج از DOCUMENT_ROOT و fail-closed باشد؛ سپس SEC-03/04 و اصلاح همه مسیرهای Package Manager در یک تغییر هماهنگ انجام شوند. تا آن زمان PR و وضعیت انتشار باید Draft/Blocked باقی بمانند.
