@@ -149,16 +149,18 @@ class Package_Installer {
             }
         }
 
-        // Directory writability & collision detection
+        // Installation must never fall back to a public uploads directory.
         $collision_detected = false;
-        if (!empty($clean_slug) && defined('WP_PLUGIN_DIR') && is_dir(WP_PLUGIN_DIR)) {
-            if (!is_writable(WP_PLUGIN_DIR)) {
-                $warnings[] = 'پوشه افزونه‌ها (WP_PLUGIN_DIR) قابل نوشتن نیست؛ نصب در مسیر uploads انجام خواهد شد.';
-            }
-            $existing_plugin_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
-            if (is_dir($existing_plugin_dir)) {
-                $collision_detected = true;
-                $warnings[] = sprintf('مسیر افزونه «%s» از قبل وجود دارد (در صورت نصب بدون مجوز بازنویسی متوقف می‌شود).', $clean_slug);
+        $is_plugin_bundle = in_array($manifest['package_type'] ?? '', ['custom-project-kit', 'ui', 'service', 'full_feature'], true);
+        if ($is_plugin_bundle) {
+            if (!defined('WP_PLUGIN_DIR') || !is_dir(WP_PLUGIN_DIR) || !is_writable(WP_PLUGIN_DIR)) {
+                $errors[] = 'مسیر امن افزونه‌های وردپرس (WP_PLUGIN_DIR) در دسترس یا قابل نوشتن نیست؛ برای جلوگیری از استخراج کد اجرایی در uploads، نصب متوقف شد.';
+            } else {
+                $existing_plugin_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
+                if (is_dir($existing_plugin_dir)) {
+                    $collision_detected = true;
+                    $warnings[] = sprintf('مسیر افزونه «%s» از قبل وجود دارد (در صورت نصب بدون مجوز بازنویسی متوقف می‌شود).', $clean_slug);
+                }
             }
         }
 
@@ -268,20 +270,36 @@ class Package_Installer {
 
         // 3. Extraction Destination & Unintended Overwrite Guard
         $clean_slug = sanitize_key($manifest['id']);
-        $upload_dir = wp_upload_dir();
         $is_plugin_bundle = in_array($manifest['package_type'] ?? '', ['custom-project-kit', 'ui', 'service', 'full_feature'], true);
         $installed_as_plugin = false;
 
         if (!$target_dir) {
-            if ($is_plugin_bundle && defined('WP_PLUGIN_DIR') && is_dir(WP_PLUGIN_DIR) && is_writable(WP_PLUGIN_DIR)) {
-                $target_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
-                $installed_as_plugin = true;
-            } else {
-                $base_install = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/installed/';
-                $target_dir = $base_install . $clean_slug . '/';
+            if (!$is_plugin_bundle || !defined('WP_PLUGIN_DIR') || !is_dir(WP_PLUGIN_DIR) || !is_writable(WP_PLUGIN_DIR)) {
+                return [
+                    'success' => false,
+                    'stage'   => 'secure_destination_unavailable',
+                    'error'   => 'مسیر نصب امن و قابل نوشتن در WP_PLUGIN_DIR موجود نیست. برای جلوگیری از استخراج کد اجرایی در uploads، بسته نصب نشد.',
+                ];
             }
-        } elseif (defined('WP_PLUGIN_DIR') && strpos($target_dir, WP_PLUGIN_DIR) === 0) {
+            $target_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
             $installed_as_plugin = true;
+        } elseif (defined('WP_PLUGIN_DIR')) {
+            $plugin_root = trailingslashit(wp_normalize_path(WP_PLUGIN_DIR));
+            $candidate   = trailingslashit(wp_normalize_path($target_dir));
+            if (strpos($candidate, $plugin_root) !== 0) {
+                return [
+                    'success' => false,
+                    'stage'   => 'invalid_install_destination',
+                    'error'   => 'مسیر مقصد نصب خارج از WP_PLUGIN_DIR است و پذیرفته نمی‌شود.',
+                ];
+            }
+            $installed_as_plugin = true;
+        } else {
+            return [
+                'success' => false,
+                'stage'   => 'secure_destination_unavailable',
+                'error'   => 'مسیر WP_PLUGIN_DIR تعریف نشده است؛ نصب متوقف شد.',
+            ];
         }
 
         $main_plugin_rel = $clean_slug . '/' . $clean_slug . '.php';
