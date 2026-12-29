@@ -203,3 +203,25 @@ WP-SEC-01 باید پیش از تغییر قرارداد response تکمیل ش�
 - unit و integration و HTTP negative tests پاس شده‌اند.
 - CI روی head نهایی سبز است.
 - تست واقعی دو محیط و محدودیت‌های آن مستند است.
+
+## F. گزارش اجرای واقعی — 2026-12-29
+
+### انجام‌شده در این نوبت
+- WP-SEC-01: نقشه‌برداری اولیه انجام شد. callerهای exporter در Package Manager، admin-post، AJAX و REST شناسایی شدند. دانلود بسته سفارشی نیز مسیر مستقل مبتنی بر slug دارد و باید در اصلاح نهایی حذف شود.
+- WP-SEC-05: fallback استخراج بسته در uploads عمومی حذف شد. اکنون در نبود WP_PLUGIN_DIR قابل‌نوشتن، نصب fail-closed می‌شود.
+- WP-SEC-05: مقصد صریح نصب خارج از WP_PLUGIN_DIR رد می‌شود و مسیرهای دارای `..` یا مقصد symlink رد می‌شوند.
+- WP-SEC-06: overwrite بسته موجود تا زمان آماده‌شدن backup خصوصی مسدود شد؛ دیگر backup اجرایی در uploads عمومی ساخته نمی‌شود.
+- تست رگرسیون استاتیک به `scripts/test-portability-lifecycle.cjs` اضافه شد تا نبود fallback uploads و مسدودبودن overwrite را کنترل کند.
+
+### هنوز انجام‌نشده
+- Exporter هنوز ZIP را در uploads عمومی می‌سازد و `zip_url` مستقیم برمی‌گرداند؛ این نقص مهم هنوز باز است.
+- Package Manager هنوز برای custom bundle از slug و مسیر uploads استفاده می‌کند.
+- مسیر دانلود artifact امن با شناسه opaque، capability، nonce، ownership و expiry هنوز پیاده نشده است.
+- backup خصوصی و rollback مبتنی بر آن هنوز پیاده نشده‌اند؛ به همین دلیل overwrite عمداً متوقف است.
+- آزمون HTTP واقعی anonymous/unauthorized/authorized اجرا نشده است.
+- رفتار Nginx/Apache/LiteSpeed و دو هاست واقعی بررسی نشده است.
+
+### وضعیت گیت
+**WP-SEC-05: جزئی از ریسک کاهش یافته، اما بسته کامل نیست.**  
+**WP-SEC-02/03/04/06: باز هستند.**  
+هیچ ادعای رفع کامل آسیب‌پذیری یا آمادگی انتشار مطرح نمی‌شود.
