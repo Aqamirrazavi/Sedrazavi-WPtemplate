@@ -442,9 +442,9 @@ class Package_Installer {
         $widgets_dir = $target_dir . 'includes/widgets/';
 
         if (is_dir($tpl_dir) && function_exists('wp_insert_post')) {
-            $ph_base_url = $installed_as_plugin && function_exists('plugins_url')
+            $ph_base_url = function_exists('plugins_url')
                 ? plugins_url($clean_slug . '/assets/images/placeholders/')
-                : trailingslashit($upload_dir['baseurl']) . 'uas-standalone-packages/installed/' . $clean_slug . '/assets/images/placeholders/';
+                : '';
 
             foreach (glob($tpl_dir . '*.json') as $file) {
                 $slug = basename($file, '.json');
