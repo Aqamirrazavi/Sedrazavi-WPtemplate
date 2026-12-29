@@ -453,10 +453,11 @@ assert(
 const pkgInstallerCode = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-installer.php'), 'utf8');
 assert(
   pkgInstallerCode.includes("'conflict_exists'") &&
-  pkgInstallerCode.includes("'backup_failed'") &&
+  pkgInstallerCode.includes("'secure_backup_storage_unavailable'") &&
   pkgInstallerCode.includes("'activation_failed'") &&
-  pkgInstallerCode.includes('rollback_package_installation'),
-  'Stage 2 Package_Installer enforces overwrite conflict guard, pre-overwrite backups, activation rollback, and snapshot restoration'
+  pkgInstallerCode.includes('rollback_package_installation') &&
+  pkgInstallerCode.includes('secure_destination_unavailable'),
+  'Stage 2 Package_Installer blocks unsafe overwrite without private backup storage, fails closed on public uploads destinations, and retains activation rollback/snapshot restoration'
 );
 
 const cockpitCompanionPath = path.join(__dirname, '../sedrazavi-companion/includes/class-frontend-cockpit.php');
