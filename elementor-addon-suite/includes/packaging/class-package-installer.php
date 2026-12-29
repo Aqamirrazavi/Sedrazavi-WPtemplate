@@ -286,11 +286,16 @@ class Package_Installer {
         } elseif (defined('WP_PLUGIN_DIR')) {
             $plugin_root = trailingslashit(wp_normalize_path(WP_PLUGIN_DIR));
             $candidate   = trailingslashit(wp_normalize_path($target_dir));
-            if (strpos($candidate, $plugin_root) !== 0) {
+            $relative    = substr($candidate, strlen($plugin_root));
+            if (
+                strpos($candidate, $plugin_root) !== 0 ||
+                preg_match('#(^|/)\\.\\.(/|$)#', $relative) ||
+                is_link(rtrim($target_dir, '/\\'))
+            ) {
                 return [
                     'success' => false,
                     'stage'   => 'invalid_install_destination',
-                    'error'   => 'مسیر مقصد نصب خارج از WP_PLUGIN_DIR است و پذیرفته نمی‌شود.',
+                    'error'   => 'مسیر مقصد نصب خارج از محدوده امن افزونه‌ها یا دارای مسیر غیرمجاز است.',
                 ];
             }
             $installed_as_plugin = true;
@@ -315,14 +320,13 @@ class Package_Installer {
                     'error'   => sprintf('پوشه بسته «%s» از قبل در مسیر %s وجود دارد. برای جایگزینی، گزینه overwrite را فعال کنید.', $clean_slug, $target_dir),
                 ];
             }
-            $backup_dir = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/backups/' . $clean_slug . '-' . gmdate('YmdHis') . '/';
-            if (!$this->copy_directory_recursive($target_dir, $backup_dir)) {
-                return [
-                    'success' => false,
-                    'stage'   => 'backup_failed',
-                    'error'   => 'امکان تهیه نسخه پشتیبان پیش از به‌روزرسانی بسته وجود نداشت.',
-                ];
-            }
+            // Do not place executable PHP backups in the public uploads tree.
+            // Overwrite remains blocked until the private backup storage service is available.
+            return [
+                'success' => false,
+                'stage'   => 'secure_backup_storage_unavailable',
+                'error'   => 'به‌روزرسانی روی بسته موجود فعلاً متوقف شد؛ فضای پشتیبان خصوصی هنوز آماده نیست و برای جلوگیری از افشای کد، بازنویسی انجام نشد.',
+            ];
         }
 
         if (!wp_mkdir_p($target_dir)) {
