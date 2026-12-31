@@ -18,6 +18,7 @@ require_once __DIR__ . '/packaging/class-dependency-resolver.php';
 require_once __DIR__ . '/packaging/class-archive-security-validator.php';
 require_once __DIR__ . '/packaging/class-package-exporter.php';
 require_once __DIR__ . '/packaging/class-package-installer.php';
+require_once __DIR__ . '/packaging/class-private-artifact-storage.php';
 
 /**
  * Modular Capability Package Manager & Standalone ZIP Exporter (Facade / Orchestrator)
