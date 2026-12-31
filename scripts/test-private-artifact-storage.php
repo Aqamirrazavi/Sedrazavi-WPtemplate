@@ -1,0 +1,24 @@
+<?php
+define('ABSPATH', __DIR__ . '/');
+class WP_Error { private $code; public function __construct($code) {$this->code=$code;} public function get_error_code(){return $this->code;} }
+function is_wp_error($v){return $v instanceof WP_Error;}
+function absint($v){return abs((int)$v);}
+function sanitize_file_name($v){return preg_replace('/[^A-Za-z0-9._-]/','-',(string)$v);}
+function wp_json_encode($v){return json_encode($v);}
+function home_url($p='/'){return 'https://site-a.example'.$p;}
+require_once __DIR__.'/../elementor-addon-suite/includes/packaging/class-private-artifact-storage.php';
+function check_it($ok,$label){if(!$ok){fwrite(STDERR,"FAIL: $label\n");exit(1);}echo "PASS: $label\n";}
+$root=sys_get_temp_dir().'/uas-artifact-'.bin2hex(random_bytes(5)); $web=$root.'/public'; $private=$root.'/private';
+mkdir($web,0700,true); $_SERVER['DOCUMENT_ROOT']=$web; $source=$root.'/sample.zip'; file_put_contents($source,'zip payload');
+$s=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($private);
+$a=$s->store($source,'sample.zip',17,3600);
+check_it(!empty($a['success']),'stores artifact'); check_it(preg_match('/^[a-f0-9]{48}$/',$a['artifact_id']),'uses opaque random ID');
+check_it(strpos(realpath($private),realpath($web).DIRECTORY_SEPARATOR)!==0,'stores outside webroot');
+check_it((fileperms($private)&0777)===0700,'restricts directory permissions');
+$r=$s->resolve($a['artifact_id'],17); check_it(!is_wp_error($r)&&file_get_contents($r['path'])==='zip payload','owner resolves intact artifact');
+check_it(is_wp_error($s->resolve($a['artifact_id'],18)),'rejects another owner');
+file_put_contents($r['path'],'tampered'); check_it(is_wp_error($s->resolve($a['artifact_id'],17)),'detects checksum tampering');
+$leaky=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($web.'/leaky');
+$b=$leaky->store($source,'bad.zip',17); check_it(empty($b['success']),'fails closed inside webroot');
+function rm_tree($d){if(!is_dir($d))return;foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $i){$i->isDir()&&!$i->isLink()?rmdir($i->getPathname()):unlink($i->getPathname());}rmdir($d);}
+rm_tree($root); echo "Private artifact storage tests passed.\n";
