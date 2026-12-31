@@ -12,6 +12,9 @@ class Private_Artifact_Storage {
         if (!$webroot || !is_dir($webroot)) return new \WP_Error('document_root_unverifiable');
         $base = $this->base_dir ?: (defined('UAS_PRIVATE_ARTIFACT_DIR') ? UAS_PRIVATE_ARTIFACT_DIR : dirname($webroot) . DIRECTORY_SEPARATOR . '.uas-private-artifacts');
         if (is_link($base)) return new \WP_Error('private_storage_symlink_rejected');
+        $parent = realpath(dirname($base));
+        $webroot = rtrim($webroot, DIRECTORY_SEPARATOR);
+        if (!$parent || $parent === $webroot || strpos($parent, $webroot . DIRECTORY_SEPARATOR) === 0) return new \WP_Error('private_storage_inside_document_root');
         if (!is_dir($base) && !@mkdir($base, 0700, true) && !is_dir($base)) return new \WP_Error('private_storage_create_failed');
         @chmod($base, 0700);
         $real = realpath($base);
