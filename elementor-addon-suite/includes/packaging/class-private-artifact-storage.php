@@ -1,0 +1,88 @@
+<?php
+namespace UniversalElementorSuite\Packaging;
+if (!defined('ABSPATH')) { exit; }
+
+/** Private artifact storage. The configured root must resolve outside DOCUMENT_ROOT. */
+class Private_Artifact_Storage {
+    private $base_dir;
+    public function __construct($base_dir = null) { $this->base_dir = is_string($base_dir) && $base_dir !== '' ? $base_dir : null; }
+
+    private function root() {
+        $webroot = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
+        if (!$webroot || !is_dir($webroot)) return new \WP_Error('document_root_unverifiable');
+        $base = $this->base_dir ?: (defined('UAS_PRIVATE_ARTIFACT_DIR') ? UAS_PRIVATE_ARTIFACT_DIR : dirname($webroot) . DIRECTORY_SEPARATOR . '.uas-private-artifacts');
+        if (is_link($base)) return new \WP_Error('private_storage_symlink_rejected');
+        if (!is_dir($base) && !@mkdir($base, 0700, true) && !is_dir($base)) return new \WP_Error('private_storage_create_failed');
+        @chmod($base, 0700);
+        $real = realpath($base);
+        $webroot = rtrim($webroot, DIRECTORY_SEPARATOR);
+        if (!$real || $real === $webroot || strpos($real, $webroot . DIRECTORY_SEPARATOR) === 0) return new \WP_Error('private_storage_inside_document_root');
+        return $real;
+    }
+
+    private function site_scope() {
+        $site = function_exists('home_url') ? home_url('/') : (defined('WP_HOME') ? WP_HOME : ABSPATH);
+        return hash('sha256', strtolower(rtrim((string) $site, '/')));
+    }
+
+    public function store($source, $filename, $owner_id, $ttl = 86400) {
+        if (!is_file($source) || !is_readable($source)) return ['success'=>false, 'error'=>'artifact_source_unavailable'];
+        $root = $this->root();
+        if (is_wp_error($root)) return ['success'=>false, 'error'=>'private_storage_unavailable'];
+        try { $id = bin2hex(random_bytes(24)); } catch (\Exception $e) { return ['success'=>false, 'error'=>'secure_random_unavailable']; }
+        $dir = $root . DIRECTORY_SEPARATOR . $id;
+        if (!@mkdir($dir, 0700) || is_link($dir)) return ['success'=>false, 'error'=>'artifact_directory_unavailable'];
+        $tmp = $dir . DIRECTORY_SEPARATOR . '.payload-' . bin2hex(random_bytes(8)) . '.tmp';
+        $file = $dir . DIRECTORY_SEPARATOR . 'artifact.zip';
+        if (!@copy($source, $tmp)) { @rmdir($dir); return ['success'=>false, 'error'=>'artifact_write_failed']; }
+        @chmod($tmp, 0600);
+        if (!@rename($tmp, $file)) { @unlink($tmp); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_commit_failed']; }
+        $size = filesize($file); $sha = hash_file('sha256', $file);
+        if (!$size || !$sha) { @unlink($file); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_integrity_failed']; }
+        $meta = [
+            'artifact_id'=>$id, 'owner_id'=>absint($owner_id), 'site_scope'=>$this->site_scope(),
+            'filename'=>sanitize_file_name(basename((string)$filename)), 'created_at'=>time(),
+            'expires_at'=>time()+max(60,min((int)$ttl,604800)), 'size'=>(int)$size, 'sha256'=>$sha
+        ];
+        $meta_tmp = $dir . DIRECTORY_SEPARATOR . '.metadata-' . bin2hex(random_bytes(8)) . '.tmp';
+        if (file_put_contents($meta_tmp, wp_json_encode($meta), LOCK_EX) === false) {
+            @unlink($file); @unlink($meta_tmp); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_metadata_write_failed'];
+        }
+        @chmod($meta_tmp, 0600);
+        if (!@rename($meta_tmp, $dir . DIRECTORY_SEPARATOR . 'metadata.json')) {
+            @unlink($file); @unlink($meta_tmp); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_metadata_commit_failed'];
+        }
+        return ['success'=>true, 'artifact_id'=>$id, 'filename'=>$meta['filename'], 'size'=>$meta['size'], 'sha256'=>$sha, 'expires_at'=>$meta['expires_at']];
+    }
+
+    /** Internal path only; never expose this return value to a client. */
+    public function resolve($id, $owner_id) {
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{48}$/', $id)) return new \WP_Error('artifact_not_found');
+        $root = $this->root();
+        if (is_wp_error($root)) return new \WP_Error('private_storage_unavailable');
+        $dir = $root . DIRECTORY_SEPARATOR . $id;
+        $meta_file = $dir . DIRECTORY_SEPARATOR . 'metadata.json';
+        $file = $dir . DIRECTORY_SEPARATOR . 'artifact.zip';
+        if (is_link($dir) || is_link($meta_file) || is_link($file) || !is_file($meta_file) || !is_file($file)) return new \WP_Error('artifact_not_found');
+        $m = json_decode((string)file_get_contents($meta_file), true);
+        if (!is_array($m) || !hash_equals((string)($m['artifact_id']??''), $id)
+            || (int)($m['owner_id']??0)!==absint($owner_id)
+            || !hash_equals((string)($m['site_scope']??''), $this->site_scope())
+            || (int)($m['expires_at']??0)<time()) return new \WP_Error('artifact_not_found');
+        $real_root=realpath($root); $real_dir=realpath($dir); $real_file=realpath($file);
+        if (!$real_root || !$real_dir || !$real_file || strpos($real_dir,$real_root.DIRECTORY_SEPARATOR)!==0
+            || strpos($real_file,$real_dir.DIRECTORY_SEPARATOR)!==0 || filesize($real_file)!==(int)($m['size']??-1)
+            || !hash_equals((string)($m['sha256']??''),(string)hash_file('sha256',$real_file))) return new \WP_Error('artifact_integrity_failed');
+        return ['path'=>$real_file,'filename'=>sanitize_file_name((string)($m['filename']??'package.zip')),'size'=>(int)$m['size'],'sha256'=>$m['sha256'],'expires_at'=>(int)$m['expires_at']];
+    }
+
+    public function delete($id, $owner_id) {
+        if (is_wp_error($this->resolve($id,$owner_id))) return false;
+        $root=$this->root(); if (is_wp_error($root)) return false;
+        $dir=$root.DIRECTORY_SEPARATOR.$id;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir,\FilesystemIterator::SKIP_DOTS),\RecursiveIteratorIterator::CHILD_FIRST) as $item) {
+            $item->isDir() && !$item->isLink() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+        }
+        return @rmdir($dir);
+    }
+}
