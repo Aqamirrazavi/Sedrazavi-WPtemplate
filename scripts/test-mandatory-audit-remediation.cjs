@@ -368,10 +368,12 @@ assert(
 );
 
 assert(
-  packagingSubFiles.length === 6 &&
+  packagingSubFiles.length >= 7 &&
+  packagingSubFiles.includes('class-private-artifact-storage.php') &&
   packageManagerContent.includes('compute_file_checksums') &&
-  packageManagerContent.includes('verify_manifest_checksums'),
-  'Package Manager decomposed into 6 single-responsibility modules with per-file SHA-256 verification'
+  packageManagerContent.includes('verify_manifest_checksums') &&
+  packageManagerContent.includes('class-private-artifact-storage.php'),
+  'Package Manager retains modular packaging services, loads private artifact storage, and verifies per-file SHA-256 checksums'
 );
 
 const githubSyncCode = fs.readFileSync(path.join(__dirname, '../sedrazavi-companion/includes/class-github-sync.php'), 'utf8');
