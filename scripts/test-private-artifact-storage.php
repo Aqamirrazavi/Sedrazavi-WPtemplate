@@ -15,10 +15,21 @@ $a=$s->store($source,'sample.zip',17,3600);
 check_it(!empty($a['success']),'stores artifact'); check_it(preg_match('/^[a-f0-9]{48}$/',$a['artifact_id']),'uses opaque random ID');
 check_it(strpos(realpath($private),realpath($web).DIRECTORY_SEPARATOR)!==0,'stores outside webroot');
 check_it((fileperms($private)&0777)===0700,'restricts directory permissions');
+$stage=$s->create_staging_file();
+check_it(is_string($stage) && is_file($stage),'allocates private staging file');
+check_it(dirname(realpath($stage))===realpath($private),'staging file is directly inside private root');
+check_it(strpos(realpath($stage),realpath($web).DIRECTORY_SEPARATOR)!==0,'staging file is outside webroot');
+check_it((fileperms($stage)&0777)===0600,'staging file permissions are 0600');
+check_it($s->discard_staging_file($stage) && !file_exists($stage),'staging file can be safely discarded');
+
 $r=$s->resolve($a['artifact_id'],17); check_it(!is_wp_error($r)&&file_get_contents($r['path'])==='zip payload','owner resolves intact artifact');
 check_it(is_wp_error($s->resolve($a['artifact_id'],18)),'rejects another owner');
 file_put_contents($r['path'],'tampered'); check_it(is_wp_error($s->resolve($a['artifact_id'],17)),'detects checksum tampering');
 $leaky=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($web.'/leaky');
 $b=$leaky->store($source,'bad.zip',17); check_it(empty($b['success']),'fails closed inside webroot');
 function rm_tree($d){if(!is_dir($d))return;foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $i){$i->isDir()&&!$i->isLink()?rmdir($i->getPathname()):unlink($i->getPathname());}rmdir($d);}
+$_SERVER['DOCUMENT_ROOT']='';
+$unconfigured=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($root.'/must-not-be-created');
+check_it(is_wp_error($unconfigured->create_staging_file()),'fails closed when document root is unverifiable');
+check_it(!file_exists($root.'/must-not-be-created'),'does not create storage when document root is unverifiable');
 rm_tree($root); echo "Private artifact storage tests passed.\n";
