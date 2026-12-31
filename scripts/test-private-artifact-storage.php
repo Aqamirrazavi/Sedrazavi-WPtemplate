@@ -28,7 +28,7 @@ file_put_contents($r['path'],'tampered'); check_it(is_wp_error($s->resolve($a['a
 $leaky=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($web.'/leaky');
 $b=$leaky->store($source,'bad.zip',17); check_it(empty($b['success']),'fails closed inside webroot');
 function rm_tree($d){if(!is_dir($d))return;foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $i){$i->isDir()&&!$i->isLink()?rmdir($i->getPathname()):unlink($i->getPathname());}rmdir($d);}
-$_SERVER['DOCUMENT_ROOT']='';
+unset($_SERVER['DOCUMENT_ROOT']);
 $unconfigured=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($root.'/must-not-be-created');
 check_it(is_wp_error($unconfigured->create_staging_file()),'fails closed when document root is unverifiable');
 check_it(!file_exists($root.'/must-not-be-created'),'does not create storage when document root is unverifiable');
