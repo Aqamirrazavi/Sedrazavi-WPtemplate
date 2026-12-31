@@ -79,6 +79,10 @@ jobs:
         env:
           RELEASE_CHECKSUMS_FILE: release-artifacts/checksums.sha256
         run: bun run test:all
+      - name: Verify private artifact storage isolation and integrity
+        run: |
+          php -l elementor-addon-suite/includes/packaging/class-private-artifact-storage.php
+          php scripts/test-private-artifact-storage.php
       - name: Verify release checksums
         run: sha256sum -c release-artifacts/checksums.sha256
       - name: Verify primary installable packages exist
