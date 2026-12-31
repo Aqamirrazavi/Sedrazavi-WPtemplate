@@ -28,6 +28,47 @@ class Private_Artifact_Storage {
         return hash('sha256', strtolower(rtrim((string) $site, '/')));
     }
 
+    /**
+     * Allocate an exclusive temporary archive file inside the verified private root.
+     * Exporters must build ZIPs here, never in uploads or a public temp directory.
+     *
+     * @return string|\WP_Error Internal filesystem path; never expose to clients.
+     */
+    public function create_staging_file() {
+        $root = $this->root();
+        if (is_wp_error($root)) return $root;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            try {
+                $name = 'uas-stage-' . bin2hex(random_bytes(24)) . '.tmp';
+            } catch (\Exception $e) {
+                return new \WP_Error('secure_random_unavailable');
+            }
+            $path = $root . DIRECTORY_SEPARATOR . $name;
+            $handle = @fopen($path, 'x+b');
+            if ($handle) {
+                @chmod($path, 0600);
+                fclose($handle);
+                return $path;
+            }
+        }
+        return new \WP_Error('private_staging_unavailable');
+    }
+
+    /**
+     * Remove only a staging file created directly inside the verified root.
+     */
+    public function discard_staging_file($path) {
+        if (!is_string($path) || $path === '' || is_link($path) || !is_file($path)) return false;
+        $root = $this->root();
+        if (is_wp_error($root)) return false;
+        $real_root = realpath($root);
+        $real_file = realpath($path);
+        if (!$real_root || !$real_file
+            || dirname($real_file) !== $real_root
+            || strpos(basename($real_file), 'uas-stage-') !== 0) return false;
+        return @unlink($real_file);
+    }
+
     public function store($source, $filename, $owner_id, $ttl = 86400) {
         if (!is_file($source) || !is_readable($source)) return ['success'=>false, 'error'=>'artifact_source_unavailable'];
         $root = $this->root();
