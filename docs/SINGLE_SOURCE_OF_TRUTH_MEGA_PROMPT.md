@@ -638,3 +638,36 @@ Root cause در SRLC_Migration_Ledger::install_schema() بود:
 10. سپس تصمیم برای مهاجرت مرحله‌ای.
 
 **وضعیت این تصمیم:** specification v1 نوشته شده؛ prototype و pilot هنوز انجام نشده‌اند. مهاجرت کامل هنوز ممنوع است.
+
+
+---
+
+## 21. وضعیت prototype و شواهد اجرایی
+
+در commit 'ee929fb8669f99e9c79cd33b64337e405b561b58':
+- Validator/Extractor اولیه در 'scripts/sfss/sfss.py' پیاده‌سازی شد.
+- تست‌ها در 'scripts/sfss/test_sfss.py' قرار گرفتند.
+- CI مستقل در '.github/workflows/sfss-quality.yml' اضافه شد.
+- workflow مربوط به SFSS با run '53183004846' موفق شد.
+- Python compile، چهارده تست parser/security/extraction و CLI help contract موفق شدند.
+
+قابلیت‌های موجود:
+- parse سخت‌گیرانه JSONL و رد duplicate keys؛
+- بررسی manifest digest، تعداد رکوردها، Base64، اندازه و SHA-256؛
+- کنترل path traversal، absolute/drive/backslash، NFC، reserved names، case-fold collision و prefix collision؛
+- کنترل dependency، duplicate/missing/unreferenced blob و tombstone conflict؛
+- dry-run پیش‌فرض، عدم overwrite/delete، staging تازه، exclusive create، O_NOFOLLOW و hash verification؛
+- promotion اتمیک no-replace از طریق Linux renameat2؛ در محیط فاقد این قابلیت، fail-closed؛
+- drift check برای missing/changed/extra و symlink ancestor.
+
+محدودیت‌های صریح:
+1. هنوز pack/encoder ساخته نشده و فایل SINGLE_SOURCE_OF_TRUTH.jsonl واقعی ایجاد نشده است.
+2. تست round-trip فعلی فقط fixture محدود را استخراج می‌کند؛ full repository pack → master → extract هنوز ثابت نشده است.
+3. decoded blobs فعلاً در حافظه نگهداری می‌شوند؛ master سقف 64 MiB، هر line سقف 16 MiB، هر blob سقف 12 MiB و مجموع decoded سقف 48 MiB دارد.
+4. atomic no-replace فقط روی Linux پشتیبانی می‌شود؛ Windows/macOS تا پیاده‌سازی و تست primitive معادل BLOCKED هستند.
+5. content-aware inventory، secret scan، owner-approved allowlist، fuzzing، disk-full/crash/concurrency tests و independent security review هنوز باقی است.
+
+فایل وضعیت:
+'docs/SFSS_PROTOTYPE_STATUS.md'
+
+این وضعیت prototype است، نه محصول آماده استفاده در توسعه روزانه و نه مجوز مهاجرت تمام سورس‌ها.
