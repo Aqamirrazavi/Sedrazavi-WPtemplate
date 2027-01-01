@@ -116,6 +116,8 @@ def parse_bundle(bundle_path):
                 raise ValueError("Manifest/payload metadata mismatch: " + name)
             if item.get("encoding") != encoding:
                 raise ValueError("Manifest encoding mismatch: " + name)
+            if item.get("kind") != kind:
+                raise ValueError("Manifest kind mismatch: " + name)
             records[name] = data
 
     if set(records) != set(declared_by_path):
