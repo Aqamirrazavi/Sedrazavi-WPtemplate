@@ -510,7 +510,10 @@ class SedRazavi_Legal_Matter_Portal {
             }
         }
 
-        return true;
+        // A missing document manifest is not proof of ownership. Only an
+        // explicitly listed document or a real attachment parented to this
+        // exact matter may pass this binding check.
+        return false;
     }
 
     private function is_staff_user($request) {
