@@ -203,6 +203,16 @@ $rest_request = new WP_REST_Request('GET', '/wp/v2/sr_legal_case');
 $rest_response = rest_do_request($rest_request);
 $assert($rest_response->get_status() === 404, 'WordPress REST API does not expose private case collection');
 
+
+if (class_exists('SRLC_Migration_Ledger')) {
+    $ledger_status = SRLC_Migration_Ledger::get_status();
+    $assert(!empty($ledger_status['ready']), 'migration ledger schema is provisioned on plugin activation');
+    $assert(count(array_filter($ledger_status['tables'], 'is_int')) === 3, 'migration ledger provisions batch, entry and append-only event tables');
+    $assert(false === $ledger_status['data_migration_enabled'] && false === $ledger_status['case_records_modified'] && false === $ledger_status['private_files_modified'], 'migration ledger foundation cannot mutate case records or private files');
+} else {
+    throw new RuntimeException('Migration ledger component is not loaded.');
+}
+
 wp_delete_post((int) $case_a, true);
 wp_delete_post((int) $case_b, true);
 foreach ([$client_a, $client_b, $attorney_a, $attorney_b, $assistant_a, $senior] as $user_id) {
