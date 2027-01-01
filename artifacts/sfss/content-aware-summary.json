@@ -9,7 +9,8 @@
   },
   "totals": {
     "tracked_files": 1473,
-    "total_bytes": 118282047
+    "total_bytes": 118820060,
+    "total_mib": 113.32
   },
   "classifications": {
     "text_candidate": {
