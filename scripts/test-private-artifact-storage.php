@@ -23,6 +23,16 @@ check_it(strpos(realpath($stage),realpath($web).DIRECTORY_SEPARATOR)!==0,'stagin
 check_it((fileperms($stage)&0777)===0600,'staging file permissions are 0600');
 check_it($s->discard_staging_file($stage) && !file_exists($stage),'staging file can be safely discarded');
 
+$destination_root=$root.'/plugin-destination'; mkdir($destination_root,0700,true);
+$install_stage=$s->create_install_staging_directory($destination_root);
+check_it(is_string($install_stage) && is_dir($install_stage),'allocates private install staging directory');
+check_it(dirname(realpath($install_stage))===realpath($private),'install staging directory is directly inside private root');
+check_it(strpos(realpath($install_stage),realpath($web).DIRECTORY_SEPARATOR)!==0,'install staging directory is outside webroot');
+$private_stat=stat($install_stage); $destination_stat=stat($destination_root);
+check_it($private_stat['dev']===$destination_stat['dev'],'install staging shares destination filesystem for atomic promotion');
+file_put_contents($install_stage.'/probe.php','<?php // staged only');
+check_it($s->discard_install_staging_directory($install_stage) && !file_exists($install_stage),'private install staging directory can be safely discarded');
+
 $r=$s->resolve($a['artifact_id'],17); check_it(!is_wp_error($r)&&file_get_contents($r['path'])==='zip payload','owner resolves intact artifact');
 $meta_path=dirname($r['path']).'/metadata.json';
 $original_meta=json_decode(file_get_contents($meta_path),true);
