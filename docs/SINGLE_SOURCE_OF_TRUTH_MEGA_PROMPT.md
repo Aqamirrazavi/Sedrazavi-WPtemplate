@@ -661,13 +661,72 @@ Root cause در SRLC_Migration_Ledger::install_schema() بود:
 - drift check برای missing/changed/extra و symlink ancestor.
 
 محدودیت‌های صریح:
-1. هنوز pack/encoder ساخته نشده و فایل SINGLE_SOURCE_OF_TRUTH.jsonl واقعی ایجاد نشده است.
-2. تست round-trip فعلی فقط fixture محدود را استخراج می‌کند؛ full repository pack → master → extract هنوز ثابت نشده است.
-3. decoded blobs فعلاً در حافظه نگهداری می‌شوند؛ master سقف 64 MiB، هر line سقف 16 MiB، هر blob سقف 12 MiB و مجموع decoded سقف 48 MiB دارد.
+1. packer پیاده‌سازی شده است؛ اما master کامل پروژه ساخته نشده. فقط master آزمایشی ۹ فایلی در CI به‌صورت موقت تولید می‌شود.
+2. pack → validate → extract → drift برای یک pilot واقعی ۹ فایلی از مخزن در CI موفق شده است؛ full repository pack → master → extract هنوز ثابت نشده است.
+3. decoded blobs فعلاً در حافظه نگهداری می‌شوند؛ master سقف 64 MiB، هر line سقف 17 MiB، هر blob سقف 12 MiB و مجموع decoded سقف 48 MiB دارد.
 4. atomic no-replace فقط روی Linux پشتیبانی می‌شود؛ Windows/macOS تا پیاده‌سازی و تست primitive معادل BLOCKED هستند.
-5. content-aware inventory، secret scan، owner-approved allowlist، fuzzing، disk-full/crash/concurrency tests و independent security review هنوز باقی است.
+5. content-aware inventory و high-confidence secret scan پیاده‌سازی و اجرا شده‌اند؛ owner-approved allowlist، fuzzing، disk-full/crash/concurrency tests و independent security review هنوز باقی است.
 
 فایل وضعیت:
 'docs/SFSS_PROTOTYPE_STATUS.md'
 
 این وضعیت prototype است، نه محصول آماده استفاده در توسعه روزانه و نه مجوز مهاجرت تمام سورس‌ها.
+
+
+---
+
+## 22. نتیجه اجرای packer، inventory محتوایی و pilot واقعی
+
+### 22.1 Content-aware inventory
+در revision '8e9c0c264db29d66bca857c02fe8806bb0ff06e3'، workflow با 1,473 فایل tracked اجرا شد:
+- text/source candidate: 891 فایل، 11,357,113 bytes.
+- documentation/evidence: 48 فایل، 5,189,670 bytes.
+- generated/package: 493 فایل، 94,075,972 bytes.
+- binary/unknown: 41 فایل، 8,197,305 bytes.
+- duplicate blob groups: 272.
+- unique blobs متن و مستندات: 851 عدد، 16,101,559 bytes.
+- Base64 estimate: حدود 20.48 MiB پیش از metadata.
+- scan errors: صفر.
+- high-confidence secret pattern findings: صفر؛ این عدد اثبات نبودن secret نیست.
+
+Artifact موقت: run '53185094177'، artifact '18420185908'. گزارش ماندگار:
+- 'docs/SFSS_CONTENT_AWARE_AUDIT_2027-01-01.md'
+- 'artifacts/sfss/content-aware-summary.json'
+
+### 22.2 Generated source mirrors
+فایل‌های زیر generated هستند:
+- 'src/data/wordPressPluginFiles.ts' از 'scripts/sync-plugin-to-ts.cjs'.
+- 'src/data/wordPressThemeFiles.ts' از 'scripts/sync-theme-to-ts.cjs'.
+- 'standalone-themes/' از 'scripts/convert-to-standalone-themes.cjs'.
+
+دستورهای package dev/build به 'bun run sync:all' متصل شدند. Productization workflow دو بار sync:all را اجرا و hash خروجی‌ها را مقایسه می‌کند. اولین تلاش فقط به‌دلیل stale بودن snapshotهای commitشده fail شد؛ گیت به آزمون deterministic output تغییر یافت. اجرای مجدد این گیت هنوز باید PASS شود.
+
+### 22.3 Packer و source manifest
+- فرمان 'pack' با allowlist صریح پیاده‌سازی شد.
+- فایل‌ها با no-follow dirfd reads خوانده می‌شوند.
+- regular file، UTF-8، عدم وجود NUL، size cap و secret-pattern scan بررسی می‌شود.
+- blobs بر اساس SHA-256 deduplicate و به ترتیب deterministic نوشته می‌شوند.
+- خروجی جدید است؛ overwrite master موجود در v1 پشتیبانی نمی‌شود.
+- secret match فقط category/path را نشان می‌دهد و مقدار را افشا نمی‌کند.
+
+### 22.4 Pilot واقعی
+Manifest آزمایشی:
+'scripts/sfss/pilot-manifest.json'
+
+۹ فایل واقعی از کد SFSS، تست‌ها، package config، workflow و docs انتخاب شد. Workflow:
+1. pack
+2. validate
+3. extract به دایرکتوری موقت تازه
+4. check-drift
+
+در run '53185704144'، مرحله repository source pack and extraction pilot با conclusion success ثبت شد. این یک round-trip واقعی کوچک است، نه full repository migration.
+
+### 22.5 گیت‌های بعدی
+1. Productization deterministic generated-mirror check باید PASS شود.
+2. parser/packer با fuzz، crash، disk-full و concurrency تست شود.
+3. owner-reviewed source manifest برای کل مخزن ساخته شود.
+4. binary assets و license/provenance registry تکمیل شود.
+5. pilot بزرگ‌تر با Elementor، Gutenberg، Theme، Plugin و tests اجرا شود.
+6. full master فقط پس از count/bytes/hash/mode reconciliation و تأیید انسانی ساخته شود.
+
+**نتیجه:** feasibility برای یک master واحد متنی قوی‌تر شده و pilot موفق است؛ full migration همچنان مجاز نیست.
