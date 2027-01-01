@@ -68,6 +68,19 @@ final class SRLC_Domain_Audit {
             )
         );
 
+        $registered_case_contracts = [];
+        foreach ($case_types as $case_type) {
+            $type_object = get_post_type_object($case_type);
+            $registered_case_contracts[$case_type] = [
+                'registered' => (bool) $type_object,
+                'public' => $type_object ? (bool) $type_object->public : null,
+                'publicly_queryable' => $type_object ? (bool) $type_object->publicly_queryable : null,
+                'show_in_rest' => $type_object ? (bool) $type_object->show_in_rest : null,
+                'map_meta_cap' => $type_object ? (bool) $type_object->map_meta_cap : null,
+                'capability_type' => $type_object ? $type_object->capability_type : null,
+            ];
+        }
+
         $option_names = [
             'sedrazavi_legal_matters_records',
             'sedrazavi_legal_matter_documents',
@@ -99,6 +112,10 @@ final class SRLC_Domain_Audit {
             }, is_array($metadata) ? $metadata : []),
             'legacy_public_attachments_parented_to_cases' => (int) $attachments,
             'option_backed_record_counts' => $option_counts,
+            'registered_case_type_contracts' => $registered_case_contracts,
+            'legacy_case_service_canonical_cpt' => defined('SedRazavi_Case_Data_Service::CANONICAL_CPT')
+                ? constant('SedRazavi_Case_Data_Service::CANONICAL_CPT')
+                : null,
             'known_runtime_components' => [
                 'legal_core_acl_loaded' => class_exists('SRLC_Access_Control'),
                 'private_document_vault_loaded' => class_exists('SRLC_Document_Vault'),
