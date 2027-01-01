@@ -78,13 +78,13 @@ class Private_Artifact_Storage {
      * same filesystem as the final plugin destination, so promotion can use rename().
      *
      * @param string $destination_root Existing destination parent directory.
-     * @return string|\\WP_Error
+     * @return string|\WP_Error
      */
     public function create_install_staging_directory($destination_root) {
         $root = $this->root();
         if (is_wp_error($root)) return $root;
         if (!is_string($destination_root) || $destination_root === '' || is_link($destination_root)) {
-            return new \\WP_Error('install_destination_unverifiable');
+            return new \WP_Error('install_destination_unverifiable');
         }
         $destination = realpath($destination_root);
         $private_stat = @stat($root);
@@ -92,19 +92,19 @@ class Private_Artifact_Storage {
         if (!$destination || !is_dir($destination) || !$private_stat || !$destination_stat
             || !isset($private_stat['dev'], $destination_stat['dev'])
             || $private_stat['dev'] !== $destination_stat['dev']) {
-            return new \\WP_Error('private_install_staging_filesystem_mismatch');
+            return new \WP_Error('private_install_staging_filesystem_mismatch');
         }
         try {
             $name = 'uas-install-stage-' . bin2hex(random_bytes(16));
-        } catch (\\Throwable $e) {
-            return new \\WP_Error('secure_random_unavailable');
+        } catch (\Throwable $e) {
+            return new \WP_Error('secure_random_unavailable');
         }
         $path = $root . DIRECTORY_SEPARATOR . $name;
-        if (!@mkdir($path, 0700) || is_link($path)) return new \\WP_Error('private_install_staging_unavailable');
+        if (!@mkdir($path, 0700) || is_link($path)) return new \WP_Error('private_install_staging_unavailable');
         $real = realpath($path);
         if (!$real || dirname($real) !== $root || !is_dir($real)) {
             @rmdir($path);
-            return new \\WP_Error('private_install_staging_invalid');
+            return new \WP_Error('private_install_staging_invalid');
         }
         return $real;
     }
@@ -118,9 +118,9 @@ class Private_Artifact_Storage {
         if (is_wp_error($root)) return false;
         $real = realpath($path);
         if (!$real || dirname($real) !== $root || strpos(basename($real), 'uas-install-stage-') !== 0) return false;
-        $iterator = new \\RecursiveIteratorIterator(
-            new \\RecursiveDirectoryIterator($real, \\FilesystemIterator::SKIP_DOTS),
-            \\RecursiveIteratorIterator::CHILD_FIRST
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($real, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
         );
         foreach ($iterator as $item) {
             $item_path = $item->getPathname();
