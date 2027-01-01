@@ -359,6 +359,7 @@ class Package_Installer {
         // 4. Safe atomic extraction
         $zip = new \ZipArchive();
         if ($zip->open($zip_filepath) !== true) {
+            $this->purge_directory_recursive($staging_dir);
             return ['success' => false, 'error' => 'خطا در بازگشایی بسته جهت استخراج نهایی.'];
         }
 
