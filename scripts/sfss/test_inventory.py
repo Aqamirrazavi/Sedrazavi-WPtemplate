@@ -25,6 +25,10 @@ class InventoryTests(unittest.TestCase):
         self.assertNotIn(secret,str(result))
 
 
+    def test_public_source_images_are_assets_not_generated_bundles(self):
+        self.assertEqual(inventory.classify_path("public/logo.png",False),"binary_or_unknown_candidate")
+        self.assertEqual(inventory.classify_path("public/screenshot.png",False),"binary_or_unknown_candidate")
+
     def test_reproducible_mirrors_are_generated_candidates(self):
         self.assertEqual(inventory.classify_path("standalone-themes/sedrazavi-legal-theme/style.css",True),"generated_or_package_candidate")
         self.assertEqual(inventory.classify_path("src/data/wordPressThemeFiles.ts",True),"generated_or_package_candidate")
