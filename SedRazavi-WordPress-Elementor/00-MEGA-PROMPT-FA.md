@@ -1563,3 +1563,57 @@ Header، Transparent/Sticky Header، Mega Menu، Mobile Menu، Footer، Hero، S
 
 ## 58.5 وضعیت محصول
 این پیش‌نمایش هنوز قالب، افزونه یا بسته‌ی Elementor قابل نصب نیست. پیاده‌سازی WordPress/Elementor، تست روی LocalWP، اتصال فرم‌ها و تکمیل صفحات داخلی در مراحل محصول باقی می‌مانند.
+
+
+---
+
+# 58. اجرای اولیه‌ی محصول پس از انتخاب Bold + Both
+
+## 58.1 فایل‌های اجرایی اضافه‌شده
+- افزونه‌ی اولیه: `product/sedrazavi-core/sedrazavi-core.php`
+- استایل و اسکریپت افزونه: `product/sedrazavi-core/assets/css/sedrazavi-core.css` و `assets/js/sedrazavi-core.js`
+- قالب اولیه: `product/sedrazavi-starter/`
+- اجزای قالب: `style.css`، `functions.php`، `header.php`، `footer.php`، `front-page.php`، `index.php`
+- تعاملات قالب: `assets/js/theme.js`
+- دارایی‌ها: `assets/images/sedrazavi-mark.svg` و `cyber-grid.svg`
+- راهنمای نصب: `product/README.md`
+- گزارش محدودیت‌ها: `product/DESIGN-IMPLEMENTATION-STATUS.md`
+
+## 58.2 قابلیت‌های پیاده‌شده در اسکلت 0.1.0
+- چهار نوع محتوای اختصاصی: Services، Works، Clients و Testimonials.
+- داشبورد ابتدایی SedRazavi Command Center با لینک مدیریت این محتواها.
+- تنظیم رنگ‌های پایه از صفحه‌ی Design System.
+- دو shortcode برای نمایش خدمات و نمونه‌کارها.
+- قالب سبک با پشتیبانی از Custom Logo و منوی اصلی.
+- نشان SVG اختصاصی به‌عنوان fallback لوگو؛ لوگوی آپلودی WordPress در اولویت است.
+- مگامنوی پایه با زیرمنوهای چندستونه در دسکتاپ و منوی موبایل.
+- تغییر حالت روشن/تاریک با ذخیره‌ی انتخاب در localStorage.
+- بک‌گراند گرافیکی SVG، کارت‌های لایه‌دار و hoverهای سبک.
+- رعایت prefers-reduced-motion در انیمیشن‌های پایه.
+
+## 58.3 مرزهای مهم
+این نسخه MVP اولیه است، نه محصول نهایی:
+- ویجت native Elementor، فرم‌های ذخیره‌شونده، پورتال مشتری، چندزبانه‌سازی واقعی و Command Center کامل هنوز ساخته نشده‌اند.
+- مگامنو هنوز feature panel تصویری و مدیریت کامل focus/keyboard ندارد.
+- هیچ نصب یا تست واقعی در LocalWP انجام نشده؛ نسخه‌های PHP/WordPress/Elementor محیط کاربر هنوز ثبت نشده‌اند.
+- lint و تست امنیتی/دسترس‌پذیری/عملکرد واقعی انجام نشده‌اند.
+- طراحی Figma در این مرحله تغییر نکرده است، چون سهمیه‌ی MCP پلن Starter تمام شده و فراخوانی‌های فایل مسدود بوده‌اند.
+
+## 58.4 روش ادامه‌ی امن
+- ابتدا از LocalWP یک Clone/Backup تهیه شود.
+- افزونه و قالب جداگانه ZIP و روی Clone نصب شوند.
+- خطاهای PHP و کنسول مرورگر بررسی شوند.
+- سپس نسخه‌ی واقعی WordPress/PHP/Elementor و افزونه‌ها ثبت و بر اساس آن سازگاری اصلاح شود.
+- قبل از توسعه‌ی ویجت‌های Elementor، قرارداد کنترل‌ها و نیازهای Free/Pro تکمیل شود.
+
+# 59. وضعیت مرحله پس از اجرای کد اولیه
+- [x] ثبت انتخاب Bold + Both.
+- [x] ثبت مشخصات هنری و هفت اسکیل اختصاصی.
+- [x] ایجاد اسکلت افزونه‌ی Core و قالب Starter در مخزن.
+- [x] افزودن نشان SVG و بک‌گراند گرافیکی.
+- [x] افزودن مگامنوی پایه و سوئیچر روشن/تاریک.
+- [x] ثبت راهنمای نصب و محدودیت‌ها.
+- [ ] ویرایش و screenshot review فایل Figma؛ مسدود به‌دلیل سقف سهمیه‌ی Figma MCP پلن Starter.
+- [ ] اجرای PHP lint و تست نصب روی Clone در LocalWP.
+- [ ] تکمیل Mega Menu، کتابخانه‌ی آیکون و صفحات responsive در Figma.
+- [ ] ساخت ویجت‌های native Elementor و تکمیل Command Center، فرم‌ها و پورتال مشتری.
