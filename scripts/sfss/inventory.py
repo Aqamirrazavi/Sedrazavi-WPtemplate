@@ -58,24 +58,22 @@ def build_inventory(root: Path) -> dict:
     paths=tracked_paths(root)
     records=[]
     for rel in paths:
-        candidate=root.joinpath(*rel.split("/"))
         try:
-            mode=candidate.lstat().st_mode
+            data=sfss._read_regular_file_no_follow(root,rel)
         except FileNotFoundError:
             records.append({"path":rel,"classification":"missing_from_worktree","scan_error":"missing"})
             continue
-        if stat.S_ISLNK(mode):
-            records.append({"path":rel,"classification":"symlink_or_special","scan_error":"symlink"})
+        except sfss.SFSSException as exc:
+            message=str(exc)
+            if "symlink or non-directory" in message:
+                cls,reason="symlink_or_special","unsafe_path"
+            elif "exceeds per-file byte limit" in message:
+                cls,reason="oversized_unscanned","over_limit"
+            else:
+                cls,reason="scan_blocked","safe_read_failed"
+            records.append({"path":rel,"classification":cls,"scan_error":reason})
             continue
-        if not stat.S_ISREG(mode):
-            records.append({"path":rel,"classification":"symlink_or_special","scan_error":"not_regular_file"})
-            continue
-        if candidate.stat().st_size>MAX_SCAN_FILE_BYTES:
-            records.append({"path":rel,"classification":"oversized_unscanned","size_bytes":candidate.stat().st_size,"scan_error":"over_limit"})
-            continue
-        try:
-            data=sfss._read_regular_file_no_follow(root,rel)
-        except (OSError,sfss.SFSSException):
+        except OSError:
             records.append({"path":rel,"classification":"scan_blocked","scan_error":"safe_read_failed"})
             continue
         item=inspect_bytes(rel,data)
