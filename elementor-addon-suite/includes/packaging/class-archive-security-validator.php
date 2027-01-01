@@ -64,8 +64,8 @@ class Archive_Security_Validator {
             $total_size += $size;
 
             // Reject ambiguous names, NUL bytes, absolute paths and Windows drive/UNC paths.
-            $normalized_name = str_replace('\\\\', '/', $filename);
-            if ($filename === '' || strpos($filename, "\\0") !== false
+            $normalized_name = str_replace('\\', '/', $filename);
+            if ($filename === '' || strpos($filename, "\0") !== false
                 || strpos($normalized_name, '/') === 0
                 || preg_match('/^[a-zA-Z]:/', $normalized_name)
                 || strpos($normalized_name, '//') === 0) {
@@ -91,7 +91,7 @@ class Archive_Security_Validator {
                 $opsys = 0;
                 $attributes = 0;
                 if ($zip->getExternalAttributesIndex($i, $opsys, $attributes)
-                    && $opsys === \\ZipArchive::OPSYS_UNIX) {
+                    && $opsys === \ZipArchive::OPSYS_UNIX) {
                     $file_type = ($attributes >> 16) & 0170000;
                     if ($file_type === 0120000 || ($file_type !== 0 && $file_type !== 0100000 && $file_type !== 0040000)) {
                         $zip->close();
