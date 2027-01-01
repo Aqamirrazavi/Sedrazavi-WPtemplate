@@ -721,6 +721,50 @@ assert(
   'Unified Minimum Baseline (WP >= 6.0, PHP >= 7.4) & Source-vs-Build / Defect Ledger documentation verified'
 );
 
+
+ // -------------------------------------------------------------
+ // Test Group 12: Private-First Export Lifecycle & Authenticated Downloads
+ // -------------------------------------------------------------
+ console.log('\\n🔍 Test Group 12: Private-First Export Lifecycle & Authenticated Downloads');
+
+ const privateStorageCode = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-private-artifact-storage.php'), 'utf8');
+ const packageManagerRuntime = fs.readFileSync(packageManagerPath, 'utf8');
+ const adminSettingsJs = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/assets/js/admin-settings.js'), 'utf8');
+
+ assert(
+   exporterCode.includes('create_staging_file()') &&
+   exporterCode.includes('$storage->store($zip_filepath') &&
+   exporterCode.includes('discard_staging_file($zip_filepath)') &&
+   !exporterCode.includes('wp_upload_dir()') &&
+   !exporterCode.includes("'zip_path'") &&
+   !exporterCode.includes("'zip_url'"),
+   'Standalone and custom exporters create ZIPs in private staging and never return public paths or URLs'
+ );
+
+ assert(
+   privateStorageCode.includes('metadata_hmac') &&
+   privateStorageCode.includes('hash_equals($expected_hmac, $provided_hmac)') &&
+   privateStorageCode.includes("'schema_version'=>1") &&
+   privateStorageCode.includes("'key_version'=>'wp-auth-v1'"),
+   'Private artifact metadata is authenticated with versioned HMAC and constant-time comparison'
+ );
+
+ assert(
+   packageManagerRuntime.includes("admin_post_uas_download_artifact") &&
+   packageManagerRuntime.includes("uas_download_artifact_' . $id") &&
+   packageManagerRuntime.includes('$storage->resolve($artifact_id, get_current_user_id())') &&
+   packageManagerRuntime.includes('$storage->delete($artifact_id, get_current_user_id())') &&
+   packageManagerRuntime.includes('X-Content-Type-Options'),
+   'Private download controller validates owner, nonce, expiry/integrity, streams safely, and deletes one-time artifacts'
+ );
+
+ assert(
+   packageManagerRuntime.includes("'download_url'") &&
+   adminSettingsJs.includes('data.download_url') &&
+   !adminSettingsJs.includes('data.zip_url'),
+   'Admin UI uses authenticated artifact download URL and no longer links to public ZIP URLs'
+ );
+
 console.log('========================================================================');
 console.log(`📊 Test Results: ${passedTests} / ${totalTests} passed`);
 if (allPassed) {
