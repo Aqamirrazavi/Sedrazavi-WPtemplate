@@ -11,7 +11,7 @@
       <?php } ?>
     </a>
     <nav class="sr-nav" aria-label="منوی اصلی"><?php wp_nav_menu(array('theme_location'=>'primary','container'=>false,'fallback_cb'=>false,'menu_class'=>'sr-menu','walker'=>new SedRazavi_Mega_Menu_Walker())); ?></nav>
-    <div class="sr-header-actions">
+    <div class="sr-header-actions"><button class="sr-theme-toggle" type="button" data-sedr-theme-toggle aria-pressed="false" aria-label="تغییر حالت روشن و تاریک">◐</button>
       <button class="sr-menu-toggle sr-button sr-button-ghost" type="button" aria-expanded="false" aria-controls="sr-mobile-menu" data-sedr-menu-trigger>منو</button>
     </div>
   </div>
