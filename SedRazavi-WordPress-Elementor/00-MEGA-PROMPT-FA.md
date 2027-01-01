@@ -1,6 +1,8 @@
 # مگاپرامپت مادر پروژه SedRazavi — WordPress & Elementor
-نسخه: 1.0 | وضعیت: سند مبنا برای طراحی، ممیزی و توسعه | زبان سند: فارسی
+نسخه: 2.3 | وضعیت: مرجع اجرایی یکپارچه؛ بخش‌های قبلی تاریخچه‌اند | تاریخ بازنگری: 2027-01-01 | زبان: فارسی
 
+> **مرجع اجرایی نهایی:** بخش‌های 67 تا 71 و فایل‌های ثبت‌شده در `SEDRAZAVI-SOURCE-BUNDLE.md` بر یادداشت‌های تاریخی مقدم‌اند. این سند قرارداد توسعه است، نه گواهی تست یا ادعای بی‌نقصی محصول.
+>
 > این سند، مرجع اصلی تصمیم‌گیری برای ساخت سیستم SedRazavi است. هر عامل هوش مصنوعی، برنامه‌نویس یا ابزار خودکار باید پیش از اقدام آن را بخواند. در صورت تعارض بین پیشنهادهای جدید و اصول قطعی این سند، اصول قطعی مقدم‌اند؛ تغییر آن‌ها فقط با ثبت دلیل و تأیید مالک پروژه مجاز است.
 
 ---
@@ -2045,3 +2047,109 @@ ZIP قابل نصب و verify، changelog، نسخه، Manifest، hash، راه�
 
 ### قاعده اجرایی جدید
 هر تغییری در فایل‌های داخل Bundle باید با بازسازی manifest، طول بایت، SHA-256 و payloadهای Bundle همراه باشد. تست CI باید پس از هر تغییر parser اجرا شود. هیچ نسخه‌ای تا قبل از تست واقعی WordPress/PHP/Elementor نباید «آماده تولید» یا «آماده تحویل مشتری» معرفی شود.
+
+
+---
+
+# 67. ممیزی یکپارچه و رفع تعارض‌های نسخه 2.3
+
+## 67.1 یافته‌های واقعی مخزن
+- عنوان مگاپرامپت نسخه 1.0 را نشان می‌داد، درحالی‌که بدنه تا گزارش مرحله 66 پیش رفته بود؛ عنوان به 2.3 اصلاح شد.
+- نسخه‌های standalone در چند مسیر با payloadهای Bundle یکسان نبودند. Bundle مرجع canonical است؛ فایل‌های جداگانه باید از آن sync شوند و اختلاف خاموش مجاز نیست.
+- مسیر CI ذکرشده در گزارش تاریخی در مخزن تأیید نشد. CI فقط با workflow و run قابل مشاهده تأیید می‌شود؛ تا آن زمان وضعیت «نیازمند راستی‌آزمایی» است.
+- Bundle قبلی 15 فایل داشت و Snapshot سورس موجود بود، نه کل محصول نهایی.
+- 20 دور قبلی ممیزی متنی مستندشده‌اند؛ نه 20 بازبین مستقل، نه تست نفوذ و نه تضمین کیفیت اجرایی.
+
+## 67.2 سلسله‌مراتب منابع
+1. تصمیم جدید و صریح مالک پروژه.
+2. بخش‌های 67 تا 71 این سند.
+3. Manifest و payload معتبر Bundle.
+4. قراردادهای Design System و Architecture داخل Bundle.
+5. بخش‌های قبلی به‌عنوان تاریخچه.
+6. standalone فقط وقتی با Bundle sync و hash آن ثبت شده باشد.
+
+## 67.3 گزارش وضعیت
+هر قابلیت یکی از وضعیت‌های Planned، Implemented، Static-checked، Automated-tested، Environment-tested یا Release-ready می‌گیرد. هیچ تست اجرا‌نشده‌ای پاس‌شده گزارش نمی‌شود.
+
+---
+
+# 68. Design System نهایی
+
+## 68.1 هویت قطعی
+Luxury Cyber Editorial، شدت Bold Cyber Motion، Cyber Navy با Cyan/Teal، بدون بنفش در پالت رسمی. Dual Logo شامل لوگوی قابل‌تعویض سایت و نشان اختصاصی SedRazavi است. ظاهر لوکس و جسور باشد؛ نه تخت و بیش‌ازحد مینیمال، نه شلوغ و کودکانه.
+
+## 68.2 توکن‌ها
+فایل اجرایی: `product/sedrazavi-starter/assets/css/design-tokens.css`.
+همه‌ی اجزا از semantic tokens استفاده کنند: background، surface، text، muted، accent، border، focus، success، warning و danger. تم با `data-sedr-theme="dark|light"` و پالت با `data-sedr-palette="arctic|emerald"` کنترل می‌شود. فونت فارسی Vazirmatn و لاتین Inter با fallback محلی است. فاصله، radius، shadow، motion، width و z-index توکن مرکزی دارند.
+
+## 68.3 ترکیب‌بندی
+- هر صفحه یک هدف و یک CTA اصلی داشته باشد.
+- Hero شامل kicker، تیتر Editorial، توضیح کوتاه، CTA و عنصر گرافیکی معنادار باشد.
+- سکشن‌ها ریتم متنوع داشته باشند: متن/تصویر، feature panel، grid، آمار واقعی، testimonial واقعی و CTA.
+- عرض عمومی حداکثر 76rem و متن خواندنی حداکثر 46rem.
+- سه ستون فقط در عرض کافی؛ تبلت دو ستون و موبایل یک ستون.
+- RTL/LTR با logical properties؛ Glow و blur محدود.
+- Performance بر تزئین مقدم است.
+
+## 68.4 کامپوننت و موشن
+Button، Link، Card، Form Field، Navigation، Theme Toggle و Empty State باید حالت‌های default، hover، focus-visible، active، disabled و در صورت نیاز loading/error/empty داشته باشند. تمام عملیات با keyboard ممکن باشد. Hover تنها راه دسترسی نباشد. محتوای اصلی به JS وابسته نشود. اولویت موشن transform/opacity و احترام کامل به reduced-motion است.
+
+## 68.5 معیار تأیید
+تأیید طراحی نیازمند بررسی موبایل/تبلت/دسکتاپ، Light/Dark، RTL/LTR، keyboard، reduced-motion، empty/error states، اندازه‌گیری contrast و ثبت screenshot review است. تعریف توکن به معنی تأیید کنتراست نیست.
+
+---
+
+# 69. معماری و ترتیب توسعه
+
+## 69.1 مرز اجزا
+- Core Plugin مالک داده، CPT، taxonomy، capabilities، settings، فرم/پیام و migration است.
+- Starter Theme فقط presentation، template hierarchy و fallback را نگه می‌دارد.
+- Elementor Integration اختیاری و guard شده است؛ نبود Elementor نباید Fatal Error ایجاد کند.
+- Design System منبع semantic tokens و component contract است.
+- Starter Kits جدا از هسته و قابل import/export هستند.
+
+## 69.2 استاندارد مهندسی
+Nonce و capability برای عملیات تغییردهنده؛ sanitize/validate ورودی؛ context-aware escaping خروجی؛ عدم افشای پیام خصوصی؛ WordPress APIs و prepare؛ settings schema version؛ migration idempotent و rollback؛ asset loading مشروط؛ dependency خارجی اجباری ممنوع.
+
+## 69.3 ترتیب الزام‌آور
+1. Bundle integrity و round-trip.
+2. ثبت نسخه واقعی LocalWP/WP/PHP/Elementor و backup/clone.
+3. Theme hierarchy: page، single، archive، search، 404 و template parts.
+4. سخت‌سازی Core و CPT capabilities.
+5. Elementor bridge و اولین widget native با fallback.
+6. Command Center ماژولار و capability-based.
+7. فرم پیام خصوصی با nonce، validation، anti-spam و retention.
+8. adapter چندزبانه اختیاری.
+9. Mega Menu و Mobile Menu با keyboard/focus management.
+10. Starter Kits و import/export.
+11. تست جامع و ZIP نصب‌پذیر.
+
+Client Portal عمومی، فروشگاه داخلی، فرم حساس و ویجت‌های متعدد تا زمان تثبیت نیاز و threat model ساخته نشوند.
+
+---
+
+# 70. Release Gates
+
+A) Parser، dry-run و round-trip با تطبیق hash/length؛ تست فایل خالی، فارسی، marker، newline، duplicate، traversal، drive path، case collision، framing خراب، hash خراب و destination موجود.
+B) PHP lint، JS/CSS checks و سازگاری نسخه.
+C) نصب/فعال/غیرفعال‌سازی روی Clone واقعی و بررسی تعویض قالب بدون از دست رفتن داده.
+D) Elementor Free، Pro در صورت دسترسی، و حالت Elementor غیرفعال.
+E) امنیت، accessibility، contrast، RTL/LTR، responsive و performance.
+F) ZIP، changelog، rollback و مستندات.
+هیچ Gate با مرور کد یا Figma به‌تنهایی پاس نمی‌شود.
+
+---
+
+# 71. دستور اجرایی عامل توسعه
+1. Bundle و مگاپرامپت را بخوان؛ وضعیت واقعی مخزن را fetch کن.
+2. پیش از هر تغییر، path و SHA فعلی را ثبت کن.
+3. تغییر کوچک و قابل برگشت انجام بده.
+4. برای هر payload، Manifest، byte_length و SHA-256 را بازسازی کن.
+5. standalone را دقیقاً با payload Bundle sync کن.
+6. پس از نوشتن، فایل را دوباره fetch و verify کن.
+7. CI را فقط با workflow/run واقعی تأیید کن.
+8. محدودیت LocalWP/Figma را صریح ثبت کن.
+9. هر مرحله خروجی واقعی داشته باشد: کد، تست، سند یا commit.
+10. امنیت، پایداری، ویرایش‌پذیری، دسترس‌پذیری و عملکرد بر زیبایی تزئینی مقدم‌اند.
+
+**وضعیت:** Design System و معماری به‌صورت سند و CSS اجرایی تعریف شده‌اند؛ این به معنی تأیید بصری نهایی، اندازه‌گیری کنتراست، Figma review یا تست LocalWP نیست.
