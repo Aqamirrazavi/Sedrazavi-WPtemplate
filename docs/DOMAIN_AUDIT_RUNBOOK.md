@@ -22,6 +22,7 @@ The JSON report includes:
 - presence counts for known client, attorney, assistant, portal and case-number metadata aliases (values are never emitted);
 - count of public Media Library attachments parented to known case CPTs;
 - counts of option-backed Matter Portal records/documents/access-audit entries;
+- registration/exposure/capability contracts for known case CPTs and the legacy service's declared canonical CPT, where loaded;
 - presence/absence of the Legal Core ACL, private Vault and legacy theme service classes.
 
 The report deliberately excludes case titles, body content, names, phone numbers, emails, raw metadata values, file paths and document contents.
