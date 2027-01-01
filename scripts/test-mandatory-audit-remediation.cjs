@@ -816,7 +816,7 @@ assert(
    installerRuntime.includes("'atomic_promotion_failed'") &&
    privateStorageCode.includes('create_install_staging_directory') &&
    privateStorageCode.includes('private_install_staging_filesystem_mismatch') &&
-   privateStorageCode.includes("strpos(basename($real), 'uas-install-stage-') === 0"),
+   privateStorageCode.includes("strpos(basename($real), 'uas-install-stage-') !== 0"),
    'Installer extracts outside the web root on the destination filesystem, promotes complete packages atomically, and cleans verified private staging'
  );
 
