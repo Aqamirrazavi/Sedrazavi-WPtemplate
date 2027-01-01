@@ -419,6 +419,9 @@ class Package_Manager {
                 }
             }
             $stored = $storage->store($upload_tmp, $upload_name, $owner_id, 900);
+            if (empty($stored['success']) || empty($stored['artifact_id'])) {
+                return new \\WP_Error('private_package_staging_failed', 'انتقال فایل به فضای خصوصی ناموفق بود.', ['status' => 500]);
+            }
             $artifact_id = $stored['artifact_id'];
             $temporary_artifact_id = $artifact_id;
         }
