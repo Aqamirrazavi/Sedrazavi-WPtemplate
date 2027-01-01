@@ -1,20 +1,44 @@
 SEDRAZAVI_BUNDLE/1
-@@@MANIFEST|4337|b164118539762311667fd3b64c85a232f4667de665a981be1c991f10b5e92bc9
+@@@MANIFEST|5126|be14330312ff2950dee750afe4886e13110b1993cd1340ce3e843d4c74e0ca5d
 {
   "bundle_format_version": 1,
   "product_name": "SedRazavi WordPress + Elementor",
-  "product_version": "0.1.0-source-bundle.1",
+  "product_version": "0.2.0-design-foundation.1",
   "schema_version": 1,
   "created_utc": "2027-01-01",
   "build_tool": "tools/sedrazavi_bundle.py",
   "source_repository": "Aqamirrazavi/Sedrazavi-WPtemplate",
   "files": [
     {
-      "path": "product/sedrazavi-core/sedrazavi-core.php",
-      "kind": "php",
+      "path": "product/DESIGN-IMPLEMENTATION-STATUS.md",
+      "kind": "markdown",
       "encoding": "utf8",
-      "byte_length": 8599,
-      "sha256": "68ce8762de49ef7f9c3da28e1b6bd2ec2c2972b6df3ba1b686143d3f2d26d6a2",
+      "byte_length": 3088,
+      "sha256": "04d4a2492cce97dc325a2168961495db6e691f7913afd0651f04f33e2917803f",
+      "required": true
+    },
+    {
+      "path": "product/README.md",
+      "kind": "markdown",
+      "encoding": "utf8",
+      "byte_length": 2411,
+      "sha256": "377e13f2d7daf95d66b84557ad2f7c5633c1dc7886f9510c82ca11ce3723e89f",
+      "required": true
+    },
+    {
+      "path": "product/architecture/IMPLEMENTATION-CONTRACT.md",
+      "kind": "markdown",
+      "encoding": "utf8",
+      "byte_length": 3063,
+      "sha256": "3dc039a0b2936fc99ff1fbacb9207d11a2599d9657c4b030632e5cdf75121cae",
+      "required": true
+    },
+    {
+      "path": "product/design-system/DESIGN-SYSTEM.md",
+      "kind": "markdown",
+      "encoding": "utf8",
+      "byte_length": 3079,
+      "sha256": "7cd071d222c6f5cd1fb179ecee0a022069158427014b55d2cc1190711d972d37",
       "required": true
     },
     {
@@ -34,27 +58,43 @@ SEDRAZAVI_BUNDLE/1
       "required": true
     },
     {
-      "path": "product/sedrazavi-starter/style.css",
+      "path": "product/sedrazavi-core/sedrazavi-core.php",
+      "kind": "php",
+      "encoding": "utf8",
+      "byte_length": 8599,
+      "sha256": "68ce8762de49ef7f9c3da28e1b6bd2ec2c2972b6df3ba1b686143d3f2d26d6a2",
+      "required": true
+    },
+    {
+      "path": "product/sedrazavi-starter/assets/css/design-tokens.css",
       "kind": "css",
       "encoding": "utf8",
-      "byte_length": 7471,
-      "sha256": "7e853e543808ef2a5c3d1e8d43f69e6578ae9ce9601e01295d7afb289a21238d",
+      "byte_length": 3312,
+      "sha256": "778480b3977f909066035f5f7b8a2d3a79e09fcd11a3daa864ee8702356f1243",
       "required": true
     },
     {
-      "path": "product/sedrazavi-starter/functions.php",
-      "kind": "php",
+      "path": "product/sedrazavi-starter/assets/images/cyber-grid.svg",
+      "kind": "svg",
       "encoding": "utf8",
-      "byte_length": 1911,
-      "sha256": "8e2afb82d55794094267b3f6987cda16b8e35fb71581a5b5de26f87cbd490b52",
+      "byte_length": 712,
+      "sha256": "5509a62c1cef2b1f475680083cfe327412d9bd3f770bcb3074424f4327e8ce29",
       "required": true
     },
     {
-      "path": "product/sedrazavi-starter/header.php",
-      "kind": "php",
+      "path": "product/sedrazavi-starter/assets/images/sedrazavi-mark.svg",
+      "kind": "svg",
       "encoding": "utf8",
-      "byte_length": 1578,
-      "sha256": "d006050b9f1b974e6faf268a49ff8c6ddffd788fde89ce96e4d9eecb51a8a309",
+      "byte_length": 800,
+      "sha256": "7e2a4cf83963ebb287e70dcfe7210a608a2acc9ffa66a4789e9c6b74bb6fd3c8",
+      "required": true
+    },
+    {
+      "path": "product/sedrazavi-starter/assets/js/theme.js",
+      "kind": "javascript",
+      "encoding": "utf8",
+      "byte_length": 2002,
+      "sha256": "a24c4b2984e1f156db97a183e1e70037097277a41ec9bc45b9b86743bf78ce4a",
       "required": true
     },
     {
@@ -74,6 +114,22 @@ SEDRAZAVI_BUNDLE/1
       "required": true
     },
     {
+      "path": "product/sedrazavi-starter/functions.php",
+      "kind": "php",
+      "encoding": "utf8",
+      "byte_length": 2065,
+      "sha256": "155f0fe4021582bdd0db3fa83390032e4b8f039554ea496f77cbe5ca08f95c19",
+      "required": true
+    },
+    {
+      "path": "product/sedrazavi-starter/header.php",
+      "kind": "php",
+      "encoding": "utf8",
+      "byte_length": 1578,
+      "sha256": "d006050b9f1b974e6faf268a49ff8c6ddffd788fde89ce96e4d9eecb51a8a309",
+      "required": true
+    },
+    {
       "path": "product/sedrazavi-starter/index.php",
       "kind": "php",
       "encoding": "utf8",
@@ -82,43 +138,11 @@ SEDRAZAVI_BUNDLE/1
       "required": true
     },
     {
-      "path": "product/sedrazavi-starter/assets/js/theme.js",
-      "kind": "javascript",
+      "path": "product/sedrazavi-starter/style.css",
+      "kind": "css",
       "encoding": "utf8",
-      "byte_length": 2002,
-      "sha256": "a24c4b2984e1f156db97a183e1e70037097277a41ec9bc45b9b86743bf78ce4a",
-      "required": true
-    },
-    {
-      "path": "product/sedrazavi-starter/assets/images/sedrazavi-mark.svg",
-      "kind": "svg",
-      "encoding": "utf8",
-      "byte_length": 800,
-      "sha256": "7e2a4cf83963ebb287e70dcfe7210a608a2acc9ffa66a4789e9c6b74bb6fd3c8",
-      "required": true
-    },
-    {
-      "path": "product/sedrazavi-starter/assets/images/cyber-grid.svg",
-      "kind": "svg",
-      "encoding": "utf8",
-      "byte_length": 712,
-      "sha256": "5509a62c1cef2b1f475680083cfe327412d9bd3f770bcb3074424f4327e8ce29",
-      "required": true
-    },
-    {
-      "path": "product/README.md",
-      "kind": "markdown",
-      "encoding": "utf8",
-      "byte_length": 1834,
-      "sha256": "d0761d95fb869901fa6c765844423d182c761363a6f2ea96e455b2ce959bff7b",
-      "required": true
-    },
-    {
-      "path": "product/DESIGN-IMPLEMENTATION-STATUS.md",
-      "kind": "markdown",
-      "encoding": "utf8",
-      "byte_length": 2465,
-      "sha256": "9cc6d7b57b7890f635ef0583c8cf15933115601e78f286731d7cd9600b19e182",
+      "byte_length": 7559,
+      "sha256": "0ca837a8d689576ffb4bc9a195e5b6dd318b7771a5ef9f3d240bddd9ec42b948",
       "required": true
     },
     {
@@ -136,6 +160,175 @@ SEDRAZAVI_BUNDLE/1
     "Large binary media are not embedded in this initial bundle."
   ]
 }
+@@@FILE|product/DESIGN-IMPLEMENTATION-STATUS.md|utf8|3088|04d4a2492cce97dc325a2168961495db6e691f7913afd0651f04f33e2917803f|markdown
+# وضعیت اجرای Bold Cyber Motion
+
+## اجراشده در مخزن
+- انتخاب قطعی Bold Cyber Motion و Dual Logo System در مگاپرامپت ثبت شده است.
+- افزونه‌ی اولیه SedRazavi Core با چهار نوع محتوای اختصاصی، Command Center مقدماتی و تنظیم رنگ ساخته شده است.
+- قالب اولیه SedRazavi Starter با Custom Logo، Hero، منوی واکنش‌گرا، مگامنوی پایه و footer ساخته شده است.
+- نشان SVG اختصاصی و پس‌زمینه‌ی SVG شبکه‌ی سایبری اضافه شده‌اند.
+- حالت روشن/تاریک با ذخیره‌ی انتخاب کاربر در مرورگر پیاده شده است.
+- کارت‌های لایه‌دار و hover، افکت ورود لوگو و reduced-motion در CSS در نظر گرفته شده‌اند.
+- فایل‌های پایه‌ی نصب و راهنما اضافه شده‌اند.
+
+## هنوز اجرا نشده یا تأیید نشده
+- سهمیه‌ی Figma MCP در پلن Starter تمام شده؛ بنابراین فایل Figma فعلی در این مرحله ویرایش یا screenshot-review نشده است.
+- نصب روی LocalWP در دسترس این محیط نیست و انجام نشده.
+- کد هنوز با PHP lint یا تست واقعی WordPress اجرا نشده است.
+- ویجت اختصاصی Elementor هنوز ساخته نشده؛ فعلاً shortcodeهای افزونه قابل استفاده‌اند.
+- Mega Menu هنوز پنل feature تصویری، آیکون‌های دسته‌بندی و مدیریت کامل keyboard navigation ندارد.
+- زبان فارسی/انگلیسی هنوز به افزونه‌ی ترجمه متصل نشده؛ صرفاً ساختار RTL/LTR باید در تست محیط واقعی تأیید شود.
+- فرم‌های ذخیره‌شونده، حساب کاربری/Client Portal، مدیریت پیام‌ها، نقش‌ها و تنظیمات کامل هنوز پیاده نشده‌اند.
+- Command Center فعلاً یک داشبورد اولیه است، نه پنل کامل جایگزین پیشخوان.
+
+## مسیر نصب آزمایشی
+از پوشه‌ی product، هر کدام از دو پوشه‌ی sedrazavi-core و sedrazavi-starter را جداگانه ZIP کن و در LocalWP روی یک Clone نصب کن. مراحل و هشدارها در README.md آمده‌اند.
+
+
+## Design foundation 0.2 — 2027-01-01
+- [x] Semantic CSS tokens for Dark/Light, Arctic/Emerald palettes, status colors, typography, spacing, radius, shadows, motion and z-index added.
+- [x] Theme enqueues tokens before its main stylesheet; base theme aliases consume semantic tokens.
+- [x] Design System and implementation architecture contracts added to the source bundle.
+- [ ] Contrast values have not yet been measured with a WCAG tool.
+- [ ] Figma screenshot review and responsive visual review for this revision are not complete.
+- [ ] WordPress/Elementor installation test on the user's LocalWP is not complete.
+
+@@@FILE|product/README.md|utf8|2411|377e13f2d7daf95d66b84557ad2f7c5633c1dc7886f9510c82ca11ce3723e89f|markdown
+# SedRazavi Product Starter — 0.2.0
+
+این پوشه اولین اسکلت اجرایی پروژه است؛ محصول نهایی یا بسته‌ی آماده‌ی تحویل مشتری محسوب نمی‌شود.
+
+## اجزا
+- `sedrazavi-core/`: افزونه‌ی پایه با CPTهای خدمات، نمونه‌کارها، مشتری‌ها و دیدگاه‌ها، صفحه‌ی Command Center، تنظیمات رنگ و دو shortcode.
+- `sedrazavi-starter/`: قالب سبک با Custom Logo، منوی اصلی، Hero، بخش خدمات و نمونه‌کارها.
+
+## نصب آزمایشی
+1. از LocalWP یک Backup یا Clone بگیر.
+2. پوشه‌ی `sedrazavi-core` را به ZIP تبدیل و از مسیر Plugins > Add New > Upload Plugin نصب کن.
+3. پوشه‌ی `sedrazavi-starter` را ZIP کن و از Appearance > Themes > Add New > Upload Theme نصب کن.
+4. افزونه را فعال کن؛ سپس قالب را فعال کن.
+5. از پیشخوان SedRazavi > Design System رنگ‌ها را تغییر بده.
+6. چند Service و Work آزمایشی بساز و خروجی صفحات را بررسی کن.
+
+## نکته‌های مهم
+- این نسخه هنوز با نسخه‌ی واقعی WordPress/PHP/Elementor کاربر تست نشده.
+- این نسخه هنوز ویجت اختصاصی Elementor، مگامنوی کامل، سوئیچر واقعی زبان/تم، فرم‌های ذخیره‌شونده، پنل مشتری و Command Center کامل ندارد.
+- متن‌ها و نمونه‌ها صرفاً نقطه‌ی شروع‌اند؛ داده‌ی دمو نباید به‌عنوان داده‌ی واقعی منتشر شود.
+- قبل از استفاده‌ی عمومی، تست امنیت، RTL/LTR، responsive، accessibility و سازگاری انجام شود.
+
+
+## قرارداد طراحی نسخه 0.2
+- توکن‌های semantic در `sedrazavi-starter/assets/css/design-tokens.css` تعریف شده‌اند.
+- سند کامل طراحی در `design-system/DESIGN-SYSTEM.md` است.
+- قرارداد معماری و ترتیب توسعه در `architecture/IMPLEMENTATION-CONTRACT.md` است.
+- قالب اکنون توکن‌ها را پیش از stylesheet اصلی بارگذاری می‌کند.
+- این ارتقا، محصول را production-ready نمی‌کند؛ تست محیط واقعی همچنان لازم است.
+
+@@@FILE|product/architecture/IMPLEMENTATION-CONTRACT.md|utf8|3063|3dc039a0b2936fc99ff1fbacb9207d11a2599d9657c4b030632e5cdf75121cae|markdown
+# SedRazavi — قرارداد معماری و نقشه‌ی پیاده‌سازی
+
+## منبع واحد
+`SEDRAZAVI-SOURCE-BUNDLE.md` مرجع canonical سورس‌های ثبت‌شده است. هر تغییر باید به Bundle برگردد و manifest/hash دوباره ساخته شود؛ standalone قدیمی بدون همگام‌سازی مرجع نیست.
+
+## مرز اجزا
+- Core Plugin: مالک داده و منطق مشترک، CPT، taxonomy، settings، capabilities، فرم/پیام، migration و API امن.
+- Starter Theme: فقط presentation، template hierarchy، navigation و fallback؛ داده‌ی حیاتی و CPT در قالب ممنوع.
+- Elementor Integration: ماژول اختیاری و guard شده؛ نبود Elementor نباید Fatal Error بسازد.
+- Design System: semantic tokens و قرارداد کامپوننت.
+- Starter Kits: محتوای قابل import/export و ویرایش، جدا از هسته.
+
+## قواعد کدنویسی
+- PHP مطابق WordPress Coding Standards؛ nonce و capability برای عملیات تغییردهنده.
+- sanitize/validate ورودی و context-aware escape خروجی.
+- اطلاعات خصوصی فرم‌ها نباید در public query، shortcode یا REST عمومی ظاهر شود.
+- فقط WordPress APIs؛ SQL در صورت نیاز با prepare.
+- settings schema version، migration idempotent و rollback.
+- CSS با logical properties و component scope؛ JS سبک، بدون global leakage و با reduced-motion.
+- نسخه‌های حداقل PHP/WP باید از LocalWP واقعی ثبت شوند، نه حدس.
+- Elementor، Polylang، WPML و WooCommerce dependency اجباری نباشند.
+
+## ترتیب توسعه
+1. Bundle integrity و round-trip.
+2. ثبت نسخه‌های واقعی LocalWP/WP/PHP/Elementor و backup/clone.
+3. تکمیل Theme hierarchy: page، single، archive، search، 404 و template parts.
+4. سخت‌سازی Core: CPT capabilities، settings schema، localization و uninstall policy.
+5. Elementor bridge و اولین widget native با fallback.
+6. Command Center ماژولار و capability-based.
+7. فرم پیام خصوصی با nonce، validation، anti-spam و retention.
+8. adapter چندزبانه‌ی اختیاری.
+9. Mega Menu و Mobile Menu با keyboard/focus management.
+10. Starter Kits و import/export.
+11. تست جامع و ZIPهای نصب‌پذیر.
+
+## فعلاً نساز
+Client Portal عمومی تا تعریف نیاز و threat model؛ فروشگاه داخلی به‌جای WooCommerce؛ فرم حساس بدون privacy policy؛ ویجت‌های متعدد پیش از تثبیت اولین ویجت.
+
+## Release Gates
+A) parser و round-trip؛ B) PHP/JS/CSS static checks؛ C) نصب روی Clone واقعی؛ D) Elementor Free/Pro (در صورت دسترسی) و نبود Elementor؛ E) security، a11y، RTL/LTR، responsive و performance؛ F) ZIP، changelog، rollback و docs. هیچ Gate با مرور کد یا Figma به‌تنهایی پاس نمی‌شود.
+
+@@@FILE|product/design-system/DESIGN-SYSTEM.md|utf8|3079|7cd071d222c6f5cd1fb179ecee0a022069158427014b55d2cc1190711d972d37|markdown
+# SedRazavi Design System — قرارداد اجرایی 0.2
+
+## هویت قطعی
+Luxury Cyber Editorial با شدت Bold Cyber Motion؛ پالت Cyber Navy و Cyan/Teal؛ بنفش در رنگ‌های برند ممنوع. Dual Logo شامل لوگوی قابل‌تعویض سایت و نشان اختصاصی SedRazavi است. حس بصری لوکس، تکنولوژیک و جسور باشد، نه شلوغ و کودکانه.
+
+## قواعد ترکیب‌بندی
+- هر صفحه یک هدف و یک CTA اصلی داشته باشد.
+- Hero: kicker، تیتر Editorial، توضیح کوتاه، CTA و یک عنصر گرافیکی معنادار.
+- سکشن‌ها ریتم متنوع داشته باشند: متن/تصویر، feature panel، grid، آمار واقعی، testimonial واقعی و CTA.
+- عرض عمومی حداکثر 76rem و متن خواندنی حداکثر 46rem.
+- Grid سه‌ستونه فقط در عرض کافی؛ تبلت دو ستون و موبایل تک‌ستون.
+- RTL/LTR با logical properties مثل margin-inline و inset-inline پیاده شود.
+- Glow، blur و parallax محدود و هدفمند؛ performance بر تزئین مقدم است.
+
+## توکن‌ها
+منبع اجرایی: `sedrazavi-starter/assets/css/design-tokens.css`.
+رنگ‌ها semantic هستند: background، elevated، surface، text، muted، accent، border، focus، success، warning و danger. کامپوننت‌ها نباید HEX مستقیم داشته باشند.
+تم با `data-sedr-theme="dark|light"` و پالت‌های جایگزین با `data-sedr-palette="arctic|emerald"` کنترل می‌شوند.
+تایپوگرافی Vazirmatn برای فارسی و Inter برای لاتین با fallback محلی است. فاصله، radius، shadow، motion، width و z-index توکن مرکزی دارند.
+
+## کامپوننت‌ها
+Button (primary/secondary/quiet)، Link، Card، Form Field، Navigation، Theme Toggle و Empty State باید حالت‌های default، hover، focus-visible، active، disabled و در صورت نیاز loading/error/empty داشته باشند. Focus واضح، label واقعی، خطای متنی و keyboard operation الزامی است. Hover تنها راه نمایش محتوا نباشد.
+
+## موشن و دسترس‌پذیری
+اولویت transform و opacity؛ محتوای اصلی بدون JS قابل مشاهده بماند؛ reduced-motion حرکت غیرضروری را خاموش کند. هدف WCAG 2.2 AA است اما کنتراست باید اندازه‌گیری شود و صرف تعریف رنگ به معنی تأیید نیست. صفحه فقط پس از بررسی موبایل/تبلت/دسکتاپ، Light/Dark، RTL/LTR، keyboard، reduced-motion و حالت‌های empty/error تأیید می‌شود.
+
+## Elementor
+از Global Colors/Fonts استفاده شود؛ متن، تصویر، فاصله و رنگ تا جای ممکن قابل ویرایش بمانند. قابلیت Pro فرض نشود. CSS باید scope و prefix یکتا داشته باشد.
+
+@@@FILE|product/sedrazavi-core/assets/css/sedrazavi-core.css|utf8|2569|3094907198feff1898b65a3555f9e21d155fa37fd552920516f4317e5fe5ccdf|css
+:root{--sedr-accent:#35d7d0;--sedr-accent-2:#8ce9e2;--sedr-bg:#071522;--sedr-surface:#102538;--sedr-text:#f4f8fa;--sedr-muted:#a8bac7;--sedr-border:rgba(140,233,226,.18);--sedr-radius:20px;--sedr-shadow:0 22px 60px rgba(0,0,0,.28)}
+.sedr-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.sedr-card{position:relative;overflow:hidden;border:1px solid var(--sedr-border);border-radius:var(--sedr-radius);background:linear-gradient(145deg,rgba(16,37,56,.98),rgba(7,21,34,.98));color:var(--sedr-text);box-shadow:var(--sedr-shadow);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.sedr-card:before{content:"";position:absolute;inset:0 35% auto 0;height:1px;background:linear-gradient(90deg,var(--sedr-accent),transparent);opacity:.8}
+.sedr-card:hover{transform:translateY(-7px);border-color:rgba(53,215,208,.6);box-shadow:0 26px 70px rgba(0,0,0,.38),0 0 28px rgba(53,215,208,.1)}
+.sedr-card-media{display:block;aspect-ratio:16/10;overflow:hidden;background:var(--sedr-bg)}
+.sedr-card-media img{width:100%;height:100%;object-fit:cover;transition:transform .52s cubic-bezier(.2,.75,.25,1)}
+.sedr-card:hover .sedr-card-media img{transform:scale(1.045)}
+.sedr-card-body{padding:24px}
+.sedr-card h3{margin:0 0 12px;color:var(--sedr-text);font-size:1.25rem}
+.sedr-card h3 a{color:inherit;text-decoration:none}
+.sedr-card p{color:var(--sedr-muted);line-height:1.8}
+.sedr-card-link{display:inline-flex;gap:10px;align-items:center;color:var(--sedr-accent);font-weight:700;text-decoration:none}
+.sedr-card-link span{transition:transform .2s ease}
+.sedr-card-link:hover span{transform:translate(3px,-3px)}
+.sedr-empty{padding:24px;border:1px dashed var(--sedr-border);border-radius:16px;color:var(--sedr-muted)}
+.sedr-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;max-width:1100px;margin:28px 0}
+.sedr-admin-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d8e1e7;border-radius:14px;background:#fff;text-decoration:none;color:#102538;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+.sedr-admin-card strong{font-size:17px}.sedr-admin-card span{color:#586b78}.sedr-admin-card em{font-style:normal;color:#087e83;font-weight:700}
+@media(max-width:900px){.sedr-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sedr-card-grid{grid-template-columns:1fr}.sedr-card-body{padding:19px}}
+@media(prefers-reduced-motion:reduce){.sedr-card,.sedr-card-media img,.sedr-card-link span{transition:none!important}.sedr-card:hover{transform:none}}
+
+@@@FILE|product/sedrazavi-core/assets/js/sedrazavi-core.js|utf8|266|583ffc6efa25e29d3f23cd92165194dd0a45643e639869fcb1b28701ee054e15|javascript
+(function () {
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('sedr-js');
+  if (reduce) document.documentElement.classList.add('sedr-reduced-motion');
+})();
+
 @@@FILE|product/sedrazavi-core/sedrazavi-core.php|utf8|8599|68ce8762de49ef7f9c3da28e1b6bd2ec2c2972b6df3ba1b686143d3f2d26d6a2|php
 <?php
 /**
@@ -283,50 +476,203 @@ final class SedRazavi_Core {
 }
 SedRazavi_Core::instance();
 
-@@@FILE|product/sedrazavi-core/assets/css/sedrazavi-core.css|utf8|2569|3094907198feff1898b65a3555f9e21d155fa37fd552920516f4317e5fe5ccdf|css
-:root{--sedr-accent:#35d7d0;--sedr-accent-2:#8ce9e2;--sedr-bg:#071522;--sedr-surface:#102538;--sedr-text:#f4f8fa;--sedr-muted:#a8bac7;--sedr-border:rgba(140,233,226,.18);--sedr-radius:20px;--sedr-shadow:0 22px 60px rgba(0,0,0,.28)}
-.sedr-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
-.sedr-card{position:relative;overflow:hidden;border:1px solid var(--sedr-border);border-radius:var(--sedr-radius);background:linear-gradient(145deg,rgba(16,37,56,.98),rgba(7,21,34,.98));color:var(--sedr-text);box-shadow:var(--sedr-shadow);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
-.sedr-card:before{content:"";position:absolute;inset:0 35% auto 0;height:1px;background:linear-gradient(90deg,var(--sedr-accent),transparent);opacity:.8}
-.sedr-card:hover{transform:translateY(-7px);border-color:rgba(53,215,208,.6);box-shadow:0 26px 70px rgba(0,0,0,.38),0 0 28px rgba(53,215,208,.1)}
-.sedr-card-media{display:block;aspect-ratio:16/10;overflow:hidden;background:var(--sedr-bg)}
-.sedr-card-media img{width:100%;height:100%;object-fit:cover;transition:transform .52s cubic-bezier(.2,.75,.25,1)}
-.sedr-card:hover .sedr-card-media img{transform:scale(1.045)}
-.sedr-card-body{padding:24px}
-.sedr-card h3{margin:0 0 12px;color:var(--sedr-text);font-size:1.25rem}
-.sedr-card h3 a{color:inherit;text-decoration:none}
-.sedr-card p{color:var(--sedr-muted);line-height:1.8}
-.sedr-card-link{display:inline-flex;gap:10px;align-items:center;color:var(--sedr-accent);font-weight:700;text-decoration:none}
-.sedr-card-link span{transition:transform .2s ease}
-.sedr-card-link:hover span{transform:translate(3px,-3px)}
-.sedr-empty{padding:24px;border:1px dashed var(--sedr-border);border-radius:16px;color:var(--sedr-muted)}
-.sedr-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;max-width:1100px;margin:28px 0}
-.sedr-admin-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d8e1e7;border-radius:14px;background:#fff;text-decoration:none;color:#102538;box-shadow:0 8px 24px rgba(0,0,0,.05)}
-.sedr-admin-card strong{font-size:17px}.sedr-admin-card span{color:#586b78}.sedr-admin-card em{font-style:normal;color:#087e83;font-weight:700}
-@media(max-width:900px){.sedr-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.sedr-card-grid{grid-template-columns:1fr}.sedr-card-body{padding:19px}}
-@media(prefers-reduced-motion:reduce){.sedr-card,.sedr-card-media img,.sedr-card-link span{transition:none!important}.sedr-card:hover{transform:none}}
+@@@FILE|product/sedrazavi-starter/assets/css/design-tokens.css|utf8|3312|778480b3977f909066035f5f7b8a2d3a79e09fcd11a3daa864ee8702356f1243|css
+/* SedRazavi semantic design tokens v0.2.0 — Cyber Navy / no purple */
+:root,:root[data-sedr-theme="dark"]{
+ color-scheme:dark;
+ --sr-color-bg:#071522;--sr-color-bg-elevated:#0b1d2c;--sr-color-surface:#102538;--sr-color-surface-raised:#163247;
+ --sr-color-text:#f4f8fa;--sr-color-muted:#b1c2cc;--sr-color-subtle:#8298a7;
+ --sr-color-accent:#35d7d0;--sr-color-accent-strong:#17bcb8;--sr-color-accent-soft:rgba(53,215,208,.12);
+ --sr-color-border:rgba(140,233,226,.20);--sr-color-border-strong:rgba(53,215,208,.48);--sr-color-focus:#73f3e9;
+ --sr-color-success:#49c78b;--sr-color-warning:#f0b85b;--sr-color-danger:#f07178;
+ --sr-shadow-sm:0 4px 14px rgba(0,0,0,.16);--sr-shadow-md:0 14px 36px rgba(0,0,0,.24);--sr-shadow-lg:0 28px 76px rgba(0,0,0,.34);--sr-shadow-glow:0 0 28px rgba(53,215,208,.14)
+}
+:root[data-sedr-theme="light"]{
+ color-scheme:light;
+ --sr-color-bg:#eef4f6;--sr-color-bg-elevated:#f7fafb;--sr-color-surface:#fff;--sr-color-surface-raised:#e3eef0;
+ --sr-color-text:#102538;--sr-color-muted:#526875;--sr-color-subtle:#687f8c;
+ --sr-color-accent:#087f82;--sr-color-accent-strong:#05696d;--sr-color-accent-soft:rgba(8,127,130,.09);
+ --sr-color-border:rgba(7,54,67,.18);--sr-color-border-strong:rgba(8,127,130,.42);--sr-color-focus:#075f67;
+ --sr-color-success:#147d55;--sr-color-warning:#98600a;--sr-color-danger:#b42332;
+ --sr-shadow-sm:0 4px 14px rgba(16,37,56,.06);--sr-shadow-md:0 14px 36px rgba(16,37,56,.10);--sr-shadow-lg:0 28px 76px rgba(16,37,56,.14);--sr-shadow-glow:0 0 24px rgba(8,127,130,.10)
+}
+/* Alternative palettes share semantic roles and contain no purple. */
+:root[data-sedr-palette="arctic"]{--sr-color-accent:#3aa6c7;--sr-color-accent-strong:#247e9d;--sr-color-accent-soft:rgba(58,166,199,.12)}
+:root[data-sedr-palette="emerald"]{--sr-color-accent:#35c69a;--sr-color-accent-strong:#159c76;--sr-color-accent-soft:rgba(53,198,154,.12)}
+:root{
+ --sr-font-fa:"Vazirmatn","Tahoma",sans-serif;--sr-font-latin:"Inter","Segoe UI",sans-serif;--sr-font-body:var(--sr-font-fa),var(--sr-font-latin),system-ui,sans-serif;
+ --sr-text-xs:.75rem;--sr-text-sm:.875rem;--sr-text-md:1rem;--sr-text-lg:1.125rem;--sr-text-xl:1.25rem;--sr-text-2xl:clamp(1.5rem,2.5vw,2rem);--sr-text-display:clamp(2.65rem,7vw,6rem);
+ --sr-leading-tight:1.12;--sr-leading-body:1.78;
+ --sr-space-1:.25rem;--sr-space-2:.5rem;--sr-space-3:.75rem;--sr-space-4:1rem;--sr-space-5:1.5rem;--sr-space-6:2rem;--sr-space-7:3rem;--sr-space-8:4rem;
+ --sr-radius-sm:.5rem;--sr-radius-md:.875rem;--sr-radius-lg:1.25rem;--sr-radius-xl:1.75rem;--sr-radius-pill:999px;
+ --sr-duration-fast:140ms;--sr-duration-base:220ms;--sr-duration-slow:420ms;--sr-ease-standard:cubic-bezier(.2,.75,.25,1);
+ --sr-content-width:76rem;--sr-reading-width:46rem;--sr-z-header:100;--sr-z-overlay:200;--sr-z-dialog:300
+}
+html{scroll-behavior:smooth}
+body{background:var(--sr-color-bg);color:var(--sr-color-text);font-family:var(--sr-font-body);line-height:var(--sr-leading-body)}
+:focus-visible{outline:2px solid var(--sr-color-focus);outline-offset:3px}
+::selection{color:#06151f;background:var(--sr-color-accent)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-@@@FILE|product/sedrazavi-core/assets/js/sedrazavi-core.js|utf8|266|583ffc6efa25e29d3f23cd92165194dd0a45643e639869fcb1b28701ee054e15|javascript
+@@@FILE|product/sedrazavi-starter/assets/images/cyber-grid.svg|utf8|712|5509a62c1cef2b1f475680083cfe327412d9bd3f770bcb3074424f4327e8ce29|svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480"><defs><pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#8CE9E2" stroke-opacity=".12" stroke-width="1"/></pattern><radialGradient id="r"><stop stop-color="#35D7D0" stop-opacity=".18"/><stop offset="1" stop-color="#35D7D0" stop-opacity="0"/></radialGradient></defs><rect width="720" height="480" fill="url(#p)"/><ellipse cx="520" cy="110" rx="270" ry="200" fill="url(#r)"/><path d="M0 360 230 130h210l280-100" fill="none" stroke="#35D7D0" stroke-opacity=".16" stroke-width="1.5"/><path d="M0 410 260 150h210l250-80" fill="none" stroke="#8CE9E2" stroke-opacity=".08" stroke-width="1"/></svg>
+
+@@@FILE|product/sedrazavi-starter/assets/images/sedrazavi-mark.svg|utf8|800|7e2a4cf83963ebb287e70dcfe7210a608a2acc9ffa66a4789e9c6b74bb6fd3c8|svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+<title id="title">SedRazavi mark</title><desc id="desc">Geometric S mark inside a rounded cyber frame.</desc>
+<defs><linearGradient id="g" x1="8" y1="8" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#8CE9E2"/><stop offset=".55" stop-color="#35D7D0"/><stop offset="1" stop-color="#148B9A"/></linearGradient></defs>
+<rect x="5" y="5" width="86" height="86" rx="24" fill="#071522" stroke="url(#g)" stroke-width="2"/>
+<path d="M66 28H39c-8 0-13 5-13 12s5 12 13 12h18c8 0 13 5 13 12s-5 12-13 12H28" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round"/>
+<path d="M70 19v12M26 65v12" stroke="#F4F8FA" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+</svg>
+
+@@@FILE|product/sedrazavi-starter/assets/js/theme.js|utf8|2002|a24c4b2984e1f156db97a183e1e70037097277a41ec9bc45b9b86743bf78ce4a|javascript
 (function () {
   'use strict';
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.documentElement.classList.add('sedr-js');
-  if (reduce) document.documentElement.classList.add('sedr-reduced-motion');
+  var trigger = document.querySelector('[data-sedr-menu-trigger]');
+  var panel = trigger ? document.getElementById(trigger.getAttribute('aria-controls')) : null;
+  function closeMenu(returnFocus) {
+    if (!trigger || !panel) return;
+    trigger.setAttribute('aria-expanded', 'false');
+    panel.hidden = true;
+    if (returnFocus) trigger.focus();
+  }
+  if (trigger && panel) {
+    trigger.addEventListener('click', function () {
+      var open = trigger.getAttribute('aria-expanded') === 'true';
+      trigger.setAttribute('aria-expanded', String(!open));
+      panel.hidden = open;
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') closeMenu(true);
+    });
+    document.addEventListener('click', function (event) {
+      if (trigger.getAttribute('aria-expanded') !== 'true') return;
+      if (!panel.contains(event.target) && !trigger.contains(event.target)) closeMenu(false);
+    });
+    window.addEventListener('resize', function () { if (window.innerWidth > 800) closeMenu(false); });
+  }
+  var themeButton = document.querySelector('[data-sedr-theme-toggle]');
+  var root = document.documentElement;
+  function setTheme(theme) {
+    root.setAttribute('data-sedr-theme', theme);
+    if (themeButton) {
+      themeButton.setAttribute('aria-pressed', String(theme === 'light'));
+      themeButton.setAttribute('aria-label', theme === 'light' ? 'فعال‌کردن حالت تاریک' : 'فعال‌کردن حالت روشن');
+    }
+  }
+  var saved = null;
+  try { saved = window.localStorage.getItem('sedrazavi-theme'); } catch (error) {}
+  setTheme(saved === 'light' ? 'light' : 'dark');
+  if (themeButton) themeButton.addEventListener('click', function () {
+    var next = root.getAttribute('data-sedr-theme') === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    try { window.localStorage.setItem('sedrazavi-theme', next); } catch (error) {}
+  });
 })();
 
-@@@FILE|product/sedrazavi-starter/style.css|utf8|7471|7e853e543808ef2a5c3d1e8d43f69e6578ae9ce9601e01295d7afb289a21238d|css
+@@@FILE|product/sedrazavi-starter/footer.php|utf8|215|00adf6907e5584d7d8e283309638fd260e6dc4e93a28b1ae73b867457e963e4d|php
+<footer class="sr-footer"><div class="sr-shell"><p>© <?php echo esc_html(wp_date('Y')); ?> <?php bloginfo('name'); ?> — ساخته‌شده با SedRazavi.</p></div></footer>
+<?php wp_footer(); ?>
+</body></html>
+
+@@@FILE|product/sedrazavi-starter/front-page.php|utf8|1577|51a84680d953aaa433d41d6517862484ad1dd5c6855f751dfb7504102f53a7b5|php
+<?php get_header(); ?>
+<main>
+  <section class="sr-hero"><div class="sr-shell sr-hero-content">
+    <span class="sr-kicker">Luxury Cyber Editorial</span>
+    <h1><?php echo esc_html(get_bloginfo('name')); ?></h1>
+    <p><?php echo esc_html(get_bloginfo('description') ?: 'تجربه‌ای متفاوت، دقیق و آینده‌نگر در دنیای دیجیتال.'); ?></p>
+    <div class="sr-actions"><a class="sr-button" href="<?php echo esc_url(home_url('/contact')); ?>">شروع گفتگو <span aria-hidden="true">↗</span></a><a class="sr-button sr-button-ghost" href="<?php echo esc_url(home_url('/services')); ?>">دیدن خدمات</a></div>
+  </div></section>
+  <section class="sr-section"><div class="sr-shell"><div class="sr-section-head"><span class="sr-kicker">What we do</span><h2>خدمات و توانمندی‌ها</h2><p>محتوای این بخش را از طریق Elementor یا بلوک‌های وردپرس قابل ویرایش نگه دار.</p></div><?php if (shortcode_exists('sedrazavi_services')) { echo do_shortcode('[sedrazavi_services limit="3"]'); } ?></div></section>
+  <section class="sr-section"><div class="sr-shell"><div class="sr-section-head"><span class="sr-kicker">Selected work</span><h2>نمونه‌کارهای منتخب</h2></div><?php if (shortcode_exists('sedrazavi_portfolio')) { echo do_shortcode('[sedrazavi_portfolio limit="3"]'); } ?></div></section>
+  <section class="sr-section"><div class="sr-shell"><?php while (have_posts()) { the_post(); the_content(); } ?></div></section>
+</main>
+<?php get_footer(); ?>
+
+@@@FILE|product/sedrazavi-starter/functions.php|utf8|2065|155f0fe4021582bdd0db3fa83390032e4b8f039554ea496f77cbe5ca08f95c19|php
+<?php
+if (!defined('ABSPATH')) { exit; }
+function sedrazavi_starter_setup() {
+    load_theme_textdomain('sedrazavi-starter', get_template_directory().'/languages');
+    add_theme_support('title-tag');
+    add_theme_support('post-thumbnails');
+    add_theme_support('custom-logo', array('height'=>80,'width'=>260,'flex-height'=>true,'flex-width'=>true));
+    add_theme_support('html5', array('search-form','comment-form','comment-list','gallery','caption','style','script'));
+    register_nav_menus(array('primary'=>'منوی اصلی','footer'=>'منوی پایین سایت'));
+}
+add_action('after_setup_theme','sedrazavi_starter_setup');
+function sedrazavi_starter_assets() {
+    wp_enqueue_style('sedrazavi-design-tokens', get_template_directory_uri().'/assets/css/design-tokens.css', array(), '0.2.0');
+    wp_enqueue_style('sedrazavi-starter', get_stylesheet_uri(), array('sedrazavi-design-tokens'), '0.2.0');
+    wp_enqueue_script('sedrazavi-starter', get_template_directory_uri().'/assets/js/theme.js', array(), '0.2.0', true);
+}
+add_action('wp_enqueue_scripts','sedrazavi_starter_assets');
+
+class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
+    public function start_lvl(&$output, $depth = 0, $args = null) {
+        $classes = $depth === 0 ? 'sub-menu sr-mega-panel' : 'sub-menu';
+        $output .= '<ul class="'.esc_attr($classes).'">';
+    }
+    public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0) {
+        $classes = empty($item->classes) ? array() : (array) $item->classes;
+        $has_children = in_array('menu-item-has-children', $classes, true);
+        $class_names = trim(implode(' ', array_map('sanitize_html_class', $classes)));
+        $output .= '<li class="'.esc_attr($class_names).'">';
+        $attributes = ' href="'.esc_url($item->url).'"';
+        if ($has_children && $depth === 0) { $attributes .= ' aria-haspopup="true"'; }
+        $output .= '<a'.$attributes.'>'.esc_html($item->title).'</a>';
+    }
+    public function end_el(&$output, $item, $depth = 0, $args = null) { $output .= '</li>'; }
+}
+
+@@@FILE|product/sedrazavi-starter/header.php|utf8|1578|d006050b9f1b974e6faf268a49ff8c6ddffd788fde89ce96e4d9eecb51a8a309|php
+<!doctype html>
+<html <?php language_attributes(); ?>>
+<head><meta charset="<?php bloginfo('charset'); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><?php wp_head(); ?></head>
+<body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
+<header class="sr-header">
+  <div class="sr-shell sr-header-inner">
+    <a class="sr-brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="<?php echo esc_attr(get_bloginfo('name')); ?>">
+      <?php if (has_custom_logo()) { the_custom_logo(); } else { ?>
+        <img class="sr-brand-symbol" src="<?php echo esc_url(get_template_directory_uri().'/assets/images/sedrazavi-mark.svg'); ?>" alt="" width="40" height="40"><span><?php bloginfo('name'); ?></span>
+      <?php } ?>
+    </a>
+    <nav class="sr-nav" aria-label="منوی اصلی"><?php wp_nav_menu(array('theme_location'=>'primary','container'=>false,'fallback_cb'=>false,'menu_class'=>'sr-menu','walker'=>new SedRazavi_Mega_Menu_Walker())); ?></nav>
+    <div class="sr-header-actions"><button class="sr-theme-toggle" type="button" data-sedr-theme-toggle aria-pressed="false" aria-label="تغییر حالت روشن و تاریک">◐</button>
+      <button class="sr-menu-toggle sr-button sr-button-ghost" type="button" aria-expanded="false" aria-controls="sr-mobile-menu" data-sedr-menu-trigger>منو</button>
+    </div>
+  </div>
+  <div id="sr-mobile-menu" class="sr-mobile-menu sr-shell" hidden>
+    <?php wp_nav_menu(array('theme_location'=>'primary','container'=>false,'fallback_cb'=>false,'menu_class'=>'sr-mobile-list')); ?>
+  </div>
+</header>
+
+@@@FILE|product/sedrazavi-starter/index.php|utf8|437|9983b525c16303813e6d40aef39d027663de88dee68c0eac5b737ca792daf674|php
+<?php get_header(); ?>
+<main class="sr-section"><div class="sr-shell">
+<?php if (have_posts()) : while (have_posts()) : the_post(); ?>
+<article <?php post_class(); ?>><h1><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h1><?php the_excerpt(); ?></article>
+<?php endwhile; the_posts_pagination(); else : ?>
+<p>محتوایی برای نمایش وجود ندارد.</p>
+<?php endif; ?>
+</div></main>
+<?php get_footer(); ?>
+
+@@@FILE|product/sedrazavi-starter/style.css|utf8|7559|0ca837a8d689576ffb4bc9a195e5b6dd318b7771a5ef9f3d240bddd9ec42b948|css
 /*
 Theme Name: SedRazavi Starter
 Theme URI: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate
 Author: SedRazavi
 Description: Lightweight, editable Cyber Navy starter theme for WordPress and Elementor.
-Version: 0.1.0
+Version: 0.2.0
 Requires at least: 6.2
 Requires PHP: 7.4
 Text Domain: sedrazavi-starter
 */
-:root{--sr-ink:#071522;--sr-panel:#102538;--sr-cyan:#35d7d0;--sr-white:#f4f8fa;--sr-muted:#b1c2cc;--sr-line:rgba(140,233,226,.2);--sr-width:1200px}
+:root{--sr-ink:var(--sr-color-bg);--sr-panel:var(--sr-color-surface);--sr-cyan:var(--sr-color-accent);--sr-white:var(--sr-color-text);--sr-muted:var(--sr-color-muted);--sr-line:var(--sr-color-border);--sr-width:var(--sr-content-width)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--sr-ink);color:var(--sr-white);font-family:Inter,Vazirmatn,system-ui,sans-serif;line-height:1.7}
@@ -392,200 +738,6 @@ img{max-width:100%;height:auto}
 .sr-theme-toggle{width:42px;height:42px;border:1px solid var(--sr-line);border-radius:50%;background:transparent;color:var(--sr-cyan);font-size:20px;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
 .sr-theme-toggle:hover{transform:rotate(18deg);box-shadow:0 0 22px rgba(53,215,208,.18)}
 @media(prefers-reduced-motion:reduce){.sr-theme-toggle{transition:none}.sr-theme-toggle:hover{transform:none}}
-
-@@@FILE|product/sedrazavi-starter/functions.php|utf8|1911|8e2afb82d55794094267b3f6987cda16b8e35fb71581a5b5de26f87cbd490b52|php
-<?php
-if (!defined('ABSPATH')) { exit; }
-function sedrazavi_starter_setup() {
-    load_theme_textdomain('sedrazavi-starter', get_template_directory().'/languages');
-    add_theme_support('title-tag');
-    add_theme_support('post-thumbnails');
-    add_theme_support('custom-logo', array('height'=>80,'width'=>260,'flex-height'=>true,'flex-width'=>true));
-    add_theme_support('html5', array('search-form','comment-form','comment-list','gallery','caption','style','script'));
-    register_nav_menus(array('primary'=>'منوی اصلی','footer'=>'منوی پایین سایت'));
-}
-add_action('after_setup_theme','sedrazavi_starter_setup');
-function sedrazavi_starter_assets() {
-    wp_enqueue_style('sedrazavi-starter', get_stylesheet_uri(), array(), '0.1.1');
-    wp_enqueue_script('sedrazavi-starter', get_template_directory_uri().'/assets/js/theme.js', array(), '0.1.1', true);
-}
-add_action('wp_enqueue_scripts','sedrazavi_starter_assets');
-
-class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
-    public function start_lvl(&$output, $depth = 0, $args = null) {
-        $classes = $depth === 0 ? 'sub-menu sr-mega-panel' : 'sub-menu';
-        $output .= '<ul class="'.esc_attr($classes).'">';
-    }
-    public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0) {
-        $classes = empty($item->classes) ? array() : (array) $item->classes;
-        $has_children = in_array('menu-item-has-children', $classes, true);
-        $class_names = trim(implode(' ', array_map('sanitize_html_class', $classes)));
-        $output .= '<li class="'.esc_attr($class_names).'">';
-        $attributes = ' href="'.esc_url($item->url).'"';
-        if ($has_children && $depth === 0) { $attributes .= ' aria-haspopup="true"'; }
-        $output .= '<a'.$attributes.'>'.esc_html($item->title).'</a>';
-    }
-    public function end_el(&$output, $item, $depth = 0, $args = null) { $output .= '</li>'; }
-}
-
-@@@FILE|product/sedrazavi-starter/header.php|utf8|1578|d006050b9f1b974e6faf268a49ff8c6ddffd788fde89ce96e4d9eecb51a8a309|php
-<!doctype html>
-<html <?php language_attributes(); ?>>
-<head><meta charset="<?php bloginfo('charset'); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><?php wp_head(); ?></head>
-<body <?php body_class(); ?>>
-<?php wp_body_open(); ?>
-<header class="sr-header">
-  <div class="sr-shell sr-header-inner">
-    <a class="sr-brand" href="<?php echo esc_url(home_url('/')); ?>" aria-label="<?php echo esc_attr(get_bloginfo('name')); ?>">
-      <?php if (has_custom_logo()) { the_custom_logo(); } else { ?>
-        <img class="sr-brand-symbol" src="<?php echo esc_url(get_template_directory_uri().'/assets/images/sedrazavi-mark.svg'); ?>" alt="" width="40" height="40"><span><?php bloginfo('name'); ?></span>
-      <?php } ?>
-    </a>
-    <nav class="sr-nav" aria-label="منوی اصلی"><?php wp_nav_menu(array('theme_location'=>'primary','container'=>false,'fallback_cb'=>false,'menu_class'=>'sr-menu','walker'=>new SedRazavi_Mega_Menu_Walker())); ?></nav>
-    <div class="sr-header-actions"><button class="sr-theme-toggle" type="button" data-sedr-theme-toggle aria-pressed="false" aria-label="تغییر حالت روشن و تاریک">◐</button>
-      <button class="sr-menu-toggle sr-button sr-button-ghost" type="button" aria-expanded="false" aria-controls="sr-mobile-menu" data-sedr-menu-trigger>منو</button>
-    </div>
-  </div>
-  <div id="sr-mobile-menu" class="sr-mobile-menu sr-shell" hidden>
-    <?php wp_nav_menu(array('theme_location'=>'primary','container'=>false,'fallback_cb'=>false,'menu_class'=>'sr-mobile-list')); ?>
-  </div>
-</header>
-
-@@@FILE|product/sedrazavi-starter/footer.php|utf8|215|00adf6907e5584d7d8e283309638fd260e6dc4e93a28b1ae73b867457e963e4d|php
-<footer class="sr-footer"><div class="sr-shell"><p>© <?php echo esc_html(wp_date('Y')); ?> <?php bloginfo('name'); ?> — ساخته‌شده با SedRazavi.</p></div></footer>
-<?php wp_footer(); ?>
-</body></html>
-
-@@@FILE|product/sedrazavi-starter/front-page.php|utf8|1577|51a84680d953aaa433d41d6517862484ad1dd5c6855f751dfb7504102f53a7b5|php
-<?php get_header(); ?>
-<main>
-  <section class="sr-hero"><div class="sr-shell sr-hero-content">
-    <span class="sr-kicker">Luxury Cyber Editorial</span>
-    <h1><?php echo esc_html(get_bloginfo('name')); ?></h1>
-    <p><?php echo esc_html(get_bloginfo('description') ?: 'تجربه‌ای متفاوت، دقیق و آینده‌نگر در دنیای دیجیتال.'); ?></p>
-    <div class="sr-actions"><a class="sr-button" href="<?php echo esc_url(home_url('/contact')); ?>">شروع گفتگو <span aria-hidden="true">↗</span></a><a class="sr-button sr-button-ghost" href="<?php echo esc_url(home_url('/services')); ?>">دیدن خدمات</a></div>
-  </div></section>
-  <section class="sr-section"><div class="sr-shell"><div class="sr-section-head"><span class="sr-kicker">What we do</span><h2>خدمات و توانمندی‌ها</h2><p>محتوای این بخش را از طریق Elementor یا بلوک‌های وردپرس قابل ویرایش نگه دار.</p></div><?php if (shortcode_exists('sedrazavi_services')) { echo do_shortcode('[sedrazavi_services limit="3"]'); } ?></div></section>
-  <section class="sr-section"><div class="sr-shell"><div class="sr-section-head"><span class="sr-kicker">Selected work</span><h2>نمونه‌کارهای منتخب</h2></div><?php if (shortcode_exists('sedrazavi_portfolio')) { echo do_shortcode('[sedrazavi_portfolio limit="3"]'); } ?></div></section>
-  <section class="sr-section"><div class="sr-shell"><?php while (have_posts()) { the_post(); the_content(); } ?></div></section>
-</main>
-<?php get_footer(); ?>
-
-@@@FILE|product/sedrazavi-starter/index.php|utf8|437|9983b525c16303813e6d40aef39d027663de88dee68c0eac5b737ca792daf674|php
-<?php get_header(); ?>
-<main class="sr-section"><div class="sr-shell">
-<?php if (have_posts()) : while (have_posts()) : the_post(); ?>
-<article <?php post_class(); ?>><h1><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h1><?php the_excerpt(); ?></article>
-<?php endwhile; the_posts_pagination(); else : ?>
-<p>محتوایی برای نمایش وجود ندارد.</p>
-<?php endif; ?>
-</div></main>
-<?php get_footer(); ?>
-
-@@@FILE|product/sedrazavi-starter/assets/js/theme.js|utf8|2002|a24c4b2984e1f156db97a183e1e70037097277a41ec9bc45b9b86743bf78ce4a|javascript
-(function () {
-  'use strict';
-  var trigger = document.querySelector('[data-sedr-menu-trigger]');
-  var panel = trigger ? document.getElementById(trigger.getAttribute('aria-controls')) : null;
-  function closeMenu(returnFocus) {
-    if (!trigger || !panel) return;
-    trigger.setAttribute('aria-expanded', 'false');
-    panel.hidden = true;
-    if (returnFocus) trigger.focus();
-  }
-  if (trigger && panel) {
-    trigger.addEventListener('click', function () {
-      var open = trigger.getAttribute('aria-expanded') === 'true';
-      trigger.setAttribute('aria-expanded', String(!open));
-      panel.hidden = open;
-    });
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') closeMenu(true);
-    });
-    document.addEventListener('click', function (event) {
-      if (trigger.getAttribute('aria-expanded') !== 'true') return;
-      if (!panel.contains(event.target) && !trigger.contains(event.target)) closeMenu(false);
-    });
-    window.addEventListener('resize', function () { if (window.innerWidth > 800) closeMenu(false); });
-  }
-  var themeButton = document.querySelector('[data-sedr-theme-toggle]');
-  var root = document.documentElement;
-  function setTheme(theme) {
-    root.setAttribute('data-sedr-theme', theme);
-    if (themeButton) {
-      themeButton.setAttribute('aria-pressed', String(theme === 'light'));
-      themeButton.setAttribute('aria-label', theme === 'light' ? 'فعال‌کردن حالت تاریک' : 'فعال‌کردن حالت روشن');
-    }
-  }
-  var saved = null;
-  try { saved = window.localStorage.getItem('sedrazavi-theme'); } catch (error) {}
-  setTheme(saved === 'light' ? 'light' : 'dark');
-  if (themeButton) themeButton.addEventListener('click', function () {
-    var next = root.getAttribute('data-sedr-theme') === 'light' ? 'dark' : 'light';
-    setTheme(next);
-    try { window.localStorage.setItem('sedrazavi-theme', next); } catch (error) {}
-  });
-})();
-
-@@@FILE|product/sedrazavi-starter/assets/images/sedrazavi-mark.svg|utf8|800|7e2a4cf83963ebb287e70dcfe7210a608a2acc9ffa66a4789e9c6b74bb6fd3c8|svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
-<title id="title">SedRazavi mark</title><desc id="desc">Geometric S mark inside a rounded cyber frame.</desc>
-<defs><linearGradient id="g" x1="8" y1="8" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#8CE9E2"/><stop offset=".55" stop-color="#35D7D0"/><stop offset="1" stop-color="#148B9A"/></linearGradient></defs>
-<rect x="5" y="5" width="86" height="86" rx="24" fill="#071522" stroke="url(#g)" stroke-width="2"/>
-<path d="M66 28H39c-8 0-13 5-13 12s5 12 13 12h18c8 0 13 5 13 12s-5 12-13 12H28" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round"/>
-<path d="M70 19v12M26 65v12" stroke="#F4F8FA" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
-</svg>
-
-@@@FILE|product/sedrazavi-starter/assets/images/cyber-grid.svg|utf8|712|5509a62c1cef2b1f475680083cfe327412d9bd3f770bcb3074424f4327e8ce29|svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480"><defs><pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#8CE9E2" stroke-opacity=".12" stroke-width="1"/></pattern><radialGradient id="r"><stop stop-color="#35D7D0" stop-opacity=".18"/><stop offset="1" stop-color="#35D7D0" stop-opacity="0"/></radialGradient></defs><rect width="720" height="480" fill="url(#p)"/><ellipse cx="520" cy="110" rx="270" ry="200" fill="url(#r)"/><path d="M0 360 230 130h210l280-100" fill="none" stroke="#35D7D0" stroke-opacity=".16" stroke-width="1.5"/><path d="M0 410 260 150h210l250-80" fill="none" stroke="#8CE9E2" stroke-opacity=".08" stroke-width="1"/></svg>
-
-@@@FILE|product/README.md|utf8|1834|d0761d95fb869901fa6c765844423d182c761363a6f2ea96e455b2ce959bff7b|markdown
-# SedRazavi Product Starter — 0.1.0
-
-این پوشه اولین اسکلت اجرایی پروژه است؛ محصول نهایی یا بسته‌ی آماده‌ی تحویل مشتری محسوب نمی‌شود.
-
-## اجزا
-- `sedrazavi-core/`: افزونه‌ی پایه با CPTهای خدمات، نمونه‌کارها، مشتری‌ها و دیدگاه‌ها، صفحه‌ی Command Center، تنظیمات رنگ و دو shortcode.
-- `sedrazavi-starter/`: قالب سبک با Custom Logo، منوی اصلی، Hero، بخش خدمات و نمونه‌کارها.
-
-## نصب آزمایشی
-1. از LocalWP یک Backup یا Clone بگیر.
-2. پوشه‌ی `sedrazavi-core` را به ZIP تبدیل و از مسیر Plugins > Add New > Upload Plugin نصب کن.
-3. پوشه‌ی `sedrazavi-starter` را ZIP کن و از Appearance > Themes > Add New > Upload Theme نصب کن.
-4. افزونه را فعال کن؛ سپس قالب را فعال کن.
-5. از پیشخوان SedRazavi > Design System رنگ‌ها را تغییر بده.
-6. چند Service و Work آزمایشی بساز و خروجی صفحات را بررسی کن.
-
-## نکته‌های مهم
-- این نسخه هنوز با نسخه‌ی واقعی WordPress/PHP/Elementor کاربر تست نشده.
-- این نسخه هنوز ویجت اختصاصی Elementor، مگامنوی کامل، سوئیچر واقعی زبان/تم، فرم‌های ذخیره‌شونده، پنل مشتری و Command Center کامل ندارد.
-- متن‌ها و نمونه‌ها صرفاً نقطه‌ی شروع‌اند؛ داده‌ی دمو نباید به‌عنوان داده‌ی واقعی منتشر شود.
-- قبل از استفاده‌ی عمومی، تست امنیت، RTL/LTR، responsive، accessibility و سازگاری انجام شود.
-
-@@@FILE|product/DESIGN-IMPLEMENTATION-STATUS.md|utf8|2465|9cc6d7b57b7890f635ef0583c8cf15933115601e78f286731d7cd9600b19e182|markdown
-# وضعیت اجرای Bold Cyber Motion
-
-## اجراشده در مخزن
-- انتخاب قطعی Bold Cyber Motion و Dual Logo System در مگاپرامپت ثبت شده است.
-- افزونه‌ی اولیه SedRazavi Core با چهار نوع محتوای اختصاصی، Command Center مقدماتی و تنظیم رنگ ساخته شده است.
-- قالب اولیه SedRazavi Starter با Custom Logo، Hero، منوی واکنش‌گرا، مگامنوی پایه و footer ساخته شده است.
-- نشان SVG اختصاصی و پس‌زمینه‌ی SVG شبکه‌ی سایبری اضافه شده‌اند.
-- حالت روشن/تاریک با ذخیره‌ی انتخاب کاربر در مرورگر پیاده شده است.
-- کارت‌های لایه‌دار و hover، افکت ورود لوگو و reduced-motion در CSS در نظر گرفته شده‌اند.
-- فایل‌های پایه‌ی نصب و راهنما اضافه شده‌اند.
-
-## هنوز اجرا نشده یا تأیید نشده
-- سهمیه‌ی Figma MCP در پلن Starter تمام شده؛ بنابراین فایل Figma فعلی در این مرحله ویرایش یا screenshot-review نشده است.
-- نصب روی LocalWP در دسترس این محیط نیست و انجام نشده.
-- کد هنوز با PHP lint یا تست واقعی WordPress اجرا نشده است.
-- ویجت اختصاصی Elementor هنوز ساخته نشده؛ فعلاً shortcodeهای افزونه قابل استفاده‌اند.
-- Mega Menu هنوز پنل feature تصویری، آیکون‌های دسته‌بندی و مدیریت کامل keyboard navigation ندارد.
-- زبان فارسی/انگلیسی هنوز به افزونه‌ی ترجمه متصل نشده؛ صرفاً ساختار RTL/LTR باید در تست محیط واقعی تأیید شود.
-- فرم‌های ذخیره‌شونده، حساب کاربری/Client Portal، مدیریت پیام‌ها، نقش‌ها و تنظیمات کامل هنوز پیاده نشده‌اند.
-- Command Center فعلاً یک داشبورد اولیه است، نه پنل کامل جایگزین پیشخوان.
-
-## مسیر نصب آزمایشی
-از پوشه‌ی product، هر کدام از دو پوشه‌ی sedrazavi-core و sedrazavi-starter را جداگانه ZIP کن و در LocalWP روی یک Clone نصب کن. مراحل و هشدارها در README.md آمده‌اند.
 
 @@@FILE|tools/sedrazavi_bundle.py|utf8|6754|6b7f41afca12e64d68d1b45353de2857e1d1f9ff7d1f83a91de2723d3efa7424|python
 #!/usr/bin/env python3
