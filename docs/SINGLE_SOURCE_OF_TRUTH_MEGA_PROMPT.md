@@ -678,18 +678,19 @@ Root cause در SRLC_Migration_Ledger::install_schema() بود:
 ## 22. نتیجه اجرای packer، inventory محتوایی و pilot واقعی
 
 ### 22.1 Content-aware inventory
-در revision '8e9c0c264db29d66bca857c02fe8806bb0ff06e3'، workflow با 1,473 فایل tracked اجرا شد:
-- text/source candidate: 891 فایل، 11,357,113 bytes.
-- documentation/evidence: 48 فایل، 5,189,670 bytes.
-- generated/package: 493 فایل، 94,075,972 bytes.
-- binary/unknown: 41 فایل، 8,197,305 bytes.
+در refined revision '6dcca943db4c6263cdcd9ae3372b37227ab8a23e'، workflow با 1,513 فایل tracked اجرا شد:
+- text/source candidate: 929 فایل، 11,794,492 bytes.
+- documentation/evidence: 49 فایل، 5,203,622 bytes.
+- generated/package: 492 فایل، 91,849,316 bytes.
+- binary/unknown: 43 فایل، 10,425,679 bytes.
 - duplicate blob groups: 272.
-- unique blobs متن و مستندات: 851 عدد، 16,101,559 bytes.
-- Base64 estimate: حدود 20.48 MiB پیش از metadata.
+- unique blobs متن و مستندات: 890 عدد، 16,552,890 bytes.
+- Base64 estimate: حدود 21.05 MiB پیش از metadata.
 - scan errors: صفر.
 - high-confidence secret pattern findings: صفر؛ این عدد اثبات نبودن secret نیست.
+- public/logo.png و public/screenshot.png به‌درستی asset باینری طبقه‌بندی شدند، نه generated bundle.
 
-Artifact موقت: run '53185094177'، artifact '18420185908'. گزارش ماندگار:
+Artifact موقت: run '53186480368'، artifact '18421065447'. گزارش ماندگار:
 - 'docs/SFSS_CONTENT_AWARE_AUDIT_2027-01-01.md'
 - 'artifacts/sfss/content-aware-summary.json'
 
@@ -756,3 +757,12 @@ Clean WordPress and Elementor runtime در همان run هنوز در حال ا�
 2. dev/build قبل از Vite، sync:all اجرا می‌کنند.
 3. standalone theme mirrors در CI از generator ساخته می‌شوند.
 4. full master تا پایان runtime gateها، source-owner review، asset/license registry و pilot بزرگ‌تر ساخته نمی‌شود.
+
+
+---
+
+## 24. اصلاح طبقه‌بندی public assets
+
+ممیزی دوم نشان داد که طبقه‌بندی کل پوشه public به‌عنوان generated بیش از حد کلی بود. مسیرهای public/app-dist، public/themes و ZIPها generated/package باقی می‌مانند؛ اما public/logo.png و public/screenshot.png دارایی‌های باینری منبع‌اند و در inventory refined به binary/unknown منتقل شدند. این دو asset دارای blobهای تکراری در مسیرهای دیگر هستند و در master آینده باید با یک blob و چند file record بازنمایی شوند، مشروط به تأیید license/provenance.
+
+این اصلاح در 'scripts/sfss/inventory.py' و regression test مربوطه ثبت شد. نتیجه latest refined inventory در run '53186480368' موفق است.
