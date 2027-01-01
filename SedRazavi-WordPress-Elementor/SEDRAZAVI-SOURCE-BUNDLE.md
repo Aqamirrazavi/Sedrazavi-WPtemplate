@@ -1,9 +1,9 @@
 SEDRAZAVI_BUNDLE/1
-@@@MANIFEST|5368|4edd49ba723bd850bde19ab0484e2c85f8fca5d492efade7033a63bbcabbfe14
+@@@MANIFEST|5368|eacb080b2fdd8b985e3271978fd803905eaa89fb2e68ae7e1d0302cb8588f05f
 {
   "bundle_format_version": 1,
   "product_name": "SedRazavi WordPress + Elementor",
-  "product_version": "0.2.0-design-foundation.3",
+  "product_version": "0.2.0-design-foundation.4",
   "schema_version": 1,
   "created_utc": "2027-01-01",
   "build_tool": "tools/sedrazavi_bundle.py",
@@ -13,8 +13,8 @@ SEDRAZAVI_BUNDLE/1
       "path": "product/DESIGN-IMPLEMENTATION-STATUS.md",
       "kind": "markdown",
       "encoding": "utf8",
-      "byte_length": 3088,
-      "sha256": "04d4a2492cce97dc325a2168961495db6e691f7913afd0651f04f33e2917803f",
+      "byte_length": 3627,
+      "sha256": "a2437e678e9abfab56a9fed02e72c03ad744bc4e6321238c269b7e07ceab5c83",
       "required": true
     },
     {
@@ -168,7 +168,7 @@ SEDRAZAVI_BUNDLE/1
     "Large binary media are not embedded in this initial bundle."
   ]
 }
-@@@FILE|product/DESIGN-IMPLEMENTATION-STATUS.md|utf8|3088|04d4a2492cce97dc325a2168961495db6e691f7913afd0651f04f33e2917803f|markdown
+@@@FILE|product/DESIGN-IMPLEMENTATION-STATUS.md|utf8|3627|a2437e678e9abfab56a9fed02e72c03ad744bc4e6321238c269b7e07ceab5c83|markdown
 # وضعیت اجرای Bold Cyber Motion
 
 ## اجراشده در مخزن
@@ -201,6 +201,13 @@ SEDRAZAVI_BUNDLE/1
 - [ ] Contrast values have not yet been measured with a WCAG tool.
 - [ ] Figma screenshot review and responsive visual review for this revision are not complete.
 - [ ] WordPress/Elementor installation test on the user's LocalWP is not complete.
+
+
+## آزمون parser پس از اصلاح fixtureها — 2027-01-01
+- [x] 11 تست خودکار parser در GitHub Actions با موفقیت اجرا شدند.
+- [x] Python compile نیز در همان workflow موفق بود.
+- [x] موارد اضافه‌شده: payload خالی، markerهای داخلی و newline انتهایی، مسیر drive ویندوز، case collision و framing LF ناقص.
+- [ ] این نتیجه فقط parser را پوشش می‌دهد؛ تست PHP/WordPress/Elementor یا نصب LocalWP نیست.
 
 @@@FILE|product/README.md|utf8|2411|377e13f2d7daf95d66b84557ad2f7c5633c1dc7886f9510c82ca11ce3723e89f|markdown
 # SedRazavi Product Starter — 0.2.0
