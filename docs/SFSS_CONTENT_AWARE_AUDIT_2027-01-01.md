@@ -101,3 +101,22 @@ A second, refined scan was executed after correcting public media classification
 - High-confidence secret-pattern findings: zero (not proof of absence)
 
 Public source media such as 'public/logo.png' and 'public/screenshot.png' are now correctly treated as binary assets rather than generated bundles. The latter are duplicate copies and should share a single blob in the eventual master.
+
+
+---
+
+## Latest PR validation snapshot — 6df1e8f / merge worktree 307a0eb
+
+The latest SFSS workflow run '53187423954' scanned the 1,514-file PR merge worktree:
+- Text/source candidates: 929 files, 11,794,697 bytes.
+- Documentation/evidence: 50 files, 5,215,775 bytes.
+- Generated/package candidates: 492 files, 91,849,317 bytes.
+- Binary/unknown assets: 43 files, 10,425,679 bytes.
+- Total tracked payload: 119,285,468 bytes (113.77 MiB).
+- Unique text+docs blobs: 891, 16,565,248 bytes (15.80 MiB).
+- Estimated Base64 payload: 21.06 MiB before record metadata.
+- Duplicate blob groups: 272.
+- Scan errors: zero.
+- High-confidence secret-pattern findings: zero (heuristic only).
+
+This is the latest planning snapshot; the source allowlist is still not approved.
