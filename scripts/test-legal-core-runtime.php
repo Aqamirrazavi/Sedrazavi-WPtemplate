@@ -112,7 +112,7 @@ if (class_exists('SedRazavi_Legal_Matter_Portal') && class_exists('SRLC_Document
     $storage_method->setAccessible(true);
     $vault_directory = $storage_method->invoke(null);
     if (is_wp_error($vault_directory)) {
-        throw new RuntimeException('Private vault directory unavailable for portal download regression.');
+        throw new RuntimeException('Private vault directory unavailable for portal download regression: ' . $vault_directory->get_error_code() . ' — ' . $vault_directory->get_error_message() . '; configured=' . (defined('SRLC_PRIVATE_STORAGE_DIR') ? SRLC_PRIVATE_STORAGE_DIR : 'undefined') . '; exists=' . (is_dir('/var/srlc-private-vault') ? 'yes' : 'no') . '; writable=' . (is_writable('/var/srlc-private-vault') ? 'yes' : 'no') . '; uid=' . (function_exists('posix_geteuid') ? posix_geteuid() : 'unknown'));
     }
     $stored_name = bin2hex(random_bytes(24)) . '.pdf';
     $stored_path = trailingslashit($vault_directory) . $stored_name;
