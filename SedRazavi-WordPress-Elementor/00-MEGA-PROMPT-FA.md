@@ -1531,3 +1531,35 @@ Header، Transparent/Sticky Header، Mega Menu، Mobile Menu، Footer، Hero، S
 - [ ] screenshot review و اصلاح بصری پس از باز شدن سهمیه‌ی Figma.
 - [ ] ساخت و ثبت هفت فایل SKILL.md در مخزن؛ در همین مرحله در حال انجام است.
 - [ ] پیاده‌سازی واقعی CSS/JS/PHP و نصب روی LocalWP؛ هنوز انجام نشده است.
+
+
+# 58. پیش‌نمایش اجرایی Bold Cyber Motion
+
+## 58.1 خروجی‌های ساخته‌شده
+- [x] پیش‌نمایش تعاملی HTML در مسیر `design-preview/index.html`.
+- [x] کنترل تغییر تم روشن/تیره در پیش‌نمایش.
+- [x] کنترل تغییر زبان فارسی RTL / انگلیسی LTR برای محتوای اصلی نمونه.
+- [x] هدر، Mega Menu چندستونه، حالت hover/focus/click و منوی off-canvas موبایل.
+- [x] Hero با نشان اختصاصی، هاله‌های گرافیکی، خطوط شبکه و کارت‌های شناور.
+- [x] کارت‌های خدمات چندلایه با hover و آیکون‌های تعاملی.
+- [x] نمونه‌ی بخش Portfolio و Contact.
+- [x] پشتیبانی از prefers-reduced-motion و نمایش محتوا بدون نیاز به انیمیشن جاوااسکریپت.
+- [x] فایل SVG نشان متحرک در `design-preview/assets/sedrazavi-motion-mark.svg`.
+- [x] فایل SVG پس‌زمینه‌ی گرافیکی در `design-preview/assets/cyber-grid.svg`.
+- [x] راهنمای اجرای پیش‌نمایش در `design-preview/README.md`.
+
+## 58.2 لینک مشاهده
+- Preview source: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/blob/main/SedRazavi-WordPress-Elementor/design-preview/index.html
+- Assets: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/tree/main/SedRazavi-WordPress-Elementor/design-preview/assets
+
+## 58.3 محدوده و محدودیت
+این خروجی یک prototype اجرایی HTML/CSS/JS است و نباید با محصول WordPress یا طراحی تکمیل‌شده‌ی Figma اشتباه گرفته شود. دکمه‌ی تماس هنوز به فرم واقعی متصل نیست؛ محتوای نمونه، نشانی ایمیل و پروژه‌ها باید با اطلاعات واقعی جایگزین شوند. نسخه‌ی روشن/تیره و فارسی/انگلیسی در حد پیش‌نمایش پیاده‌سازی شده و هنوز تست کامل محتوایی و دسترس‌پذیری نشده است.
+
+## 58.4 وضعیت Figma
+- [ ] انتقال/بازسازی اجزای prototype به‌صورت لایه‌های قابل ویرایش در فایل Figma.
+- [ ] ساخت کامپوننت‌ها و variantهای لوگو، منو، کارت، آیکون و حالت‌های تعاملی در Figma.
+- [ ] screenshot review و اصلاح بصری.
+- دلیل توقف فعلی: Figma MCP در پلن Starter پیام محدودیت سهمیه‌ی فراخوانی می‌دهد؛ حتی پس از ایجاد session جدید، ابزار ویرایش/بازبینی قابل اجرا نبود.
+
+## 58.5 وضعیت محصول
+این پیش‌نمایش هنوز قالب، افزونه یا بسته‌ی Elementor قابل نصب نیست. پیاده‌سازی WordPress/Elementor، تست روی LocalWP، اتصال فرم‌ها و تکمیل صفحات داخلی در مراحل محصول باقی می‌مانند.
