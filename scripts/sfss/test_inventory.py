@@ -19,7 +19,7 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(inventory.classify_path("docs/architecture.md",True),"documentation_or_evidence")
 
     def test_secret_scan_returns_category_not_value(self):
-        secret="ghp_"+"B"*40
+        secret="ghp_"+"Z9yX8w"*7
         result=inventory.inspect_bytes("config.php",("<?php $token='"+secret+"';").encode())
         self.assertIn("github-token",result["secret_finding_categories"])
         self.assertNotIn(secret,str(result))
