@@ -795,6 +795,7 @@ ADR مصوب طراحی:
 - file: سورس/تنظیمات/مستندات متنی با blob؛
 - asset: تصویر/فونت/رسانه باینری با MIME، SHA-256، license، provenance و blob یا immutable private asset reference؛
 - generated: خروجی بازتولیدشدنی با generator ID، script، inputs، toolchain و expected hash/size؛
+- excluded: مسیر مستثنا با policy ID، دلیل، owner و evidence؛ هیچ wildcard exclusion بی‌توضیح مجاز نیست؛
 - tombstone: حذف پیشنهادی که هرگز در extraction عادی اجرا نمی‌شود.
 
 پیش از full master:
@@ -807,3 +808,43 @@ ADR مصوب طراحی:
 7. فقط پس از count/hash/size/mode reconciliation و security review، full master ساخته شود.
 
 **وضعیت:** ADR طراحی ثبت شده؛ schema v2 هنوز پیاده‌سازی نشده. JSONL v1 فقط pilot محسوب می‌شود و نباید برای full repository master استفاده شود.
+
+
+---
+
+## 27. تأیید نهایی چرخه Pilot و Runtime در latest branch head
+
+در PR head '6df1e8f9c6bb02c698bbf57fa0b5061974a8cffb':
+
+### SFSS Source Master Quality — run '53187423954'
+- 25 تست parser/security/inventory موفق.
+- pilot شامل ۱۰ فایل و ۱۰ blob؛ 80,376 decoded bytes.
+- master آزمایشی 113,036 bytes، SHA-256: '019cdcb4809743a71026ade29e60fcf95c0a46dab9a515e96b95b251addd2e66'.
+- validate: 10 files/10 blobs؛ extract موفق؛ drift report clean.
+- content-aware inventory: 1,514 tracked files؛ 0 scan error؛ 0 high-confidence secret finding.
+
+### Productization Quality Gates — run '53187424245'
+هر دو job **SUCCESS**:
+- Static/TypeScript/PHP checks.
+- Generated source mirror reproducibility.
+- React/WordPress build.
+- Standalone theme generation و ساخت ZIPهای اصلی.
+- Regression، private artifact، checksum و package verification.
+- Clean WordPress و Elementor runtime.
+
+Runtime evidence:
+- هشت standalone theme ZIP نصب و فعال شدند.
+- Legal Core activation و ACL موفق.
+- private document upload/download/deletion over HTTP موفق.
+- 31 Elementor widgets و template fixtures در harness بررسی شدند.
+- live Elementor widgets، Gutenberg blocks و template catalog موفق.
+- MCP OAuth/PKCE/tools/token revocation موفق.
+- email OTP و abuse protection موفق.
+- Elementor React asset enqueue موفق.
+- updater callback و WordPress HTTP runtime موفق.
+
+### سایر workflowها
+- Legal Core runtime run '53187423948': SUCCESS.
+- PHP Quality run '53187423945': SUCCESS.
+
+**نتیجه:** pilot کوچک تک‌سندی و Productization/runtime matrix فعلی موفق شده‌اند. full-project master هنوز ایجاد نشده؛ schema v2، asset/license registry، owner-reviewed path dispositions، fuzz/failure tests و independent security review همچنان پیش‌نیازند.
