@@ -21,3 +21,12 @@
 
 ## مسیر نصب آزمایشی
 از پوشه‌ی product، هر کدام از دو پوشه‌ی sedrazavi-core و sedrazavi-starter را جداگانه ZIP کن و در LocalWP روی یک Clone نصب کن. مراحل و هشدارها در README.md آمده‌اند.
+
+
+## Design foundation 0.2 — 2027-01-01
+- [x] Semantic CSS tokens for Dark/Light, Arctic/Emerald palettes, status colors, typography, spacing, radius, shadows, motion and z-index added.
+- [x] Theme enqueues tokens before its main stylesheet; base theme aliases consume semantic tokens.
+- [x] Design System and implementation architecture contracts added to the source bundle.
+- [ ] Contrast values have not yet been measured with a WCAG tool.
+- [ ] Figma screenshot review and responsive visual review for this revision are not complete.
+- [ ] WordPress/Elementor installation test on the user's LocalWP is not complete.
