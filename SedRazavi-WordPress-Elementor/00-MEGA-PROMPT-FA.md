@@ -2159,3 +2159,10 @@ F) ZIP، changelog، rollback و مستندات.
 - فایل workflow parser در ریشه‌ی مخزن از GitHub دریافت و محتوای آن بررسی شد.
 - run شماره 932 برای commit `b2746e47cf90acee0a0f44040ae79e3a26631c39` هنگام بررسی در وضعیت `in_progress` بود؛ هیچ نتیجه‌ی نهایی برای آن ادعا نمی‌شود.
 - Workflow آزمون parser فقط با triggerهای push/pull_request در مسیرهای tools/tests و خود workflow اجرا می‌شود؛ تغییر صرفاً در Bundle لزوماً این workflow را trigger نمی‌کند.
+
+
+### 72. نتیجه‌ی CI پس از اصلاح آزمون‌های مرزی — 2027-01-01
+- Workflow واقعی: `.github/workflows/sedrazavi-bundle-tests.yml` در ریشه‌ی مخزن.
+- Run: [53185979636](https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate/actions/runs/53185979636) روی commit `e1f53862b5c6095d7855e75e3b8059d39ce6abf8` با نتیجه‌ی `success` تکمیل شد.
+- Python compile موفق و هر 11 تست parser موفق شدند.
+- این نتیجه فقط اعتبارسنجی parser است؛ نصب یا تست WordPress/Elementor و LocalWP را اثبات نمی‌کند.
