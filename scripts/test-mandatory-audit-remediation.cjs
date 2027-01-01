@@ -778,6 +778,13 @@ assert(
    'Admin UI uses authenticated artifact download URL and no longer links to public ZIP URLs'
  );
 
+ assert(
+   privateStorageCode.includes('authenticated expired/corrupt artifacts must remain cleanable by their owner') &&
+   privateStorageCode.includes("(int) ($meta['owner_id'] ?? 0) !== absint($owner_id)") &&
+   !privateStorageCode.includes('public function delete($id, $owner_id) {\\n        if (is_wp_error($this->resolve'),
+   'Private artifact deletion authenticates owner and metadata without making expired artifacts undeletable'
+ );
+
  // -------------------------------------------------------------
  // Test Group 13: Staged Extraction & Atomic Promotion
  // -------------------------------------------------------------
