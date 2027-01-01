@@ -1,5 +1,5 @@
 SEDRAZAVI_BUNDLE/1
-@@@MANIFEST|4337|d4a72b24baadba3b648fd463e2d0e7c0c61151dd87f3cb6c5f93cdace66d2af5
+@@@MANIFEST|4337|b232ee2e7891118295e46b8cf774f2d82c994dc32d46dd2d6cdd7df473f6bc53
 {
   "bundle_format_version": 1,
   "product_name": "SedRazavi WordPress + Elementor",
@@ -125,8 +125,8 @@ SEDRAZAVI_BUNDLE/1
       "path": "tools/sedrazavi_bundle.py",
       "kind": "python",
       "encoding": "utf8",
-      "byte_length": 2562,
-      "sha256": "48be1e6772cfa0f8a43bf81826beae04037e08341cacc4f8099a221ee1171073",
+      "byte_length": 6645,
+      "sha256": "940918898c4ae2c404e6b419d82e8e56a5877c38172123b1d0644aa54cfc2a3a",
       "required": true
     }
   ],
@@ -136,7 +136,7 @@ SEDRAZAVI_BUNDLE/1
     "Large binary media are not embedded in this initial bundle."
   ]
 }
-@@@FILE|product/sedrazavi-core/sedrazavi-core.php|utf8|8599|68ce8762de49ef7f9c3da28e1b6bd2ec2c2972b6df3ba1b686143d3f2d26d6a2|source
+@@@FILE|product/sedrazavi-core/sedrazavi-core.php|utf8|8599|68ce8762de49ef7f9c3da28e1b6bd2ec2c2972b6df3ba1b686143d3f2d26d6a2|php
 <?php
 /**
  * Plugin Name: SedRazavi Core
@@ -283,7 +283,7 @@ final class SedRazavi_Core {
 }
 SedRazavi_Core::instance();
 
-@@@FILE|product/sedrazavi-core/assets/css/sedrazavi-core.css|utf8|2569|3094907198feff1898b65a3555f9e21d155fa37fd552920516f4317e5fe5ccdf|source
+@@@FILE|product/sedrazavi-core/assets/css/sedrazavi-core.css|utf8|2569|3094907198feff1898b65a3555f9e21d155fa37fd552920516f4317e5fe5ccdf|css
 :root{--sedr-accent:#35d7d0;--sedr-accent-2:#8ce9e2;--sedr-bg:#071522;--sedr-surface:#102538;--sedr-text:#f4f8fa;--sedr-muted:#a8bac7;--sedr-border:rgba(140,233,226,.18);--sedr-radius:20px;--sedr-shadow:0 22px 60px rgba(0,0,0,.28)}
 .sedr-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .sedr-card{position:relative;overflow:hidden;border:1px solid var(--sedr-border);border-radius:var(--sedr-radius);background:linear-gradient(145deg,rgba(16,37,56,.98),rgba(7,21,34,.98));color:var(--sedr-text);box-shadow:var(--sedr-shadow);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
@@ -307,7 +307,7 @@ SedRazavi_Core::instance();
 @media(max-width:600px){.sedr-card-grid{grid-template-columns:1fr}.sedr-card-body{padding:19px}}
 @media(prefers-reduced-motion:reduce){.sedr-card,.sedr-card-media img,.sedr-card-link span{transition:none!important}.sedr-card:hover{transform:none}}
 
-@@@FILE|product/sedrazavi-core/assets/js/sedrazavi-core.js|utf8|266|583ffc6efa25e29d3f23cd92165194dd0a45643e639869fcb1b28701ee054e15|source
+@@@FILE|product/sedrazavi-core/assets/js/sedrazavi-core.js|utf8|266|583ffc6efa25e29d3f23cd92165194dd0a45643e639869fcb1b28701ee054e15|javascript
 (function () {
   'use strict';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -315,7 +315,7 @@ SedRazavi_Core::instance();
   if (reduce) document.documentElement.classList.add('sedr-reduced-motion');
 })();
 
-@@@FILE|product/sedrazavi-starter/style.css|utf8|7471|7e853e543808ef2a5c3d1e8d43f69e6578ae9ce9601e01295d7afb289a21238d|source
+@@@FILE|product/sedrazavi-starter/style.css|utf8|7471|7e853e543808ef2a5c3d1e8d43f69e6578ae9ce9601e01295d7afb289a21238d|css
 /*
 Theme Name: SedRazavi Starter
 Theme URI: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate
@@ -393,7 +393,7 @@ img{max-width:100%;height:auto}
 .sr-theme-toggle:hover{transform:rotate(18deg);box-shadow:0 0 22px rgba(53,215,208,.18)}
 @media(prefers-reduced-motion:reduce){.sr-theme-toggle{transition:none}.sr-theme-toggle:hover{transform:none}}
 
-@@@FILE|product/sedrazavi-starter/functions.php|utf8|1911|8e2afb82d55794094267b3f6987cda16b8e35fb71581a5b5de26f87cbd490b52|source
+@@@FILE|product/sedrazavi-starter/functions.php|utf8|1911|8e2afb82d55794094267b3f6987cda16b8e35fb71581a5b5de26f87cbd490b52|php
 <?php
 if (!defined('ABSPATH')) { exit; }
 function sedrazavi_starter_setup() {
@@ -428,7 +428,7 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
     public function end_el(&$output, $item, $depth = 0, $args = null) { $output .= '</li>'; }
 }
 
-@@@FILE|product/sedrazavi-starter/header.php|utf8|1578|d006050b9f1b974e6faf268a49ff8c6ddffd788fde89ce96e4d9eecb51a8a309|source
+@@@FILE|product/sedrazavi-starter/header.php|utf8|1578|d006050b9f1b974e6faf268a49ff8c6ddffd788fde89ce96e4d9eecb51a8a309|php
 <!doctype html>
 <html <?php language_attributes(); ?>>
 <head><meta charset="<?php bloginfo('charset'); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><?php wp_head(); ?></head>
@@ -451,12 +451,12 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
   </div>
 </header>
 
-@@@FILE|product/sedrazavi-starter/footer.php|utf8|215|00adf6907e5584d7d8e283309638fd260e6dc4e93a28b1ae73b867457e963e4d|source
+@@@FILE|product/sedrazavi-starter/footer.php|utf8|215|00adf6907e5584d7d8e283309638fd260e6dc4e93a28b1ae73b867457e963e4d|php
 <footer class="sr-footer"><div class="sr-shell"><p>© <?php echo esc_html(wp_date('Y')); ?> <?php bloginfo('name'); ?> — ساخته‌شده با SedRazavi.</p></div></footer>
 <?php wp_footer(); ?>
 </body></html>
 
-@@@FILE|product/sedrazavi-starter/front-page.php|utf8|1577|51a84680d953aaa433d41d6517862484ad1dd5c6855f751dfb7504102f53a7b5|source
+@@@FILE|product/sedrazavi-starter/front-page.php|utf8|1577|51a84680d953aaa433d41d6517862484ad1dd5c6855f751dfb7504102f53a7b5|php
 <?php get_header(); ?>
 <main>
   <section class="sr-hero"><div class="sr-shell sr-hero-content">
@@ -471,7 +471,7 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
 </main>
 <?php get_footer(); ?>
 
-@@@FILE|product/sedrazavi-starter/index.php|utf8|437|9983b525c16303813e6d40aef39d027663de88dee68c0eac5b737ca792daf674|source
+@@@FILE|product/sedrazavi-starter/index.php|utf8|437|9983b525c16303813e6d40aef39d027663de88dee68c0eac5b737ca792daf674|php
 <?php get_header(); ?>
 <main class="sr-section"><div class="sr-shell">
 <?php if (have_posts()) : while (have_posts()) : the_post(); ?>
@@ -482,7 +482,7 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
 </div></main>
 <?php get_footer(); ?>
 
-@@@FILE|product/sedrazavi-starter/assets/js/theme.js|utf8|2002|a24c4b2984e1f156db97a183e1e70037097277a41ec9bc45b9b86743bf78ce4a|source
+@@@FILE|product/sedrazavi-starter/assets/js/theme.js|utf8|2002|a24c4b2984e1f156db97a183e1e70037097277a41ec9bc45b9b86743bf78ce4a|javascript
 (function () {
   'use strict';
   var trigger = document.querySelector('[data-sedr-menu-trigger]');
@@ -527,7 +527,7 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
   });
 })();
 
-@@@FILE|product/sedrazavi-starter/assets/images/sedrazavi-mark.svg|utf8|800|7e2a4cf83963ebb287e70dcfe7210a608a2acc9ffa66a4789e9c6b74bb6fd3c8|source
+@@@FILE|product/sedrazavi-starter/assets/images/sedrazavi-mark.svg|utf8|800|7e2a4cf83963ebb287e70dcfe7210a608a2acc9ffa66a4789e9c6b74bb6fd3c8|svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
 <title id="title">SedRazavi mark</title><desc id="desc">Geometric S mark inside a rounded cyber frame.</desc>
 <defs><linearGradient id="g" x1="8" y1="8" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#8CE9E2"/><stop offset=".55" stop-color="#35D7D0"/><stop offset="1" stop-color="#148B9A"/></linearGradient></defs>
@@ -536,10 +536,10 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
 <path d="M70 19v12M26 65v12" stroke="#F4F8FA" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
 </svg>
 
-@@@FILE|product/sedrazavi-starter/assets/images/cyber-grid.svg|utf8|712|5509a62c1cef2b1f475680083cfe327412d9bd3f770bcb3074424f4327e8ce29|source
+@@@FILE|product/sedrazavi-starter/assets/images/cyber-grid.svg|utf8|712|5509a62c1cef2b1f475680083cfe327412d9bd3f770bcb3074424f4327e8ce29|svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480"><defs><pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#8CE9E2" stroke-opacity=".12" stroke-width="1"/></pattern><radialGradient id="r"><stop stop-color="#35D7D0" stop-opacity=".18"/><stop offset="1" stop-color="#35D7D0" stop-opacity="0"/></radialGradient></defs><rect width="720" height="480" fill="url(#p)"/><ellipse cx="520" cy="110" rx="270" ry="200" fill="url(#r)"/><path d="M0 360 230 130h210l280-100" fill="none" stroke="#35D7D0" stroke-opacity=".16" stroke-width="1.5"/><path d="M0 410 260 150h210l250-80" fill="none" stroke="#8CE9E2" stroke-opacity=".08" stroke-width="1"/></svg>
 
-@@@FILE|product/README.md|utf8|1834|d0761d95fb869901fa6c765844423d182c761363a6f2ea96e455b2ce959bff7b|source
+@@@FILE|product/README.md|utf8|1834|d0761d95fb869901fa6c765844423d182c761363a6f2ea96e455b2ce959bff7b|markdown
 # SedRazavi Product Starter — 0.1.0
 
 این پوشه اولین اسکلت اجرایی پروژه است؛ محصول نهایی یا بسته‌ی آماده‌ی تحویل مشتری محسوب نمی‌شود.
@@ -562,7 +562,7 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
 - متن‌ها و نمونه‌ها صرفاً نقطه‌ی شروع‌اند؛ داده‌ی دمو نباید به‌عنوان داده‌ی واقعی منتشر شود.
 - قبل از استفاده‌ی عمومی، تست امنیت، RTL/LTR، responsive، accessibility و سازگاری انجام شود.
 
-@@@FILE|product/DESIGN-IMPLEMENTATION-STATUS.md|utf8|2465|9cc6d7b57b7890f635ef0583c8cf15933115601e78f286731d7cd9600b19e182|source
+@@@FILE|product/DESIGN-IMPLEMENTATION-STATUS.md|utf8|2465|9cc6d7b57b7890f635ef0583c8cf15933115601e78f286731d7cd9600b19e182|markdown
 # وضعیت اجرای Bold Cyber Motion
 
 ## اجراشده در مخزن
@@ -587,58 +587,176 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
 ## مسیر نصب آزمایشی
 از پوشه‌ی product، هر کدام از دو پوشه‌ی sedrazavi-core و sedrazavi-starter را جداگانه ZIP کن و در LocalWP روی یک Clone نصب کن. مراحل و هشدارها در README.md آمده‌اند.
 
-@@@FILE|tools/sedrazavi_bundle.py|utf8|2562|48be1e6772cfa0f8a43bf81826beae04037e08341cacc4f8099a221ee1171073|source
+@@@FILE|tools/sedrazavi_bundle.py|utf8|6645|940918898c4ae2c404e6b419d82e8e56a5877c38172123b1d0644aa54cfc2a3a|python
 #!/usr/bin/env python3
-"""SedRazavi bundle validator/extractor; Python 3.9+, standard library only."""
-import argparse, hashlib, json, re, sys
-from pathlib import Path
-MAGIC="SEDRAZAVI_BUNDLE/1"
-def line(f):
- b=f.readline()
- if not b or not b.endswith(b"\n"): raise ValueError("Invalid/missing LF header")
- return b[:-1].decode("ascii")
-def exact(f,n):
- b=f.read(n)
- if len(b)!=n or f.read(1)!=b"\n": raise ValueError("Truncated payload or missing framing LF")
- return b
+"""Validate and safely extract a SedRazavi source bundle (Python 3.9+, stdlib only)."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path, PurePosixPath
+
+MAGIC = "SEDRAZAVI_BUNDLE/1"
+MAX_MANIFEST = 2 * 1024 * 1024
+MAX_FILE = 16 * 1024 * 1024
+MAX_TOTAL = 64 * 1024 * 1024
+MAX_FILES = 1000
+
+
+def read_line(stream):
+    raw = stream.readline(4097)
+    if not raw or len(raw) > 4096 or not raw.endswith(b"\n"):
+        raise ValueError("Invalid, missing, or oversized LF header")
+    try:
+        return raw[:-1].decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Header must be ASCII") from exc
+
+
+def read_exact(stream, length):
+    if length < 0 or length > MAX_TOTAL:
+        raise ValueError("Payload length outside allowed limit")
+    data = stream.read(length)
+    if len(data) != length or stream.read(1) != b"\n":
+        raise ValueError("Truncated payload or missing framing LF")
+    return data
+
+
+def safe_relative_path(name):
+    if not isinstance(name, str) or not name or "\x00" in name or "\\" in name:
+        raise ValueError("Invalid path")
+    if name.startswith("/") or re.match(r"^[A-Za-z]:", name):
+        raise ValueError("Absolute paths are forbidden")
+    parts = name.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError("Unsafe path component")
+    path = PurePosixPath(name)
+    if path.is_absolute():
+        raise ValueError("Absolute paths are forbidden")
+    return parts
+
+
+def parse_bundle(bundle_path):
+    records = {}
+    total = 0
+    with open(bundle_path, "rb") as stream:
+        if read_line(stream) != MAGIC:
+            raise ValueError("Unsupported bundle format")
+        header = read_line(stream).split("|")
+        if len(header) != 3 or header[0] != "@@@MANIFEST":
+            raise ValueError("Invalid manifest header")
+        manifest_length = int(header[1])
+        if manifest_length > MAX_MANIFEST:
+            raise ValueError("Manifest too large")
+        raw_manifest = read_exact(stream, manifest_length)
+        if hashlib.sha256(raw_manifest).hexdigest() != header[2]:
+            raise ValueError("Manifest hash mismatch")
+        manifest = json.loads(raw_manifest.decode("utf-8"))
+        if not isinstance(manifest, dict) or manifest.get("bundle_format_version") != 1:
+            raise ValueError("Unsupported manifest schema")
+        declared = manifest.get("files")
+        if not isinstance(declared, list) or len(declared) > MAX_FILES:
+            raise ValueError("Invalid manifest file list")
+        declared_by_path = {}
+        folded_paths = set()
+        for item in declared:
+            if not isinstance(item, dict):
+                raise ValueError("Invalid manifest entry")
+            name = item.get("path")
+            safe_relative_path(name)
+            folded = name.casefold()
+            if name in declared_by_path or folded in folded_paths:
+                raise ValueError("Duplicate or case-colliding manifest path: " + name)
+            folded_paths.add(folded)
+            declared_by_path[name] = item
+
+        while True:
+            line = read_line(stream)
+            if line == "@@@END_BUNDLE":
+                if stream.read(1):
+                    raise ValueError("Trailing data after bundle terminator")
+                break
+            fields = line.split("|")
+            if len(fields) != 6 or fields[0] != "@@@FILE":
+                raise ValueError("Invalid file header")
+            _, name, encoding, length_text, digest, kind = fields
+            safe_relative_path(name)
+            if name in records:
+                raise ValueError("Duplicate payload path: " + name)
+            if name not in declared_by_path:
+                raise ValueError("Undeclared payload: " + name)
+            length = int(length_text)
+            if length > MAX_FILE:
+                raise ValueError("File too large: " + name)
+            total += length
+            if total > MAX_TOTAL:
+                raise ValueError("Bundle exceeds total size limit")
+            data = read_exact(stream, length)
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError("Payload hash mismatch: " + name)
+            if encoding != "utf8":
+                raise ValueError("Unsupported encoding: " + encoding)
+            data.decode("utf-8")
+            item = declared_by_path[name]
+            if item.get("byte_length") != length or item.get("sha256") != digest:
+                raise ValueError("Manifest/payload metadata mismatch: " + name)
+            if item.get("encoding") != encoding:
+                raise ValueError("Manifest encoding mismatch: " + name)
+            records[name] = data
+
+    if set(records) != set(declared_by_path):
+        raise ValueError("Manifest and payload path sets differ")
+    return records
+
+
 def main():
- a=argparse.ArgumentParser();a.add_argument("bundle");a.add_argument("--output",default="sedrazavi-build");a.add_argument("--dry-run",action="store_true");a.add_argument("--force",action="store_true");o=a.parse_args()
- with open(o.bundle,"rb") as f:
-  if line(f)!=MAGIC: raise ValueError("Unsupported bundle")
-  p=line(f).split("|")
-  if len(p)!=3 or p[0]!="@@@MANIFEST": raise ValueError("Invalid manifest header")
-  raw=exact(f,int(p[1]))
-  if hashlib.sha256(raw).hexdigest()!=p[2]: raise ValueError("Manifest hash mismatch")
-  m=json.loads(raw.decode("utf-8")); records={}
-  while True:
-   h=line(f)
-   if h=="@@@END_BUNDLE":
-    if f.read(1): raise ValueError("Trailing data")
-    break
-   p=h.split("|")
-   if len(p)!=6 or p[0]!="@@@FILE": raise ValueError("Invalid file header")
-   _,name,enc,n,digest,kind=p
-   if name in records: raise ValueError("Duplicate path")
-   data=exact(f,int(n))
-   if hashlib.sha256(data).hexdigest()!=digest: raise ValueError("Hash mismatch: "+name)
-   if enc!="utf8": raise ValueError("Unsupported encoding")
-   data.decode("utf-8")
-   records[name]=data
- expected={x["path"] for x in m["files"]}
- if expected!=set(records): raise ValueError("Manifest records mismatch")
- root=Path(o.output)
- if root.exists() and any(root.iterdir()) and not o.force: raise SystemExit("Output not empty; use a fresh folder or --force after backup")
- for name,data in records.items():
-  q=name.replace("\\","/")
-  if q.startswith("/") or re.match(r"^[A-Za-z]:",q) or any(x in ("..",".","") for x in q.split("/")) or "\x00" in q: raise ValueError("Unsafe path: "+name)
-  target=root.joinpath(*q.split("/"))
-  if o.dry_run: print("WOULD WRITE",name,len(data)); continue
-  target.parent.mkdir(parents=True,exist_ok=True)
-  if target.exists() and not o.force: raise ValueError("Refusing overwrite: "+str(target))
-  target.write_bytes(data);print("WROTE",name,len(data))
- print("Validated",len(records),"files; dry-run" if o.dry_run else "files extracted")
-if __name__=="__main__":
- try: main()
- except Exception as e: print("ERROR:",e,file=sys.stderr);sys.exit(2)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("bundle")
+    parser.add_argument("--output", default="sedrazavi-build")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    records = parse_bundle(args.bundle)
+    destination = Path(args.output).expanduser().absolute()
+    if destination.exists():
+        raise ValueError("Output path already exists; choose a new empty destination")
+    parent = destination.parent
+    parent.mkdir(parents=True, exist_ok=True)
+
+    if args.dry_run:
+        for name, data in sorted(records.items()):
+            print("WOULD WRITE", name, len(data))
+        print("Validated", len(records), "files; no files written")
+        return
+
+    staging = Path(tempfile.mkdtemp(prefix=".sedrazavi-stage-", dir=str(parent)))
+    try:
+        for name, data in records.items():
+            parts = safe_relative_path(name)
+            target = staging.joinpath(*parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        # The destination must not exist. A same-filesystem rename publishes
+        # the fully validated tree atomically instead of exposing partial files.
+        if destination.exists():
+            raise ValueError("Output path appeared during extraction")
+        os.replace(str(staging), str(destination))
+        print("Extracted", len(records), "validated files to", destination)
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging)
+        raise
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("ERROR:", exc, file=sys.stderr)
+        sys.exit(2)
 
 @@@END_BUNDLE
