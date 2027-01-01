@@ -495,3 +495,69 @@ I. **Traceability:** هر requirement به Design Decision → Module/File → T
 پس از تأیید صاحب پروژه، schema/extractor ساخته، pilot اجرا و سپس migration کل سورس مرحله‌ای انجام شود.
 
 **معیار نهایی:** یک سند متنی واحد و versioned که تمام سورس‌های متنی را با مسیر و hash قابل اثبات بازسازی کند؛ و در عین حال خروجی استاندارد، امن، قابل نصب، قابل توسعه با Elementor/Gutenberg، قابل تست، قابل انتقال و قابل نگهداری باقی بماند.
+
+
+---
+
+## 19. تکمیل حاصل از چرخه‌های ممیزی و ابهام‌زدایی اجرایی
+
+### 19.1 یافته‌های دور اول — Grammar، lifecycle و مقیاس‌پذیری
+بازبینی خصمانه نسخه اولیه نشان داد موارد زیر باید صریح‌تر شوند:
+
+1. **معنای bytes و hash مبهم بود.** اصلاح: bytes و SHA-256 همیشه روی محتوای decoded نهایی فایل محاسبه شوند؛ اگر encoding=base64 است ابتدا decode و سپس اندازه/hash بررسی شود. برای UTF-8، byte count روی UTF-8 bytes است، نه تعداد character.
+2. **حذف فایل از master تعریف نشده بود.** اصلاح: هر حذف باید tombstone record با path، آخرین hash شناخته‌شده، دلیل، revision و تأیید باشد؛ حذف فایل از متن بدون tombstone ممنوع. استخراج عادی هیچ‌گاه delete نمی‌کند. حذف فقط با دستور صریح و allowlist جداگانه پس از dry-run انجام می‌شود.
+3. **Git symlink و executable bit تعیین تکلیف نشده بود.** اصلاح: file type شامل regular، symlink و executable باشد؛ symlink فقط با target نسبی داخل root مجاز و با policy جداگانه. mode فقط از allowlist محدود پذیرفته شود؛ setuid/setgid/sticky و device/socket/FIFO ممنوع.
+4. **ساختار dependency کافی نبود.** اصلاح: dependencyها typed و versioned شوند؛ build graph باید cycle را تشخیص دهد، ترتیب build را deterministic کند و external dependencyها را به lockfile و provenance متصل کند.
+5. **محدودیت اندازه master روشن نبود.** اصلاح: قبل از مهاجرت baseline size محاسبه شود؛ GitHub برای فایل‌های بزرگ محدودیت دارد و یک فایل مادر ممکن است از سقف عملی یا محدودیت GitHub عبور کند. سقف عملی اولیه 50 MiB هشدار و 80 MiB hard gate پیشنهادی است؛ سقف قطعی پس از اندازه‌گیری واقعی و بررسی سیاست GitHub تثبیت شود. اگر master از سقف عبور کرد، مهاجرت متوقف و گزینه‌های حفظ یک فایل (فشرده‌سازی متنی/base64 یا storage مناسب) با اثر بر readability، diff، review و CI ارزیابی شود؛ بدون تأیید صاحب پروژه چند master shard ساخته نشود.
+6. **تغییر case-only یا Unicode normalization pathها** ممکن بود روی سیستم‌عامل‌ها نتیجه متفاوت دهد. اصلاح: path canonicalization با Unicode NFC، ممنوعیت backslash، کنترل reserved names، case-fold collision check و تست روی filesystemهای پشتیبانی‌شده.
+7. **فایل‌های بزرگ و extraction هم‌زمان** نیازمند کنترل بود. اصلاح: streaming، سقف record، lock اتمیک، journal، fsync در صورت پشتیبانی، و failure recovery اجباری.
+8. **سیاست recordهای generated** مبهم بود. اصلاح: master مرجع recipe/manifest تولید است؛ generated payload فقط وقتی صریحاً لازم و immutable باشد ثبت می‌شود. خروجی‌های build معمولی نباید duplicate source شوند.
+
+### 19.2 اصلاحات نهایی grammar
+- هر رکورد دارای record_id پایدار و یکتا باشد.
+- مسیرها canonical و نسبت به repository root باشند.
+- payload length و digest مربوط به bytes decoded باشند.
+- newline normalization خودکار ممنوع؛ محتوای فایل باید byte-exact حفظ شود.
+- برای فایل خالی نیز رکورد و hash معتبر لازم است.
+- برای فایل UTF-8 نامعتبر، encoding=base64 الزامی است.
+- هر رکورد شامل operation=write|tombstone و نوع فایل باشد.
+- tombstone فقط با last_known_sha256 و reason پذیرفته شود.
+- duplicate record_id یا path در یک revision رد شود.
+- parser باید record order را حفظ کند، اما build plan را از dependency graph تولید کند.
+- manifest شامل schema_version، master_revision، project_id، declared_file_count، declared_payload_bytes و aggregate_digest باشد.
+- aggregate_digest از فهرست مرتب‌شده path + operation + payload digest ساخته شود.
+- هر گونه metadata ناشناخته یا field تکراری باید بر اساس schema رد شود، نه اینکه silently ignore شود.
+
+### 19.3 چرخه دوم — Threat model و operational audit
+بازبینی مجدد با فرض حمله و خرابی موارد زیر را به‌عنوان گیت قطعی تثبیت کرد:
+
+1. parser هیچ‌گاه path را قبل از canonicalization و validation به filesystem نمی‌فرستد.
+2. استخراج در یک staging directory تازه، با permission محدود و بدون symlink-following انجام می‌شود.
+3. قبل از promotion، تمام فایل‌ها دوباره hash و path-check می‌شوند.
+4. race/TOCTOU با directory handle امن و عملیات atomic تا حد پشتیبانی پلتفرم مهار می‌شود؛ اگر پلتفرم این ضمانت را ندهد، extraction به آن محیط BLOCKED است.
+5. overwrite فایل موجود فقط با compare-and-swap بر اساس last-known hash مجاز است.
+6. حذف واقعی هیچ‌گاه بخشی از extract عادی نیست.
+7. مالکیت فایل‌ها، modeها و symlink targetها با allowlist کنترل می‌شوند.
+8. lock باید stale-lock recovery امن داشته باشد؛ دو writer هم‌زمان مجاز نیستند.
+9. journal باید امکان تشخیص commit کامل/ناقص را بدهد و داده محرمانه نداشته باشد.
+10. CI از synthetic fixtures استفاده می‌کند و secrets را به parser tests نمی‌دهد.
+11. dependency lockfiles، license، provenance و checksum برای ابزارهای build ثبت شوند.
+12. build reproducibility علاوه بر ZIP، خروجی استخراج‌شده و generated manifests را نیز پوشش دهد.
+
+### 19.4 دور نهایی Traceability و UX
+- هر requirement دارای ID پایدار باشد؛ شناسه‌ها با تغییر عنوان عوض نشوند.
+- هر requirement به decision، owner/module، test و evidence متصل باشد.
+- در داشبورد/گزارش CLI، statusها با رنگ تنها منتقل نشوند و متن/آیکون نیز داشته باشند.
+- گزارش‌های فارسی و RTL در UI/CLI به شکل خوانا باشند؛ مسیر فایل‌ها و شناسه‌های فنی با جهت مناسب نمایش داده شوند.
+- CLI باید progress، cancel امن و خلاصه قابل فهم داشته باشد؛ cancel نباید staging معتبر قبلی را خراب کند.
+- خطاها باید actionable باشند و کاربر را به file path و rule مربوط هدایت کنند.
+- گزارش accessibility و performance باید با شرایط تست و نسخه ابزار همراه باشد.
+
+### 19.5 نتیجه چرخه‌ها و حد کفایت
+**چرخه 1:** یافته‌های grammar، deletion semantics، symlink/mode، dependency graph، size ceiling و path normalization شناسایی و در همین سند ادغام شد.
+
+**چرخه 2:** سند اصلاح‌شده دوباره از منظر threat model، crash recovery، TOCTOU، concurrency، generated artifacts، provenance، traceability و UX بررسی شد. الزامات بالا به متن اضافه شدند.
+
+**چرخه Traceability:** زنجیره Requirement → Decision → Module/File → Test → Evidence → Acceptance به‌عنوان الزام اجرایی تثبیت شد.
+
+**وضعیت:** این سند در سطح طراحی و specification برای شروع فاز schema/prototype کفایت اولیه دارد؛ اما هنوز schema رسمی، parser، extractor، pilot و آزمون مستقل پیاده‌سازی نشده‌اند. بازبینی مستقل بیرونی انجام نشده است. پیش از انتقال کل مخزن، باید prototype با fixtures واقعی ساخته و توسط reviewer انسانی/مستقل بررسی شود. هر finding تازه باید به نسخه بعدی همین سند اضافه شود.
