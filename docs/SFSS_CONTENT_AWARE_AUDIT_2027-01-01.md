@@ -78,3 +78,26 @@
 **Source allowlist: NOT READY.**  
 **Full master creation: NOT STARTED.**  
 **Repository migration: BLOCKED تا عبور از گیت‌های بالا.**
+
+
+---
+
+## Updated content-aware snapshot — 01bd3776
+
+A second, refined scan was executed after correcting public media classification. This snapshot supersedes the 1,473-file figures above for current planning.
+
+- Revision: '6dcca943db4c6263cdcd9ae3372b37227ab8a23e'
+- Run: '53186480368'; artifact: '18421065447'
+- Tracked files: 1,513
+- Text/source candidates: 929 files, 11,794,492 bytes
+- Documentation/evidence: 49 files, 5,203,622 bytes
+- Generated/package candidates: 492 files, 91,849,316 bytes
+- Binary/unknown assets: 43 files, 10,425,679 bytes
+- Total tracked payload: 119,273,109 bytes (113.75 MiB)
+- Unique text+docs blobs: 890, 16,552,890 bytes (15.79 MiB)
+- Estimated Base64 payload for unique text+docs: 21.05 MiB before metadata
+- Duplicate blob groups: 272
+- Scan errors: zero
+- High-confidence secret-pattern findings: zero (not proof of absence)
+
+Public source media such as 'public/logo.png' and 'public/screenshot.png' are now correctly treated as binary assets rather than generated bundles. The latter are duplicate copies and should share a single blob in the eventual master.
