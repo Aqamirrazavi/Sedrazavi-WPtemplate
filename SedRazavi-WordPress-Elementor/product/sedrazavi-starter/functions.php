@@ -10,6 +10,24 @@ function sedrazavi_starter_setup() {
 }
 add_action('after_setup_theme','sedrazavi_starter_setup');
 function sedrazavi_starter_assets() {
-    wp_enqueue_style('sedrazavi-starter', get_stylesheet_uri(), array(), '0.1.0');
+    wp_enqueue_style('sedrazavi-starter', get_stylesheet_uri(), array(), '0.1.1');
+    wp_enqueue_script('sedrazavi-starter', get_template_directory_uri().'/assets/js/theme.js', array(), '0.1.1', true);
 }
 add_action('wp_enqueue_scripts','sedrazavi_starter_assets');
+
+class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
+    public function start_lvl(&$output, $depth = 0, $args = null) {
+        $classes = $depth === 0 ? 'sub-menu sr-mega-panel' : 'sub-menu';
+        $output .= '<ul class="'.esc_attr($classes).'">';
+    }
+    public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0) {
+        $classes = empty($item->classes) ? array() : (array) $item->classes;
+        $has_children = in_array('menu-item-has-children', $classes, true);
+        $class_names = trim(implode(' ', array_map('sanitize_html_class', $classes)));
+        $output .= '<li class="'.esc_attr($class_names).'">';
+        $attributes = ' href="'.esc_url($item->url).'"';
+        if ($has_children && $depth === 0) { $attributes .= ' aria-haspopup="true"'; }
+        $output .= '<a'.$attributes.'>'.esc_html($item->title).'</a>';
+    }
+    public function end_el(&$output, $item, $depth = 0, $args = null) { $output .= '</li>'; }
+}
