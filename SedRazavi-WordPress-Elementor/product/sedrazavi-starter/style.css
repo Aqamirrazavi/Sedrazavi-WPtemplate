@@ -23,7 +23,7 @@ img{max-width:100%;height:auto}
 .sr-nav a{color:var(--sr-white);text-decoration:none;font-size:.94rem}
 .sr-nav a:hover,.sr-nav a:focus-visible{color:var(--sr-cyan)}
 .sr-hero{position:relative;overflow:hidden;padding:clamp(80px,12vw,160px) 0;background:radial-gradient(ellipse at 80% 15%,rgba(53,215,208,.16),transparent 34%),linear-gradient(135deg,#071522 15%,#0c2639 100%)}
-.sr-hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(140,233,226,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(140,233,226,.045) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 90%);pointer-events:none}
+.sr-hero:before{content:"";position:absolute;inset:0;background-image:url("assets/images/cyber-grid.svg"),linear-gradient(rgba(140,233,226,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(140,233,226,.045) 1px,transparent 1px);background-size:cover,44px 44px,44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 90%);pointer-events:none}
 .sr-hero-content{position:relative;max-width:850px}
 .sr-kicker{display:inline-flex;align-items:center;gap:10px;color:var(--sr-cyan);font-size:.82rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .sr-kicker:before{content:"";width:28px;height:1px;background:currentColor}
