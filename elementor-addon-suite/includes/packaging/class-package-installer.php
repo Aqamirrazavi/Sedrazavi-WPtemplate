@@ -345,7 +345,7 @@ class Package_Installer {
         }
         try {
             $staging_dir = $target_parent . DIRECTORY_SEPARATOR . '.uas-stage-' . $clean_slug . '-' . bin2hex(random_bytes(8));
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             return ['success' => false, 'stage' => 'secure_random_unavailable', 'error' => 'تولید شناسه امن برای فضای موقت نصب ممکن نشد.'];
         }
         if (!@mkdir($staging_dir, 0700) || is_link($staging_dir)) {
