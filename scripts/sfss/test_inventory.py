@@ -24,5 +24,10 @@ class InventoryTests(unittest.TestCase):
         self.assertIn("github-token",result["secret_finding_categories"])
         self.assertNotIn(secret,str(result))
 
+
+    def test_reproducible_mirrors_are_generated_candidates(self):
+        self.assertEqual(inventory.classify_path("standalone-themes/sedrazavi-legal-theme/style.css",True),"generated_or_package_candidate")
+        self.assertEqual(inventory.classify_path("src/data/wordPressThemeFiles.ts",True),"generated_or_package_candidate")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
