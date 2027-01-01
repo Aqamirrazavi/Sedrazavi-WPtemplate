@@ -15,12 +15,13 @@ A full-project master must not silently omit any tracked path. It must account f
 
 ## Decision
 
-Design **SFSS schema v2** with four explicit path-bearing record classes:
+Design **SFSS schema v2** with five explicit path-bearing record classes:
 
 1. **file** — canonical UTF-8 source/config/docs/tests; bytes embedded in a deduplicated blob.
 2. **asset** — approved binary/media/font asset; bytes embedded as a deduplicated blob when within limits, otherwise a signed external-asset reference with immutable object key, size, SHA-256, MIME, license, provenance and storage policy.
 3. **generated** — generated output path; no duplicate payload. Record generator ID, generator script path, input paths and hashes, toolchain/lockfile reference, output mode, expected size and expected SHA-256.
-4. **tombstone** — proposed removal only; never deletes during ordinary extraction.
+4. **excluded** — tracked path intentionally omitted from payload, with an explicit policy ID, reason, owner and review evidence. It is not silently ignored.
+5. **tombstone** — proposed removal only; never deletes during ordinary extraction.
 
 Every tracked Git path must have exactly one disposition. Manifest totals must reconcile:
 - tracked path count;
@@ -32,6 +33,15 @@ Every tracked Git path must have exactly one disposition. Manifest totals must r
 - explicitly ignored paths with a reason and owner.
 
 A path cannot appear in multiple classes.
+
+### Excluded record contract
+- repository-relative path;
+- stable exclusion policy ID;
+- reason and owning module;
+- source revision and review evidence;
+- optional size/hash metadata only when safe and useful.
+
+Exclusions must be explicit, reviewed and time-bounded where possible. Secrets, credentials, customer data, licensed content without rights, unsupported special files and out-of-scope generated artifacts may be excluded only with a recorded reason. A blanket wildcard exclusion without a bounded owner-reviewed policy is prohibited.
 
 ## Asset record contract
 
