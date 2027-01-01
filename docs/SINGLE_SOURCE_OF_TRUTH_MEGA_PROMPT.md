@@ -730,3 +730,29 @@ Manifest آزمایشی:
 6. full master فقط پس از count/bytes/hash/mode reconciliation و تأیید انسانی ساخته شود.
 
 **نتیجه:** feasibility برای یک master واحد متنی قوی‌تر شده و pilot موفق است؛ full migration همچنان مجاز نیست.
+
+
+---
+
+## 23. آخرین وضعیت Productization و runtime
+
+روی latest-head run '53186106839':
+- Static, TypeScript, regression and package checks: **SUCCESS**.
+- TypeScript validation: PASS.
+- PHP syntax and MCP bridge contract: PASS.
+- Generated WordPress source mirrors reproducibility (دو بار sync:all و hash compare): PASS.
+- React/WordPress assets build: PASS.
+- Standalone theme mirrors generation: PASS.
+- Canonical theme/plugin ZIP packaging: PASS.
+- Full regression suite: PASS.
+- Private artifact storage isolation/integrity: PASS.
+- Release checksums and package existence: PASS.
+- Upload of canonical package artifacts: PASS.
+
+Clean WordPress and Elementor runtime در همان run هنوز در حال اجرا بود؛ Legal Core runtime run '53186106983' نیز در آخرین مشاهده در جریان بود. بنابراین فقط static/build/package job را SUCCESS می‌دانیم، نه کل Productization یا تمام runtime matrix را.
+
+### تصمیم
+1. generated mirror files از canonical source حذف محتوایی می‌شوند، اما generator scripts و inputs در master می‌مانند.
+2. dev/build قبل از Vite، sync:all اجرا می‌کنند.
+3. standalone theme mirrors در CI از generator ساخته می‌شوند.
+4. full master تا پایان runtime gateها، source-owner review، asset/license registry و pilot بزرگ‌تر ساخته نمی‌شود.
