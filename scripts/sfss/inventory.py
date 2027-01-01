@@ -65,7 +65,7 @@ def build_inventory(root: Path) -> dict:
             continue
         except sfss.SFSSException as exc:
             message=str(exc)
-            if "symlink or non-directory" in message:
+            if "symlink or non-directory" in message or "not a regular file" in message:
                 cls,reason="symlink_or_special","unsafe_path"
             elif "exceeds per-file byte limit" in message:
                 cls,reason="oversized_unscanned","over_limit"
@@ -115,9 +115,13 @@ def main(argv=None):
             if args.output.exists() or args.output.is_symlink():
                 raise sfss.SFSSException("inventory output must be a new file")
             args.output.parent.mkdir(parents=True,exist_ok=True)
-            temp=args.output.with_name("."+args.output.name+".tmp")
-            temp.write_text(rendered,encoding="utf-8",newline="\n")
-            os.replace(temp,args.output)
+            fd,temp_name=__import__("tempfile").mkstemp(prefix="."+args.output.name+".",dir=args.output.parent)
+            temp=Path(temp_name)
+            with os.fdopen(fd,"w",encoding="utf-8",newline="\n") as stream:
+                stream.write(rendered)
+                stream.flush()
+                os.fsync(stream.fileno())
+            sfss._rename_noreplace(temp,args.output)
         else:
             sys.stdout.write(rendered)
         return 0
