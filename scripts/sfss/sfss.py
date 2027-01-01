@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Secure, dependency-free JSONL source-master validator and extractor (SFSS v1)."""
 from __future__ import annotations
-import argparse, base64, binascii, ctypes, hashlib, json, os, re, shutil, stat, sys, tempfile, unicodedata
+import argparse, base64, binascii, ctypes, errno, hashlib, json, os, re, shutil, stat, sys, tempfile, unicodedata
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -307,7 +307,50 @@ SECRET_PATTERNS = [
     ("embedded-api-secret", re.compile(r"""(?i)\b(?:api[_-]?key|client[_-]?secret|access[_-]?token)\b\s*[:=]\s*['"][A-Za-z0-9/+_=.-]{24,}['"]""")),
 ]
 
+
+def _read_regular_file_no_follow(root: Path, rel: str) -> bytes:
+    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+        raise SFSSException("secure no-follow source reads are unavailable on this platform")
+    parts = rel.split("/")
+    root_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    current_fd = root_fd
+    opened_dirs = []
+    try:
+        for segment in parts[:-1]:
+            next_fd = os.open(segment, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=current_fd)
+            opened_dirs.append(next_fd)
+            current_fd = next_fd
+        file_fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=current_fd)
+        try:
+            st = os.fstat(file_fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise SFSSException(f"pack source is not a regular file: {rel}")
+            if st.st_size > MAX_BLOB_BYTES:
+                raise SFSSException(f"pack source exceeds per-file byte limit: {rel}")
+            chunks, total = [], 0
+            while True:
+                chunk = os.read(file_fd, min(1024 * 1024, MAX_BLOB_BYTES + 1 - total))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                total += len(chunk)
+                if total > MAX_BLOB_BYTES:
+                    raise SFSSException(f"pack source exceeds per-file byte limit: {rel}")
+            return b"".join(chunks)
+        finally:
+            os.close(file_fd)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise SFSSException(f"symlink or non-directory source path rejected: {rel}") from exc
+        raise
+    finally:
+        for fd in reversed(opened_dirs):
+            os.close(fd)
+        os.close(root_fd)
+
 def _manifest_json(path: Path) -> dict:
+    if path.is_symlink() or not path.is_file():
+        raise SFSSException("pack manifest must be a regular non-symlink file")
     raw = path.read_bytes()
     if len(raw) > 4 * 1024 * 1024 or raw.startswith(b"\xef\xbb\xbf"):
         raise SFSSException("pack manifest exceeds 4 MiB or contains UTF-8 BOM")
@@ -335,6 +378,8 @@ def pack_master(root: Path, manifest_path: Path, output: Path) -> dict:
     root = root.resolve(strict=True)
     files, blobs = [], {}
     for index, item in enumerate(spec["files"], 1):
+        if not isinstance(item, dict):
+            raise SFSSException(f"pack entry {index}: expected object")
         _exact_keys(item, {"path", "kind", "language", "mode", "owner", "generated", "depends"}, index)
         rel = validate_path(item["path"], index)
         if not isinstance(item["kind"], str) or item["kind"] not in KINDS:
@@ -353,21 +398,7 @@ def pack_master(root: Path, manifest_path: Path, output: Path) -> dict:
         if depends != sorted(set(depends)):
             raise SFSSException(f"pack entry {rel}: dependencies must be sorted and unique")
 
-        candidate = root
-        parts = rel.split("/")
-        for segment in parts:
-            candidate = candidate / segment
-            try:
-                st = candidate.lstat()
-            except FileNotFoundError as exc:
-                raise SFSSException(f"pack source file is missing: {rel}") from exc
-            if stat.S_ISLNK(st.st_mode):
-                raise SFSSException(f"pack source path contains a symlink: {rel}")
-        if not stat.S_ISREG(st.st_mode):
-            raise SFSSException(f"pack source is not a regular file: {rel}")
-        data = candidate.read_bytes()
-        if len(data) > MAX_BLOB_BYTES:
-            raise SFSSException(f"pack source exceeds per-file byte limit: {rel}")
+        data = _read_regular_file_no_follow(root, rel)
         try:
             text = data.decode("utf-8", "strict")
         except UnicodeDecodeError as exc:
