@@ -12,7 +12,7 @@ def classify_path(path: str, is_text: bool, is_symlink: bool = False) -> str:
     lower=path.lower()
     if is_symlink:
         return "symlink_or_special"
-    if lower.startswith(("public/","artifacts/")) or "/app-dist/" in lower or lower.startswith("app-dist/") or "/dist/" in lower or lower.endswith(".zip"):
+    if lower.startswith(("public/","artifacts/","standalone-themes/")) or lower in {"src/data/wordpresspluginfiles.ts","src/data/wordpressthemefiles.ts"} or "/app-dist/" in lower or lower.startswith("app-dist/") or "/dist/" in lower or lower.endswith(".zip"):
         return "generated_or_package_candidate"
     if lower.startswith(("docs/","qa/","release/")):
         return "documentation_or_evidence"
