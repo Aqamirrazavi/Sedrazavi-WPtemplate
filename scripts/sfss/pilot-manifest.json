@@ -1,0 +1,95 @@
+{
+  "schema": "sfss-pack/1",
+  "project_id": "sedrazavi-wptemplate-sfss-pilot",
+  "revision": "pilot-2027-01-01",
+  "files": [
+    {
+      "path": ".github/workflows/sfss-quality.yml",
+      "kind": "config",
+      "language": "yaml",
+      "mode": "0644",
+      "owner": "sfss-ci",
+      "generated": false,
+      "depends": []
+    },
+    {
+      "path": "docs/SFSS_CONTENT_AWARE_AUDIT_2027-01-01.md",
+      "kind": "docs",
+      "language": "markdown",
+      "mode": "0644",
+      "owner": "sfss-docs",
+      "generated": false,
+      "depends": []
+    },
+    {
+      "path": "docs/SFSS_SCHEMA.md",
+      "kind": "docs",
+      "language": "markdown",
+      "mode": "0644",
+      "owner": "sfss-docs",
+      "generated": false,
+      "depends": []
+    },
+    {
+      "path": "package.json",
+      "kind": "config",
+      "language": "json",
+      "mode": "0644",
+      "owner": "root-build-config",
+      "generated": false,
+      "depends": []
+    },
+    {
+      "path": "scripts/sfss/inventory.py",
+      "kind": "source",
+      "language": "python",
+      "mode": "0644",
+      "owner": "sfss-tooling",
+      "generated": false,
+      "depends": [
+        "scripts/sfss/sfss.py"
+      ]
+    },
+    {
+      "path": "scripts/sfss/pilot-manifest.json",
+      "kind": "config",
+      "language": "json",
+      "mode": "0644",
+      "owner": "sfss-tooling",
+      "generated": false,
+      "depends": []
+    },
+    {
+      "path": "scripts/sfss/sfss.py",
+      "kind": "source",
+      "language": "python",
+      "mode": "0644",
+      "owner": "sfss-tooling",
+      "generated": false,
+      "depends": []
+    },
+    {
+      "path": "scripts/sfss/test_inventory.py",
+      "kind": "test",
+      "language": "python",
+      "mode": "0644",
+      "owner": "sfss-tests",
+      "generated": false,
+      "depends": [
+        "scripts/sfss/inventory.py",
+        "scripts/sfss/sfss.py"
+      ]
+    },
+    {
+      "path": "scripts/sfss/test_sfss.py",
+      "kind": "test",
+      "language": "python",
+      "mode": "0644",
+      "owner": "sfss-tests",
+      "generated": false,
+      "depends": [
+        "scripts/sfss/sfss.py"
+      ]
+    }
+  ]
+}
