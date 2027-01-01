@@ -327,7 +327,7 @@ class Package_Manager {
         $res = $this->build_custom_project_bundle($params);
 
         if ($res['success']) {
-            wp_send_json_success($res);
+            wp_send_json_success($this->add_artifact_download_url($res));
         } else {
             wp_send_json_error(['message' => $res['error'] ?? 'خطا در کامپایل بسته سفارشی.']);
         }
