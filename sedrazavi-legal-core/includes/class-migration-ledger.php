@@ -113,20 +113,40 @@ final class SRLC_Migration_Ledger {
         dbDelta($sql_entries);
         dbDelta($sql_events);
 
-        $ready = self::schema_is_ready();
-        if ($ready) {
+        // Verify physical tables before recording the schema version. Do not call
+        // schema_is_ready() here: that method also requires the option we are
+        // about to write, which would create a circular first-install condition.
+        if (!self::schema_tables_are_present()) {
+            return false;
+        }
+
+        $stored_version = (string) get_option(self::OPTION_SCHEMA_VERSION, '');
+        if (self::SCHEMA_VERSION !== $stored_version) {
             update_option(self::OPTION_SCHEMA_VERSION, self::SCHEMA_VERSION, false);
         }
-        return $ready;
+
+        return self::schema_is_ready();
     }
 
-    public static function schema_is_ready() {
+    /**
+     * Verify that all physical ledger tables exist, independent of version state.
+     *
+     * @return bool
+     */
+    private static function schema_tables_are_present() {
         global $wpdb;
         foreach (self::table_names() as $table) {
             $found = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
-            if ($found !== $table) { return false; }
+            if ($found !== $table) {
+                return false;
+            }
         }
-        return self::SCHEMA_VERSION === (string) get_option(self::OPTION_SCHEMA_VERSION, '');
+        return true;
+    }
+
+    public static function schema_is_ready() {
+        return self::schema_tables_are_present()
+            && self::SCHEMA_VERSION === (string) get_option(self::OPTION_SCHEMA_VERSION, '');
     }
 
     public static function get_status() {
