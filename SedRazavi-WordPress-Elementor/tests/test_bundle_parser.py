@@ -83,6 +83,16 @@ class BundleParserTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual((output / "keep.txt").read_text(), "keep")
 
+    def test_payload_kind_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle, output = root / "bundle.md", root / "out"
+            make_bundle(bundle, [("hello.txt", b"hello")])
+            bundle.write_bytes(bundle.read_bytes().replace(b"|text\\n", b"|other\\n", 1))
+            result = self.run_parser(bundle, output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+
     def test_payload_hash_corruption_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
