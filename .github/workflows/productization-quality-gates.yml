@@ -64,7 +64,10 @@ jobs:
       - name: Verify generated WordPress source mirrors are reproducible
         run: |
           bun run sync:all
-          git diff --exit-code -- src/data/wordPressThemeFiles.ts src/data/wordPressPluginFiles.ts
+          sha256sum src/data/wordPressThemeFiles.ts src/data/wordPressPluginFiles.ts > "$RUNNER_TEMP/generated-mirrors.sha256"
+          bun run sync:all
+          sha256sum --check "$RUNNER_TEMP/generated-mirrors.sha256"
+          git diff --check -- src/data/wordPressThemeFiles.ts src/data/wordPressPluginFiles.ts
       - name: Build React and WordPress assets
         run: bun run build
       - name: Generate standalone theme mirrors
