@@ -291,8 +291,21 @@ class SedRazavi_Legal_Matter_Portal {
         if (!$target_matter || !$this->is_document_bound_to_matter($document_id, $target_matter)) {
             return new WP_Error('forbidden_document', 'پرونده یا سند معتبر در گاوصندوق یافت نشد.', ['status' => 403]);
         }
-        if (is_user_logged_in() && !$this->can_access_matter($target_matter, $request, 'user_' . get_current_user_id())) {
-            return new WP_Error('forbidden_access', 'نشست کاربری فعلی مجاز به دریافت این سند نمی‌باشد.', ['status' => 403]);
+        if (!ctype_digit((string) $document_id) || empty($target_matter['post_id'])
+            || !class_exists('SRLC_Document_Vault')) {
+            return new WP_Error('private_vault_document_required', 'این سند در خزانه خصوصی معتبر ثبت نشده است؛ دریافت متوقف شد.', ['status' => 404]);
+        }
+        if (!preg_match('/^(?:user_)?([0-9]+)$/', (string) $client_id, $user_match)) {
+            return new WP_Error('signed_user_invalid', 'هویت کاربر امضاشده معتبر نیست.', ['status' => 403]);
+        }
+        $signed_user_id = absint($user_match[1]);
+        $download = SRLC_Document_Vault::prepare_signed_download(
+            absint($document_id),
+            absint($target_matter['post_id']),
+            $signed_user_id
+        );
+        if (is_wp_error($download)) {
+            return $download;
         }
 
         $this->log_matter_access('document_downloaded', [
@@ -301,14 +314,7 @@ class SedRazavi_Legal_Matter_Portal {
             'matter_id'   => $matter_id,
         ]);
 
-        return rest_ensure_response([
-            'status'        => 'success',
-            'message'       => 'سند با موفقیت احراز هویت شد و آماده دریافت است.',
-            'document_id'   => $document_id,
-            'matter_id'     => $matter_id,
-            'client_id'     => $client_id,
-            'security_mode' => 'vault_isolated',
-        ]);
+        return $download;
     }
 
     /**
