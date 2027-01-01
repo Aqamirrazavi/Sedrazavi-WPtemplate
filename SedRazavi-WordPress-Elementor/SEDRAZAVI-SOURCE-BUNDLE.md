@@ -1,9 +1,9 @@
 SEDRAZAVI_BUNDLE/1
-@@@MANIFEST|5368|6d89da359bb2aaf40bba3bf2c8b463c7c441fbe719170e2bb8e9287cf18dff66
+@@@MANIFEST|5368|4edd49ba723bd850bde19ab0484e2c85f8fca5d492efade7033a63bbcabbfe14
 {
   "bundle_format_version": 1,
   "product_name": "SedRazavi WordPress + Elementor",
-  "product_version": "0.2.0-design-foundation.2",
+  "product_version": "0.2.0-design-foundation.3",
   "schema_version": 1,
   "created_utc": "2027-01-01",
   "build_tool": "tools/sedrazavi_bundle.py",
@@ -149,8 +149,8 @@ SEDRAZAVI_BUNDLE/1
       "path": "tests/test_bundle_parser.py",
       "kind": "python",
       "encoding": "utf8",
-      "byte_length": 6797,
-      "sha256": "dc060eefcf1b761148d801a414be794d32489c06548bb80ba91cd94c6c3dbb49",
+      "byte_length": 6793,
+      "sha256": "46f76ad76ca7b042f09071d6cbffeb8c69727c5a9adad96adb57bee89cd42328",
       "required": true
     },
     {
@@ -747,7 +747,7 @@ img{max-width:100%;height:auto}
 .sr-theme-toggle:hover{transform:rotate(18deg);box-shadow:0 0 22px rgba(53,215,208,.18)}
 @media(prefers-reduced-motion:reduce){.sr-theme-toggle{transition:none}.sr-theme-toggle:hover{transform:none}}
 
-@@@FILE|tests/test_bundle_parser.py|utf8|6797|dc060eefcf1b761148d801a414be794d32489c06548bb80ba91cd94c6c3dbb49|python
+@@@FILE|tests/test_bundle_parser.py|utf8|6793|46f76ad76ca7b042f09071d6cbffeb8c69727c5a9adad96adb57bee89cd42328|python
 import hashlib
 import json
 import subprocess
@@ -868,7 +868,7 @@ class BundleParserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             bundle, output = root / "bundle.md", root / "out"
-            payload = b"alpha\\n@@@FILE|fake|utf8|0|deadbeef|text\\n@@@END_BUNDLE\\n"
+            payload = b"alpha\n@@@FILE|fake|utf8|0|deadbeef|text\n@@@END_BUNDLE\n"
             make_bundle(bundle, [("marker.txt", payload)])
             result = self.run_parser(bundle, output)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -897,7 +897,7 @@ class BundleParserTests(unittest.TestCase):
             root = Path(tmp)
             bundle, output = root / "bundle.md", root / "out"
             make_bundle(bundle, [("hello.txt", b"hello")])
-            raw = bundle.read_bytes().replace(b"hello\\n@@@END_BUNDLE", b"hello@@@END_BUNDLE")
+            raw = bundle.read_bytes().replace(b"hello\n@@@END_BUNDLE", b"hello@@@END_BUNDLE")
             bundle.write_bytes(raw)
             result = self.run_parser(bundle, output)
             self.assertNotEqual(result.returncode, 0)
