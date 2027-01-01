@@ -368,10 +368,12 @@ assert(
 );
 
 assert(
-  packagingSubFiles.length === 6 &&
+  packagingSubFiles.length >= 7 &&
+  packagingSubFiles.includes('class-private-artifact-storage.php') &&
   packageManagerContent.includes('compute_file_checksums') &&
-  packageManagerContent.includes('verify_manifest_checksums'),
-  'Package Manager decomposed into 6 single-responsibility modules with per-file SHA-256 verification'
+  packageManagerContent.includes('verify_manifest_checksums') &&
+  packageManagerContent.includes('class-private-artifact-storage.php'),
+  'Package Manager retains modular packaging services, loads private artifact storage, and verifies per-file SHA-256 checksums'
 );
 
 const githubSyncCode = fs.readFileSync(path.join(__dirname, '../sedrazavi-companion/includes/class-github-sync.php'), 'utf8');
@@ -453,10 +455,11 @@ assert(
 const pkgInstallerCode = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-installer.php'), 'utf8');
 assert(
   pkgInstallerCode.includes("'conflict_exists'") &&
-  pkgInstallerCode.includes("'backup_failed'") &&
+  pkgInstallerCode.includes("'secure_backup_storage_unavailable'") &&
   pkgInstallerCode.includes("'activation_failed'") &&
-  pkgInstallerCode.includes('rollback_package_installation'),
-  'Stage 2 Package_Installer enforces overwrite conflict guard, pre-overwrite backups, activation rollback, and snapshot restoration'
+  pkgInstallerCode.includes('rollback_package_installation') &&
+  pkgInstallerCode.includes('secure_destination_unavailable'),
+  'Stage 2 Package_Installer blocks unsafe overwrite without private backup storage, fails closed on public uploads destinations, and retains activation rollback/snapshot restoration'
 );
 
 const cockpitCompanionPath = path.join(__dirname, '../sedrazavi-companion/includes/class-frontend-cockpit.php');
@@ -717,6 +720,118 @@ assert(
   fs.existsSync(path.join(__dirname, '../docs/AUDIT_DEFECT_LEDGER.md')),
   'Unified Minimum Baseline (WP >= 6.0, PHP >= 7.4) & Source-vs-Build / Defect Ledger documentation verified'
 );
+
+
+ // -------------------------------------------------------------
+ // Test Group 12: Private-First Export Lifecycle & Authenticated Downloads
+ // -------------------------------------------------------------
+ console.log('\\n🔍 Test Group 12: Private-First Export Lifecycle & Authenticated Downloads');
+
+ const privateStorageCode = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-private-artifact-storage.php'), 'utf8');
+ const packageManagerRuntime = fs.readFileSync(packageManagerPath, 'utf8');
+ const adminSettingsJs = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/assets/js/admin-settings.js'), 'utf8');
+
+ assert(
+   exporterCode.includes('create_staging_file()') &&
+   exporterCode.includes('$storage->store($zip_filepath') &&
+   exporterCode.includes('discard_staging_file($zip_filepath)') &&
+   !exporterCode.includes('wp_upload_dir()') &&
+   !exporterCode.includes("'zip_path'") &&
+   !exporterCode.includes("'zip_url'"),
+   'Standalone and custom exporters create ZIPs in private staging and never return public paths or URLs'
+ );
+
+ assert(
+   privateStorageCode.includes('metadata_hmac') &&
+   privateStorageCode.includes('hash_equals($expected_hmac, $provided_hmac)') &&
+   privateStorageCode.includes("'schema_version'=>1") &&
+   privateStorageCode.includes("'key_version'=>'wp-auth-v1'"),
+   'Private artifact metadata is authenticated with versioned HMAC and constant-time comparison'
+ );
+
+ assert(
+   packageManagerRuntime.includes("admin_post_uas_download_artifact") &&
+   packageManagerRuntime.includes("uas_download_artifact_' . $id") &&
+   packageManagerRuntime.includes('$storage->resolve($artifact_id, get_current_user_id())') &&
+   packageManagerRuntime.includes('$storage->delete($artifact_id, get_current_user_id())') &&
+   packageManagerRuntime.includes('X-Content-Type-Options') &&
+   packageManagerRuntime.includes('legacy_zip_path_rejected') &&
+   packageManagerRuntime.includes('is_uploaded_file($upload_tmp)') &&
+   packageManagerRuntime.includes('Private_Artifact_Storage();'),
+   'Private download controller validates owner, nonce, expiry/integrity, streams safely, and deletes one-time artifacts'
+ );
+
+ assert(
+   packageManagerRuntime.includes('$upload_size > 50 * 1024 * 1024') &&
+   packageManagerRuntime.includes('filesize($upload_tmp)') &&
+   packageManagerRuntime.includes("class_exists('finfo')") &&
+   packageManagerRuntime.includes('invalid_package_mime') &&
+   packageManagerRuntime.includes('private_package_staging_failed') &&
+   packageManagerRuntime.includes('legacy_zip_path_rejected'),
+   'REST imports reject arbitrary server paths and enforce uploaded ZIP size, completeness, and detected MIME'
+ );
+
+ assert(
+   packageManagerRuntime.includes("'download_url'") &&
+   adminSettingsJs.includes('data.download_url') &&
+   !adminSettingsJs.includes('data.zip_url'),
+   'Admin UI uses authenticated artifact download URL and no longer links to public ZIP URLs'
+ );
+
+ assert(
+   privateStorageCode.includes('authenticated expired/corrupt artifacts must remain cleanable by their owner') &&
+   privateStorageCode.includes("(int) ($meta['owner_id'] ?? 0) !== absint($owner_id)") &&
+   !privateStorageCode.includes('public function delete($id, $owner_id) {\\n        if (is_wp_error($this->resolve'),
+   'Private artifact deletion authenticates owner and metadata without making expired artifacts undeletable'
+ );
+
+ const exporterRuntimeForCleanup = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-exporter.php'), 'utf8');
+ assert(
+   exporterRuntimeForCleanup.includes("$storage->discard_staging_file($zip_filepath);") &&
+   exporterRuntimeForCleanup.indexOf("if (!class_exists") < exporterRuntimeForCleanup.indexOf("$storage->discard_staging_file($zip_filepath);") ,
+   'Exporter removes private staging files when ZIP support is unavailable'
+ );
+
+ const manifestValidatorRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-manifest-validator.php'), 'utf8');
+ const archiveValidatorRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-archive-security-validator.php'), 'utf8');
+ assert(
+   manifestValidatorRuntime.includes('Every non-manifest file in the archive must be covered by the checksum map') &&
+   manifestValidatorRuntime.includes('فایل «%s» در آرشیو وجود دارد اما در جدول چک‌سام مانیفست ثبت نشده است') &&
+   archiveValidatorRuntime.includes('$seen_names[$canonical_name]') &&
+   archiveValidatorRuntime.includes('نام فایل تکراری یا دارای تفاوت حروف بزرگ و کوچک'),
+   'Archive validation requires complete checksum coverage and rejects duplicate or case-colliding paths'
+ );
+
+ // -------------------------------------------------------------
+ // Test Group 13: Staged Extraction & Atomic Promotion
+ // -------------------------------------------------------------
+ console.log('\\n🔍 Test Group 13: Staged Extraction & Atomic Promotion');
+ const installerRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-installer.php'), 'utf8');
+ assert(
+   installerRuntime.includes('$private_storage->create_install_staging_directory($target_parent)') &&
+   installerRuntime.includes('$private_storage->discard_install_staging_directory($staging_dir)') &&
+   installerRuntime.includes("$full_dest = trailingslashit($staging_dir) . $relative_dest") &&
+   installerRuntime.includes("@rename($staging_dir, rtrim($target_dir") &&
+   installerRuntime.includes("'private_install_staging_unavailable'") &&
+   installerRuntime.includes("'atomic_promotion_failed'") &&
+   privateStorageCode.includes('create_install_staging_directory') &&
+   privateStorageCode.includes('private_install_staging_filesystem_mismatch') &&
+   privateStorageCode.includes("strpos(basename($real), 'uas-install-stage-') !== 0"),
+   'Installer extracts outside the web root on the destination filesystem, promotes complete packages atomically, and cleans verified private staging'
+ );
+
+ // -------------------------------------------------------------
+ // Test Group 14: Rollback Snapshot Scope & Destructive-Action Guard
+ // -------------------------------------------------------------
+ console.log('\\n🔍 Test Group 14: Rollback Snapshot Scope & Destructive-Action Guard');
+ assert(
+   installerRuntime.includes("'rollback_snapshot_unavailable'") &&
+   installerRuntime.includes("'rollback_destination_invalid'") &&
+   installerRuntime.includes('$snapshot_plugin_dir !== $expected_plugin_dir') &&
+   installerRuntime.includes("is_link($expected_plugin_dir)") &&
+   installerRuntime.includes("'secure_backup_storage_unavailable'"),
+   'Rollback refuses missing, mismatched, symlinked, or untrusted backup snapshots before deleting or restoring files'
+ );
 
 console.log('========================================================================');
 console.log(`📊 Test Results: ${passedTests} / ${totalTests} passed`);

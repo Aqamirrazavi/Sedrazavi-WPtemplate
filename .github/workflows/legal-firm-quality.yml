@@ -1,0 +1,44 @@
+name: Legal theme and plugin PHP quality
+on:
+  push:
+    branches:
+      - feat/legal-firm-maximal-design-system
+  pull_request:
+    paths:
+      - 'standalone-themes/sedrazavi-legal-theme/**'
+      - 'sedrazavi-legal-core/**'
+      - '.github/workflows/legal-firm-quality.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Lint legal theme and plugin PHP
+        shell: bash
+        run: |
+          set -euo pipefail
+          find standalone-themes/sedrazavi-legal-theme sedrazavi-legal-core -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Check JavaScript syntax
+        run: node --check sedrazavi-legal-core/assets/js/consultation-nonce.js
+      - name: Test legal case authorization contract
+        run: php sedrazavi-legal-core/tests/access-control-query-test.php
+      - name: Test WordPress custom case capabilities and role matrix
+        run: php tests/test-legal-access-control.php
+      - name: Verify native legal-core architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -nE 'do_shortcode|add_shortcode' sedrazavi-legal-core; then
+            echo "Shortcode API dependency detected in legal core."
+            exit 1
+          fi
+          grep -q "map_case_capabilities" sedrazavi-legal-core/includes/class-access-control.php
+          grep -q "restrict_case_queries" sedrazavi-legal-core/includes/class-access-control.php
+          grep -q "'public'=>false" sedrazavi-legal-core/sedrazavi-legal-core.php

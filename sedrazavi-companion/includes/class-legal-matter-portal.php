@@ -291,8 +291,21 @@ class SedRazavi_Legal_Matter_Portal {
         if (!$target_matter || !$this->is_document_bound_to_matter($document_id, $target_matter)) {
             return new WP_Error('forbidden_document', 'پرونده یا سند معتبر در گاوصندوق یافت نشد.', ['status' => 403]);
         }
-        if (is_user_logged_in() && !$this->can_access_matter($target_matter, $request, 'user_' . get_current_user_id())) {
-            return new WP_Error('forbidden_access', 'نشست کاربری فعلی مجاز به دریافت این سند نمی‌باشد.', ['status' => 403]);
+        if (!ctype_digit((string) $document_id) || empty($target_matter['post_id'])
+            || !class_exists('SRLC_Document_Vault')) {
+            return new WP_Error('private_vault_document_required', 'این سند در خزانه خصوصی معتبر ثبت نشده است؛ دریافت متوقف شد.', ['status' => 404]);
+        }
+        if (!preg_match('/^(?:user_)?([0-9]+)$/', (string) $client_id, $user_match)) {
+            return new WP_Error('signed_user_invalid', 'هویت کاربر امضاشده معتبر نیست.', ['status' => 403]);
+        }
+        $signed_user_id = absint($user_match[1]);
+        $download = SRLC_Document_Vault::prepare_signed_download(
+            absint($document_id),
+            absint($target_matter['post_id']),
+            $signed_user_id
+        );
+        if (is_wp_error($download)) {
+            return $download;
         }
 
         $this->log_matter_access('document_downloaded', [
@@ -301,14 +314,7 @@ class SedRazavi_Legal_Matter_Portal {
             'matter_id'   => $matter_id,
         ]);
 
-        return rest_ensure_response([
-            'status'        => 'success',
-            'message'       => 'سند با موفقیت احراز هویت شد و آماده دریافت است.',
-            'document_id'   => $document_id,
-            'matter_id'     => $matter_id,
-            'client_id'     => $client_id,
-            'security_mode' => 'vault_isolated',
-        ]);
+        return $download;
     }
 
     /**
@@ -370,12 +376,13 @@ class SedRazavi_Legal_Matter_Portal {
                 $matter_id = get_post_meta($pid, '_sedrazavi_case_number', true)
                     ?: get_post_meta($pid, '_case_number', true)
                     ?: ('CASE-' . $pid);
-                $client_uid = (int) (get_post_meta($pid, '_sedrazavi_client_user_id', true)
+                $client_uid = (int) (get_post_meta($pid, '_srlc_client_user_id', true)
+                    ?: get_post_meta($pid, '_sedrazavi_client_user_id', true)
                     ?: get_post_meta($pid, '_client_user_id', true));
-                if ($client_uid <= 0) {
-                    $client_uid = (int) $post->post_author;
-                }
-                $assigned_lawyer_id = (int) get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true);
+                // A record creator is not automatically the represented client.
+                // Missing explicit client linkage must remain unassigned (deny by default).
+                $assigned_lawyer_id = (int) (get_post_meta($pid, '_srlc_assigned_attorney_id', true)
+                    ?: get_post_meta($pid, '_sedrazavi_assigned_lawyer_id', true));
                 $client_id = get_post_meta($pid, '_sedrazavi_client_portal_id', true)
                     ?: ('user_' . $client_uid);
 
@@ -487,29 +494,38 @@ class SedRazavi_Legal_Matter_Portal {
      * Ensure requested document belongs to the target matter ledger or attached CPT post
      */
     private function is_document_bound_to_matter($document_id, array $matter) {
-        $docs = isset($matter['documents']) && is_array($matter['documents']) ? $matter['documents'] : [];
-        if (!empty($docs)) {
-            foreach ($docs as $doc) {
-                if (is_array($doc)) {
-                    $did = (string) ($doc['id'] ?? $doc['document_id'] ?? $doc['file_id'] ?? '');
-                    if ($did !== '' && hash_equals($did, (string) $document_id)) {
-                        return true;
-                    }
-                } elseif ((string) $doc === (string) $document_id) {
-                    return true;
-                }
-            }
+        $document_id = (string) $document_id;
+        if ('' === $document_id) {
             return false;
         }
 
-        if (is_numeric($document_id) && function_exists('get_post')) {
-            $attachment = get_post(absint($document_id));
-            if ($attachment && $attachment->post_type === 'attachment' && !empty($matter['post_id'])) {
-                return (int) $attachment->post_parent === (int) $matter['post_id'];
+        // Numeric WordPress document IDs must refer to the private Legal Core
+        // vault, never to a public Media Library attachment.
+        if (ctype_digit($document_id)) {
+            $document = get_post(absint($document_id));
+            $case_id = isset($matter['post_id']) ? absint($matter['post_id']) : 0;
+            return $document
+                && 'sr_legal_document' === $document->post_type
+                && 'private' === $document->post_status
+                && $case_id > 0
+                && absint(get_post_meta(absint($document_id), '_srlc_case_id', true)) === $case_id;
+        }
+
+        // Legacy/non-numeric vault identifiers are accepted only when the
+        // exact identifier is explicitly present in this matter's manifest.
+        $docs = isset($matter['documents']) && is_array($matter['documents']) ? $matter['documents'] : [];
+        foreach ($docs as $doc) {
+            if (is_array($doc)) {
+                $candidate = (string) ($doc['id'] ?? $doc['document_id'] ?? $doc['file_id'] ?? '');
+            } else {
+                $candidate = (string) $doc;
+            }
+            if ('' !== $candidate && hash_equals($candidate, $document_id)) {
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     private function is_staff_user($request) {

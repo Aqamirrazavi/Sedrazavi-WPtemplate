@@ -1,0 +1,68 @@
+{
+  "schema": "sfss-content-aware-summary/1",
+  "snapshot": {
+    "repository": "Aqamirrazavi/Sedrazavi-WPtemplate",
+    "branch": "feat/legal-firm-maximal-design-system",
+    "revision": "307a0eb22615d60a948c232c88029472c42bf088",
+    "pr_head": "6df1e8f9c6bb02c698bbf57fa0b5061974a8cffb",
+    "run_id": 53187423954,
+    "artifact_id": 18420957252
+  },
+  "totals": {
+    "tracked_files": 1514,
+    "total_bytes": 119285468,
+    "total_mib": 113.77
+  },
+  "classifications": {
+    "text_candidate": {
+      "count": 929,
+      "bytes": 11794697
+    },
+    "documentation_or_evidence": {
+      "count": 50,
+      "bytes": 5215775
+    },
+    "generated_or_package_candidate": {
+      "count": 492,
+      "bytes": 91849317
+    },
+    "binary_or_unknown_candidate": {
+      "count": 43,
+      "bytes": 10425679
+    }
+  },
+  "deduplication": {
+    "duplicate_blob_groups": 272,
+    "unique_text_and_docs_blobs": 891,
+    "unique_text_and_docs_bytes": 16565248,
+    "base64_estimate_bytes": 22087000
+  },
+  "security_scan": {
+    "suspected_secret_files": 0,
+    "scan_errors": 0,
+    "coverage": "High-confidence patterns only; not proof of absence of secrets."
+  },
+  "generated_sources": [
+    {
+      "path": "src/data/wordPressPluginFiles.ts",
+      "generator": "scripts/sync-plugin-to-ts.cjs",
+      "size_bytes": 3248397
+    },
+    {
+      "path": "src/data/wordPressThemeFiles.ts",
+      "generator": "scripts/sync-theme-to-ts.cjs",
+      "size_bytes": 1798854
+    },
+    {
+      "path": "standalone-themes/",
+      "generator": "scripts/convert-to-standalone-themes.cjs",
+      "file_count": 86,
+      "size_bytes": 1547984
+    }
+  ],
+  "decision": {
+    "single_master_size_feasible": true,
+    "source_allowlist_ready": false,
+    "full_migration_authorized": false
+  }
+}

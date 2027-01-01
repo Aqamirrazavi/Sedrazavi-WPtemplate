@@ -1,0 +1,71 @@
+name: SFSS Source Master Quality
+
+on:
+  push:
+    branches:
+      - main
+      - feat/legal-firm-maximal-design-system
+    paths:
+      - "scripts/sfss/**"
+      - "docs/SFSS_SCHEMA.md"
+      - ".github/workflows/sfss-quality.yml"
+  pull_request:
+    paths:
+      - "scripts/sfss/**"
+      - "docs/SFSS_SCHEMA.md"
+      - ".github/workflows/sfss-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sfss-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sfss-unit-and-cli:
+    name: SFSS parser, security and round-trip tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile SFSS tooling
+        run: python -m py_compile scripts/sfss/sfss.py scripts/sfss/inventory.py
+      - name: Run SFSS unit and security tests
+        env:
+          PYTHONPATH: scripts/sfss
+        run: python -m unittest discover -s scripts/sfss -p "test_*.py" -v
+      - name: Run repository source pack and extraction pilot
+        env:
+          PYTHONPATH: scripts/sfss
+        run: |
+          python scripts/sfss/sfss.py pack --root . --manifest scripts/sfss/pilot-manifest.json --output "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl"
+          python scripts/sfss/sfss.py validate "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl"
+          python scripts/sfss/sfss.py extract "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl" --root "$RUNNER_TEMP/sfss-pilot-extracted" --apply
+          python scripts/sfss/sfss.py check-drift "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl" --root "$RUNNER_TEMP/sfss-pilot-extracted"
+      - name: Generate redacted content-aware repository inventory
+        env:
+          PYTHONPATH: scripts/sfss
+        run: |
+          python scripts/sfss/inventory.py --root . --output "$RUNNER_TEMP/sfss-content-inventory.json"
+          python -c 'import json,os; p=os.path.join(os.environ["RUNNER_TEMP"],"sfss-content-inventory.json"); d=json.load(open(p,encoding="utf-8")); print(json.dumps({"snapshot":d["snapshot"],"summary":d["summary"],"secret_paths":[{"path":x["path"],"categories":x.get("secret_finding_categories",[])} for x in d["files"] if x.get("secret_finding_categories")]},ensure_ascii=False))'
+      - name: Upload redacted inventory evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sfss-content-inventory
+          path: ${{ runner.temp }}/sfss-content-inventory.json
+          retention-days: 7
+      - name: Verify CLI contract
+        run: |
+          python scripts/sfss/sfss.py --help
+          python scripts/sfss/sfss.py pack --help
+          python scripts/sfss/sfss.py validate --help
+          python scripts/sfss/sfss.py extract --help
+          python scripts/sfss/sfss.py check-drift --help
+          python scripts/sfss/inventory.py --help

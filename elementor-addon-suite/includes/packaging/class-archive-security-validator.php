@@ -42,6 +42,7 @@ class Archive_Security_Validator {
         $max_entries = 500;
         $max_total_size = 50 * 1024 * 1024; // 50MB
         $total_size = 0;
+        $seen_names = [];
         $num_files = $zip->numFiles;
 
         if ($num_files > $max_entries) {
@@ -58,9 +59,54 @@ class Archive_Security_Validator {
                 continue;
             }
 
-            $filename = $stat['name'];
-            $size = $stat['size'];
+            $filename = (string) $stat['name'];
+            $size = (int) ($stat['size'] ?? 0);
+            $compressed_size = (int) ($stat['comp_size'] ?? 0);
             $total_size += $size;
+
+            // Reject ambiguous names, NUL bytes, absolute paths and Windows drive/UNC paths.
+            $normalized_name = str_replace('\\', '/', $filename);
+            if ($filename === '' || strpos($filename, "\0") !== false
+                || strpos($normalized_name, '/') === 0
+                || preg_match('/^[a-zA-Z]:/', $normalized_name)
+                || strpos($normalized_name, '//') === 0) {
+                $zip->close();
+                return ['safe' => false, 'error' => 'نام یا مسیر فایل در آرشیو نامعتبر است.'];
+            }
+            $canonical_name = strtolower(rtrim($normalized_name, '/'));
+            if (isset($seen_names[$canonical_name])) {
+                $zip->close();
+                return ['safe' => false, 'error' => 'آرشیو شامل نام فایل تکراری یا دارای تفاوت حروف بزرگ و کوچک است.'];
+            }
+            $seen_names[$canonical_name] = true;
+
+            $segments = explode('/', rtrim($normalized_name, '/'));
+            foreach ($segments as $segment) {
+                if ($segment === '' || $segment === '.' || $segment === '..') {
+                    $zip->close();
+                    return ['safe' => false, 'error' => 'مسیر نسبی آرشیو شامل مؤلفه غیرمجاز است.'];
+                }
+            }
+            if ($compressed_size > 0 && $size > 1024 * 1024 && ($size / $compressed_size) > 100) {
+                $zip->close();
+                return ['safe' => false, 'error' => 'نسبت فشرده‌سازی آرشیو از حد مجاز بیشتر است.'];
+            }
+            if ($size < 0 || $compressed_size < 0) {
+                $zip->close();
+                return ['safe' => false, 'error' => 'اندازه فایل آرشیو نامعتبر است.'];
+            }
+            if (method_exists($zip, 'getExternalAttributesIndex')) {
+                $opsys = 0;
+                $attributes = 0;
+                if ($zip->getExternalAttributesIndex($i, $opsys, $attributes)
+                    && $opsys === \ZipArchive::OPSYS_UNIX) {
+                    $file_type = ($attributes >> 16) & 0170000;
+                    if ($file_type === 0120000 || ($file_type !== 0 && $file_type !== 0100000 && $file_type !== 0040000)) {
+                        $zip->close();
+                        return ['safe' => false, 'error' => 'آرشیو شامل symlink یا فایل ویژه غیرمجاز است.'];
+                    }
+                }
+            }
 
             if ($total_size > $max_total_size) {
                 $zip->close();

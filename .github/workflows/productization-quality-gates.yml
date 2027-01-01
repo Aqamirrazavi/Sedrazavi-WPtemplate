@@ -10,6 +10,21 @@ on:
       - "sedrazavi-addons/**"
       - "sedrazavi-mcp-bridge/**"
       - "standalone-themes/**"
+      - "sedrazavi-legal-core/**"
+      - "scripts/**"
+      - "package.json"
+      - "docker-compose.test.yml"
+      - ".github/workflows/productization-quality-gates.yml"
+  push:
+    branches: [feat/legal-firm-maximal-design-system]
+    paths:
+      - "wordpress-theme/**"
+      - "elementor-addon-suite/**"
+      - "sedrazavi-companion/**"
+      - "sedrazavi-addons/**"
+      - "sedrazavi-mcp-bridge/**"
+      - "standalone-themes/**"
+      - "sedrazavi-legal-core/**"
       - "scripts/**"
       - "package.json"
       - "docker-compose.test.yml"
@@ -20,7 +35,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: productization-${{ github.ref }}
+  group: productization-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,6 +61,13 @@ jobs:
         run: php -l sedrazavi-mcp-bridge/sedrazavi-mcp-bridge.php
       - name: Verify MCP bridge security and packaging contract
         run: node scripts/test-mcp-bridge-contract.cjs
+      - name: Verify generated WordPress source mirrors are reproducible
+        run: |
+          bun run sync:all
+          sha256sum src/data/wordPressThemeFiles.ts src/data/wordPressPluginFiles.ts > "$RUNNER_TEMP/generated-mirrors.sha256"
+          bun run sync:all
+          sha256sum --check "$RUNNER_TEMP/generated-mirrors.sha256"
+          git diff --check -- src/data/wordPressThemeFiles.ts src/data/wordPressPluginFiles.ts
       - name: Build React and WordPress assets
         run: bun run build
       - name: Generate standalone theme mirrors
@@ -64,6 +86,10 @@ jobs:
         env:
           RELEASE_CHECKSUMS_FILE: release-artifacts/checksums.sha256
         run: bun run test:all
+      - name: Verify private artifact storage isolation and integrity
+        run: |
+          php -l elementor-addon-suite/includes/packaging/class-private-artifact-storage.php
+          php scripts/test-private-artifact-storage.php
       - name: Verify release checksums
         run: sha256sum -c release-artifacts/checksums.sha256
       - name: Verify primary installable packages exist
@@ -130,6 +156,14 @@ jobs:
             curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://localhost:8088/ >/dev/null
             docker compose -f docker-compose.test.yml exec -T wordpress sh -lc 'if [ -f /var/www/html/wp-content/debug.log ] && grep -E "PHP Fatal error|Uncaught TypeError|Parse error" /var/www/html/wp-content/debug.log; then exit 1; fi'
           done
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
+      - name: Activate standalone Legal Core and verify real WordPress ACL
+        run: |
+          docker compose -f docker-compose.test.yml run --rm vault-init
+          docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-legal-core
+          docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-legal-theme
+          docker compose -f docker-compose.test.yml run --rm wpcli wp eval 'if (!defined("SRLC_PRIVATE_STORAGE_DIR") || SRLC_PRIVATE_STORAGE_DIR !== "/var/srlc-private-vault") { WP_CLI::error("Private vault path constant missing from WP-CLI runtime."); } if (!is_dir(SRLC_PRIVATE_STORAGE_DIR) || !is_writable(SRLC_PRIVATE_STORAGE_DIR)) { WP_CLI::error("Private vault mount is missing or not writable in WP-CLI runtime."); } printf("PASS: private vault mount is present and writable by WP-CLI (uid %s).\\n", function_exists("posix_geteuid") ? posix_geteuid() : "unknown");'
+          docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-legal-core-runtime.php
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
       - name: Verify Elementor phase-one registration and activation harness
         run: docker compose -f docker-compose.test.yml run --rm wpcli php /scripts/test-phase1-elementor-harness.php

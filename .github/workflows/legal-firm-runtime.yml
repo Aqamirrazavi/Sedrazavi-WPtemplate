@@ -1,0 +1,68 @@
+name: Standalone Legal Core WordPress runtime and security regression v2
+on:
+  push:
+    branches:
+      - feat/legal-firm-maximal-design-system
+  pull_request:
+    paths:
+      - 'standalone-themes/sedrazavi-legal-theme/**'
+      - 'sedrazavi-legal-core/**'
+      - '.github/workflows/legal-firm-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wordpress-runtime:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, dom, exif, fileinfo, gd, intl, mbstring, mysqli, zip
+          coverage: none
+      - name: Install WP-CLI
+        run: |
+          curl --fail --location --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 --output wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          php wp-cli.phar --info
+      - name: Install clean WordPress
+        env:
+          MYSQL_PWD: wordpress
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wp"
+          php wp-cli.phar core download --path="$RUNNER_TEMP/wp" --version=6.8
+          php wp-cli.phar config create --path="$RUNNER_TEMP/wp" --dbname=wordpress --dbuser=wordpress --dbpass=wordpress --dbhost=127.0.0.1:3306 --dbprefix=wp_
+          php wp-cli.phar core install --path="$RUNNER_TEMP/wp" --url=http://127.0.0.1:8080 --title="SedRazavi Legal Runtime" --admin_user=runtime-admin --admin_password="$(php -r 'echo bin2hex(random_bytes(24));')" --admin_email=runtime@example.test
+          mkdir -p "$RUNNER_TEMP/wp/wp-content/plugins" "$RUNNER_TEMP/wp/wp-content/themes"
+          cp -R sedrazavi-legal-core "$RUNNER_TEMP/wp/wp-content/plugins/"
+          cp -R standalone-themes/sedrazavi-legal-theme "$RUNNER_TEMP/wp/wp-content/themes/"
+          php wp-cli.phar plugin activate --path="$RUNNER_TEMP/wp" sedrazavi-legal-core
+          php wp-cli.phar theme activate --path="$RUNNER_TEMP/wp" sedrazavi-legal-theme
+          php wp-cli.phar plugin install --path="$RUNNER_TEMP/wp" elementor --activate
+      - name: Run real WordPress ACL, CPT, block and activation tests
+        run: php wp-cli.phar --path="$RUNNER_TEMP/wp" eval-file "$GITHUB_WORKSPACE/sedrazavi-legal-core/tests/wordpress-runtime.php"
+      - name: Exercise authenticated private document upload, download and deletion over HTTP
+        run: bash scripts/test-legal-vault-http.sh
+      - name: Verify theme and plugin remain active without fatal errors
+        run: |
+          set -euo pipefail
+          php wp-cli.phar plugin is-active --path="$RUNNER_TEMP/wp" sedrazavi-legal-core
+          php wp-cli.phar theme is-active --path="$RUNNER_TEMP/wp" sedrazavi-legal-theme
+          php wp-cli.phar eval --path="$RUNNER_TEMP/wp" 'if (is_wp_error(wp_get_theme()->errors())) { WP_CLI::error("Theme load error"); } echo "PASS: active standalone theme resolves without a WordPress theme error.\n";'
+          php wp-cli.phar eval --path="$RUNNER_TEMP/wp" 'if (!class_exists("Elementor\\Plugin")) { WP_CLI::error("Elementor did not load"); } echo "PASS: Elementor Free is loaded alongside the standalone Legal Core.\n";'

@@ -211,6 +211,24 @@ class Package_Manifest_Validator {
             $verified++;
         }
 
+        // Every non-manifest file in the archive must be covered by the checksum map.
+        // Otherwise an attacker could append an unverified executable file to a valid package.
+        $declared_paths = [];
+        foreach (array_keys($manifest['file_checksums']) as $declared_path) {
+            $declared_paths[ltrim(str_replace('\\\\', '/', (string) $declared_path), '/')] = true;
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $archive_name = str_replace('\\\\', '/', (string) $zip->getNameIndex($i));
+            if ($archive_name === '' || substr($archive_name, -1) === '/') continue;
+            $relative_name = $prefix !== '' && strpos($archive_name, $prefix) === 0
+                ? substr($archive_name, strlen($prefix))
+                : $archive_name;
+            if ($relative_name === 'manifest.json') continue;
+            if (!isset($declared_paths[$relative_name])) {
+                $errors[] = sprintf('فایل «%s» در آرشیو وجود دارد اما در جدول چک‌سام مانیفست ثبت نشده است.', $relative_name);
+            }
+        }
+
         return [
             'valid'          => empty($errors),
             'verified_count' => $verified,

@@ -287,7 +287,7 @@
               '<span>🔐 <strong>چک‌سام فایل‌ها:</strong> ' + (data.checksums_count || 0) + ' SHA-256</span>' +
               '</div>' +
               '</div>' +
-              '<a href="' + data.zip_url + '" download class="button button-primary" style="padding:8px 20px; font-size:13px; font-weight:700; height:auto; background:#10b981; border-color:#059669; display:inline-flex; align-items:center; gap:6px;">' +
+              '<a href="' + data.download_url + '" download class="button button-primary" style="padding:8px 20px; font-size:13px; font-weight:700; height:auto; background:#10b981; border-color:#059669; display:inline-flex; align-items:center; gap:6px;">' +
               '<span>⬇️</span> دانلود مستقیم فایل ZIP' +
               '</a>' +
               '</div>' +
@@ -303,8 +303,8 @@
             $status.html(html);
 
             // Auto-trigger download
-            if (data.zip_url) {
-              window.location.href = data.zip_url;
+            if (data.download_url) {
+              window.location.href = data.download_url;
             }
           } else {
             var errMsg = (response.data && response.data.message) ? response.data.message : 'خطای ناشناخته در سرور.';

@@ -200,6 +200,27 @@ async function runTestSuite() {
     'import_package_archive supports atomic rollback if extraction fails midway'
   );
 
+  // Security regression checks for public uploads extraction and overwrite backups.
+  const installerSource = fs.readFileSync(
+    path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-installer.php'),
+    'utf8'
+  );
+  assert(
+    installerSource.includes('secure_destination_unavailable') &&
+    installerSource.includes('WP_PLUGIN_DIR') &&
+    installerSource.includes('برای جلوگیری از استخراج کد اجرایی در uploads'),
+    'Installer fails closed when a secure writable plugin destination is unavailable'
+  );
+  assert(
+    !installerSource.includes("$base_install = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/installed/'"),
+    'Installer no longer extracts executable package files into public uploads'
+  );
+  assert(
+    installerSource.includes('secure_backup_storage_unavailable') &&
+    !installerSource.includes("uas-standalone-packages/backups/"),
+    'Installer blocks overwrite until private backup storage exists; no public uploads backup'
+  );
+
   assert(
     pkgMgrCode.includes('rollback_package_installation') &&
     pkgMgrCode.includes('delete_transient'),

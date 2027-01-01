@@ -18,6 +18,7 @@ require_once __DIR__ . '/packaging/class-dependency-resolver.php';
 require_once __DIR__ . '/packaging/class-archive-security-validator.php';
 require_once __DIR__ . '/packaging/class-package-exporter.php';
 require_once __DIR__ . '/packaging/class-package-installer.php';
+require_once __DIR__ . '/packaging/class-private-artifact-storage.php';
 
 /**
  * Modular Capability Package Manager & Standalone ZIP Exporter (Facade / Orchestrator)
@@ -69,6 +70,7 @@ class Package_Manager {
         add_action('rest_api_init', [$this, 'register_rest_routes']);
         add_action('admin_post_uas_download_package', [$this, 'handle_package_download']);
         add_action('admin_post_uas_download_custom_bundle', [$this, 'handle_custom_bundle_download']);
+        add_action('admin_post_uas_download_artifact', [$this, 'handle_private_artifact_download']);
         add_action('wp_ajax_uas_export_package', [$this, 'ajax_export_package']);
         add_action('wp_ajax_uas_build_custom_bundle', [$this, 'ajax_build_custom_bundle']);
     }
@@ -201,6 +203,54 @@ class Package_Manager {
     }
 
     /**
+     * Create an authenticated, opaque download URL for a private artifact.
+     */
+    private function add_artifact_download_url(array $result) {
+        if (empty($result['success']) || empty($result['artifact_id'])) return $result;
+        $id = $result['artifact_id'];
+        $result['download_url'] = add_query_arg([
+            'action' => 'uas_download_artifact',
+            'artifact_id' => rawurlencode($id),
+            '_wpnonce' => wp_create_nonce('uas_download_artifact_' . $id),
+        ], admin_url('admin-post.php'));
+        return $result;
+    }
+
+    /**
+     * Stream a private artifact only to its authenticated owner.
+     */
+    private function stream_private_artifact($artifact_id) {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('شما مجوز دسترسی به این فایل را ندارید.', 'universal-elementor-suite'), '', ['response'=>403]);
+        }
+        $storage = new \UniversalElementorSuite\Packaging\Private_Artifact_Storage();
+        $artifact = $storage->resolve($artifact_id, get_current_user_id());
+        if (is_wp_error($artifact)) {
+            wp_die(esc_html__('فایل خصوصی یافت نشد یا اعتبار دسترسی آن پایان یافته است.', 'universal-elementor-suite'), '', ['response'=>404]);
+        }
+        nocache_headers();
+        header('Content-Type: application/zip');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Disposition: attachment; filename="' . sanitize_file_name($artifact['filename']) . '"');
+        header('Content-Length: ' . (int) $artifact['size']);
+        $handle = fopen($artifact['path'], 'rb');
+        if (!$handle) wp_die(esc_html__('خواندن فایل خصوصی ممکن نیست.', 'universal-elementor-suite'), '', ['response'=>500]);
+        while (!feof($handle)) {
+            echo fread($handle, 1024 * 1024);
+            if (function_exists('flush')) flush();
+        }
+        fclose($handle);
+        $storage->delete($artifact_id, get_current_user_id());
+        exit;
+    }
+
+    public function handle_private_artifact_download() {
+        $id = isset($_GET['artifact_id']) ? sanitize_text_field(wp_unslash($_GET['artifact_id'])) : '';
+        check_admin_referer('uas_download_artifact_' . $id);
+        $this->stream_private_artifact($id);
+    }
+
+    /**
      * Handle direct admin download of a standalone capability package
      */
     public function handle_package_download() {
@@ -216,16 +266,10 @@ class Package_Manager {
         }
 
         $res = $this->export_standalone_package($package_id);
-        if (!$res['success'] || !file_exists($res['zip_path'])) {
+        if (empty($res['success']) || empty($res['artifact_id'])) {
             wp_die(esc_html__('خطا در تولید بسته مستقل ZIP.', 'universal-elementor-suite'));
         }
-
-        header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="' . esc_attr($res['filename']) . '"');
-        header('Content-Length: ' . filesize($res['zip_path']));
-        header('Pragma: no-cache');
-        readfile($res['zip_path']);
-        exit;
+        $this->stream_private_artifact($res['artifact_id']);
     }
 
     /**
@@ -242,7 +286,7 @@ class Package_Manager {
         $res = $this->export_standalone_package($package_id);
 
         if ($res['success']) {
-            wp_send_json_success($res);
+            wp_send_json_success($this->add_artifact_download_url($res));
         } else {
             wp_send_json_error(['message' => $res['error'] ?? 'خطا در خروجی بسته.']);
         }
@@ -254,7 +298,7 @@ class Package_Manager {
     public function rest_export_package($request) {
         $package_id = sanitize_key($request->get_param('package_id'));
         $res = $this->export_standalone_package($package_id);
-        return rest_ensure_response($res);
+        return rest_ensure_response($this->add_artifact_download_url($res));
     }
 
     /**
@@ -283,7 +327,7 @@ class Package_Manager {
         $res = $this->build_custom_project_bundle($params);
 
         if ($res['success']) {
-            wp_send_json_success($res);
+            wp_send_json_success($this->add_artifact_download_url($res));
         } else {
             wp_send_json_error(['message' => $res['error'] ?? 'خطا در کامپایل بسته سفارشی.']);
         }
@@ -299,20 +343,9 @@ class Package_Manager {
 
         check_admin_referer('uas_download_custom_bundle_nonce');
 
-        $slug = isset($_GET['slug']) ? sanitize_title($_GET['slug']) : 'custom-project-kit';
-        $upload_dir = wp_upload_dir();
-        $zip_filepath = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/' . $slug . '-standalone-kit.zip';
-
-        if (!file_exists($zip_filepath)) {
-            wp_die(esc_html__('فایل پکیج سفارشی مورد نظر در سرور یافت نشد.', 'universal-elementor-suite'));
-        }
-
-        header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="' . esc_attr(basename($zip_filepath)) . '"');
-        header('Content-Length: ' . filesize($zip_filepath));
-        header('Pragma: no-cache');
-        readfile($zip_filepath);
-        exit;
+        $artifact_id = isset($_GET['artifact_id']) ? sanitize_text_field(wp_unslash($_GET['artifact_id'])) : '';
+        check_admin_referer('uas_download_artifact_' . $artifact_id);
+        $this->stream_private_artifact($artifact_id);
     }
 
     /**
@@ -321,7 +354,7 @@ class Package_Manager {
     public function rest_build_custom_bundle($request) {
         $params = $request->get_json_params() ?: $request->get_params();
         $res = $this->build_custom_project_bundle($params);
-        return rest_ensure_response($res);
+        return rest_ensure_response($this->add_artifact_download_url($res));
     }
 
     /**
@@ -350,11 +383,61 @@ class Package_Manager {
      * REST endpoint: Import package archive
      */
     public function rest_import_package($request) {
-        $params    = $request->get_json_params() ?: $request->get_params();
-        $zip_path  = sanitize_text_field($params['zip_path'] ?? '');
-        $dry_run   = !empty($params['dry_run']);
+        $params = $request->get_json_params() ?: $request->get_params();
+        $dry_run = !empty($params['dry_run']);
         $overwrite = !empty($params['overwrite']);
-        $res = $this->import_package_archive($zip_path, $dry_run, null, $overwrite);
+        $owner_id = get_current_user_id();
+        $storage = new \UniversalElementorSuite\Packaging\Private_Artifact_Storage();
+        $artifact_id = isset($params['artifact_id']) ? sanitize_text_field($params['artifact_id']) : '';
+        $temporary_artifact_id = '';
+
+        // Legacy server filesystem paths are never accepted from REST clients.
+        if (isset($params['zip_path'])) {
+            return new \WP_Error('legacy_zip_path_rejected', 'ارسال مسیر فایل از طریق API مجاز نیست.', ['status' => 400]);
+        }
+
+        if ($artifact_id === '') {
+            $files = $request->get_file_params();
+            $upload = isset($files['package']) && is_array($files['package']) ? $files['package'] : null;
+            $upload_size = isset($upload['size']) ? (int) $upload['size'] : 0;
+            $upload_tmp  = isset($upload['tmp_name']) ? (string) $upload['tmp_name'] : '';
+            $upload_name = isset($upload['name']) ? (string) $upload['name'] : '';
+            if (!$upload || !isset($upload['error'])
+                || (int) $upload['error'] !== UPLOAD_ERR_OK
+                || $upload_tmp === '' || !is_uploaded_file($upload_tmp) || !is_file($upload_tmp)
+                || $upload_size < 1 || $upload_size > 50 * 1024 * 1024
+                || strtolower(pathinfo($upload_name, PATHINFO_EXTENSION)) !== 'zip'
+                || (int) @filesize($upload_tmp) !== $upload_size) {
+                return new \WP_Error('private_package_upload_required', 'فایل ZIP باید معتبر، کامل و حداکثر ۵۰ مگابایت باشد و با فیلد multipart با نام package ارسال شود.', ['status' => 400]);
+            }
+            // The browser-provided MIME type is untrusted; inspect the actual temporary file.
+            if (class_exists('finfo')) {
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $detected_mime = $finfo->file($upload_tmp);
+                if (!in_array($detected_mime, ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], true)) {
+                    return new \WP_Error('invalid_package_mime', 'محتوای فایل ارسالی ZIP تشخیص داده نشد.', ['status' => 400]);
+                }
+            }
+            $stored = $storage->store($upload_tmp, $upload_name, $owner_id, 900);
+            if (empty($stored['success']) || empty($stored['artifact_id'])) {
+                return new \WP_Error('private_package_staging_failed', 'انتقال فایل به فضای خصوصی ناموفق بود.', ['status' => 500]);
+            }
+            $artifact_id = $stored['artifact_id'];
+            $temporary_artifact_id = $artifact_id;
+        }
+
+        $artifact = $storage->resolve($artifact_id, $owner_id);
+        if (is_wp_error($artifact)) {
+            if ($temporary_artifact_id !== '') $storage->delete($temporary_artifact_id, $owner_id);
+            return new \WP_Error('private_artifact_unavailable', 'فایل خصوصی معتبر یا متعلق به این کاربر نیست.', ['status' => 404]);
+        }
+
+        try {
+            $res = $this->import_package_archive($artifact['path'], $dry_run, null, $overwrite);
+        } finally {
+            // Uploaded imports are one-shot; pre-existing export artifacts remain available.
+            if ($temporary_artifact_id !== '') $storage->delete($temporary_artifact_id, $owner_id);
+        }
         return rest_ensure_response($res);
     }
 

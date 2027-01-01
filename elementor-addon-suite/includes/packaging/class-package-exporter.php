@@ -37,16 +37,11 @@ class Package_Exporter {
             return ['success' => false, 'error' => 'بسته مورد نظر در رجیستری پکیج‌ها یافت نشد.'];
         }
 
-        $upload_dir = wp_upload_dir();
-        $export_dir = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/';
-        if (!wp_mkdir_p($export_dir)) {
-            return ['success' => false, 'error' => 'امکان ایجاد پوشه خروجی در uploads وجود ندارد.'];
-        }
-
-        $clean_slug   = sanitize_key($package_id);
+        $clean_slug = sanitize_key($package_id);
         $zip_filename = $clean_slug . '-standalone-v' . $target_package['version'] . '.zip';
-        $zip_filepath = $export_dir . $zip_filename;
-        $zip_fileurl  = trailingslashit($upload_dir['baseurl']) . 'uas-standalone-packages/' . $zip_filename;
+        $storage = new Private_Artifact_Storage();
+        $zip_filepath = $storage->create_staging_file();
+        if (is_wp_error($zip_filepath)) return ['success'=>false, 'error'=>'فضای خصوصی و امن برای ساخت بسته در دسترس نیست.'];
 
         if (!class_exists('\ZipArchive')) {
             return [
@@ -116,6 +111,7 @@ class Package_Exporter {
         $zip = new \ZipArchive();
         $open_res = $zip->open($zip_filepath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
         if ($open_res !== true) {
+            $storage->discard_staging_file($zip_filepath);
             return [
                 'success' => false,
                 'error'   => sprintf('خطا در ایجاد یا باز کردن فایل فشرده زیپ پکیج (کد خطا: %s).', (string) $open_res),
@@ -129,20 +125,14 @@ class Package_Exporter {
 
         $close_res = $zip->close();
         if (!$close_res || !file_exists($zip_filepath) || filesize($zip_filepath) === 0) {
-            return [
-                'success' => false,
-                'error'   => 'ساخت فایل زیپ با شکست مواجه شد یا فایل خروجی نهایی خالی است.',
-            ];
+            $storage->discard_staging_file($zip_filepath);
+            return ['success'=>false, 'error'=>'ساخت فایل زیپ در فضای خصوصی ناموفق بود.'];
         }
-
-        return [
-            'success'  => true,
-            'zip_path' => $zip_filepath,
-            'zip_url'  => $zip_fileurl,
-            'filename' => $zip_filename,
-            'sha256'   => hash_file('sha256', $zip_filepath),
-            'manifest' => $manifest,
-        ];
+        $artifact = $storage->store($zip_filepath, $zip_filename, get_current_user_id(), 1800);
+        $storage->discard_staging_file($zip_filepath);
+        if (empty($artifact['success'])) return ['success'=>false, 'error'=>$artifact['error'] ?? 'private_artifact_store_failed'];
+        return ['success'=>true, 'artifact_id'=>$artifact['artifact_id'], 'filename'=>$artifact['filename'],
+            'filesize'=>$artifact['size'], 'sha256'=>$artifact['sha256'], 'expires_at'=>$artifact['expires_at'], 'manifest'=>$manifest];
     }
 
     /**
@@ -184,13 +174,10 @@ class Package_Exporter {
         $include_bridge_in  = !empty($params['include_theme_bridge']);
         $include_query_in   = !empty($params['include_query_engine']);
 
-        $upload_dir = wp_upload_dir();
-        $export_dir = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/';
-        wp_mkdir_p($export_dir);
-
         $zip_filename = $project_slug . '-standalone-kit.zip';
-        $zip_filepath = $export_dir . $zip_filename;
-        $zip_fileurl  = trailingslashit($upload_dir['baseurl']) . 'uas-standalone-packages/' . $zip_filename;
+        $storage = new Private_Artifact_Storage();
+        $zip_filepath = $storage->create_staging_file();
+        if (is_wp_error($zip_filepath)) return ['success'=>false, 'error'=>'فضای خصوصی و امن برای ساخت بسته در دسترس نیست.'];
 
         // 0. Resolve template AST widget dependencies, Gutenberg blocks, CPT schemas & core services
         $resolved = $dep_resolver->resolve_bundle_dependencies(
@@ -399,6 +386,7 @@ class Package_Exporter {
 
         $zip = new \ZipArchive();
         if ($zip->open($zip_filepath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            $storage->discard_staging_file($zip_filepath);
             return ['success' => false, 'error' => 'امکان ایجاد فایل زیپ در سرور وجود ندارد.'];
         }
 
@@ -407,21 +395,18 @@ class Package_Exporter {
             $zip->addFromString($project_slug . '/' . $rel_path, $bytes);
         }
 
-        $zip->close();
-
-        if (!file_exists($zip_filepath) || filesize($zip_filepath) === 0) {
-            return ['success' => false, 'error' => 'فایل بسته نهایی ایجاد نشد یا خالی است.'];
+        $close_ok = $zip->close();
+        if (!$close_ok || !file_exists($zip_filepath) || filesize($zip_filepath) === 0) {
+            $storage->discard_staging_file($zip_filepath);
+            return ['success'=>false, 'error'=>'فایل بسته نهایی در فضای خصوصی ایجاد نشد یا خالی است.'];
         }
-
-        $zip_sha256 = hash_file('sha256', $zip_filepath);
-
+        $artifact = $storage->store($zip_filepath, $zip_filename, get_current_user_id(), 1800);
+        $storage->discard_staging_file($zip_filepath);
+        if (empty($artifact['success'])) return ['success'=>false, 'error'=>$artifact['error'] ?? 'private_artifact_store_failed'];
         return [
-            'success'            => true,
-            'zip_path'           => $zip_filepath,
-            'zip_url'            => $zip_fileurl,
-            'filename'           => $zip_filename,
-            'filesize'           => function_exists('size_format') ? size_format(filesize($zip_filepath)) : (filesize($zip_filepath) . ' B'),
-            'sha256'             => $zip_sha256,
+            'success'=>true, 'artifact_id'=>$artifact['artifact_id'], 'filename'=>$artifact['filename'],
+            'filesize'=>function_exists('size_format') ? size_format($artifact['size']) : ($artifact['size'].' B'),
+            'expires_at'=>$artifact['expires_at'], 'sha256'=>$artifact['sha256'],
             'checksums_count'    => count($manifest['file_checksums']),
             'widgets_count'      => count($widgets),
             'auto_added_widgets' => $auto_added_widgets,

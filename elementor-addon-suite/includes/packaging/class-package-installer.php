@@ -149,16 +149,18 @@ class Package_Installer {
             }
         }
 
-        // Directory writability & collision detection
+        // Installation must never fall back to a public uploads directory.
         $collision_detected = false;
-        if (!empty($clean_slug) && defined('WP_PLUGIN_DIR') && is_dir(WP_PLUGIN_DIR)) {
-            if (!is_writable(WP_PLUGIN_DIR)) {
-                $warnings[] = 'پوشه افزونه‌ها (WP_PLUGIN_DIR) قابل نوشتن نیست؛ نصب در مسیر uploads انجام خواهد شد.';
-            }
-            $existing_plugin_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
-            if (is_dir($existing_plugin_dir)) {
-                $collision_detected = true;
-                $warnings[] = sprintf('مسیر افزونه «%s» از قبل وجود دارد (در صورت نصب بدون مجوز بازنویسی متوقف می‌شود).', $clean_slug);
+        $is_plugin_bundle = in_array($manifest['package_type'] ?? '', ['custom-project-kit', 'ui', 'service', 'full_feature'], true);
+        if ($is_plugin_bundle) {
+            if (!defined('WP_PLUGIN_DIR') || !is_dir(WP_PLUGIN_DIR) || !is_writable(WP_PLUGIN_DIR)) {
+                $errors[] = 'مسیر امن افزونه‌های وردپرس (WP_PLUGIN_DIR) در دسترس یا قابل نوشتن نیست؛ برای جلوگیری از استخراج کد اجرایی در uploads، نصب متوقف شد.';
+            } else {
+                $existing_plugin_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
+                if (is_dir($existing_plugin_dir)) {
+                    $collision_detected = true;
+                    $warnings[] = sprintf('مسیر افزونه «%s» از قبل وجود دارد (در صورت نصب بدون مجوز بازنویسی متوقف می‌شود).', $clean_slug);
+                }
             }
         }
 
@@ -268,20 +270,41 @@ class Package_Installer {
 
         // 3. Extraction Destination & Unintended Overwrite Guard
         $clean_slug = sanitize_key($manifest['id']);
-        $upload_dir = wp_upload_dir();
         $is_plugin_bundle = in_array($manifest['package_type'] ?? '', ['custom-project-kit', 'ui', 'service', 'full_feature'], true);
         $installed_as_plugin = false;
 
         if (!$target_dir) {
-            if ($is_plugin_bundle && defined('WP_PLUGIN_DIR') && is_dir(WP_PLUGIN_DIR) && is_writable(WP_PLUGIN_DIR)) {
-                $target_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
-                $installed_as_plugin = true;
-            } else {
-                $base_install = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/installed/';
-                $target_dir = $base_install . $clean_slug . '/';
+            if (!$is_plugin_bundle || !defined('WP_PLUGIN_DIR') || !is_dir(WP_PLUGIN_DIR) || !is_writable(WP_PLUGIN_DIR)) {
+                return [
+                    'success' => false,
+                    'stage'   => 'secure_destination_unavailable',
+                    'error'   => 'مسیر نصب امن و قابل نوشتن در WP_PLUGIN_DIR موجود نیست. برای جلوگیری از استخراج کد اجرایی در uploads، بسته نصب نشد.',
+                ];
             }
-        } elseif (defined('WP_PLUGIN_DIR') && strpos($target_dir, WP_PLUGIN_DIR) === 0) {
+            $target_dir = trailingslashit(WP_PLUGIN_DIR) . $clean_slug . '/';
             $installed_as_plugin = true;
+        } elseif (defined('WP_PLUGIN_DIR')) {
+            $plugin_root = trailingslashit(wp_normalize_path(WP_PLUGIN_DIR));
+            $candidate   = trailingslashit(wp_normalize_path($target_dir));
+            $relative    = substr($candidate, strlen($plugin_root));
+            if (
+                strpos($candidate, $plugin_root) !== 0 ||
+                preg_match('#(^|/)\\.\\.(/|$)#', $relative) ||
+                is_link(rtrim($target_dir, '/\\'))
+            ) {
+                return [
+                    'success' => false,
+                    'stage'   => 'invalid_install_destination',
+                    'error'   => 'مسیر مقصد نصب خارج از محدوده امن افزونه‌ها یا دارای مسیر غیرمجاز است.',
+                ];
+            }
+            $installed_as_plugin = true;
+        } else {
+            return [
+                'success' => false,
+                'stage'   => 'secure_destination_unavailable',
+                'error'   => 'مسیر WP_PLUGIN_DIR تعریف نشده است؛ نصب متوقف شد.',
+            ];
         }
 
         $main_plugin_rel = $clean_slug . '/' . $clean_slug . '.php';
@@ -297,27 +320,45 @@ class Package_Installer {
                     'error'   => sprintf('پوشه بسته «%s» از قبل در مسیر %s وجود دارد. برای جایگزینی، گزینه overwrite را فعال کنید.', $clean_slug, $target_dir),
                 ];
             }
-            $backup_dir = trailingslashit($upload_dir['basedir']) . 'uas-standalone-packages/backups/' . $clean_slug . '-' . gmdate('YmdHis') . '/';
-            if (!$this->copy_directory_recursive($target_dir, $backup_dir)) {
-                return [
-                    'success' => false,
-                    'stage'   => 'backup_failed',
-                    'error'   => 'امکان تهیه نسخه پشتیبان پیش از به‌روزرسانی بسته وجود نداشت.',
-                ];
-            }
-        }
-
-        if (!wp_mkdir_p($target_dir)) {
+            // Do not place executable PHP backups in the public uploads tree.
+            // Overwrite remains blocked until the private backup storage service is available.
             return [
                 'success' => false,
-                'stage'   => 'filesystem_error',
-                'error'   => sprintf('امکان ایجاد پوشه نصب در مسیر %s وجود ندارد.', $target_dir),
+                'stage'   => 'secure_backup_storage_unavailable',
+                'error'   => 'به‌روزرسانی روی بسته موجود فعلاً متوقف شد؛ فضای پشتیبان خصوصی هنوز آماده نیست و برای جلوگیری از افشای کد، بازنویسی انجام نشد.',
+            ];
+        }
+
+        // Extract into a private sibling directory first. Promotion by rename is atomic
+        // on the same filesystem and prevents partially extracted public plugin folders.
+        $plugin_root_real = realpath(WP_PLUGIN_DIR);
+        $target_parent = dirname(rtrim($target_dir, '/\\'));
+        $parent_real = realpath($target_parent);
+        if (!$plugin_root_real || !$parent_real
+            || ($parent_real !== $plugin_root_real && strpos($parent_real, rtrim($plugin_root_real, '/\\') . DIRECTORY_SEPARATOR) !== 0)
+            || is_link($target_parent) || file_exists($target_dir)) {
+            return [
+                'success' => false,
+                'stage'   => 'invalid_install_destination',
+                'error'   => 'والد مقصد نصب قابل اثبات یا امن نیست؛ نصب متوقف شد.',
+            ];
+        }
+        // Staging must remain outside DOCUMENT_ROOT. It must also share the
+        // destination filesystem so the final rename is atomic; otherwise fail closed.
+        $private_storage = new Private_Artifact_Storage();
+        $staging_dir = $private_storage->create_install_staging_directory($target_parent);
+        if (is_wp_error($staging_dir)) {
+            return [
+                'success' => false,
+                'stage'   => 'private_install_staging_unavailable',
+                'error'   => 'فضای موقت خصوصی خارج از web root روی همان filesystem مقصد قابل ایجاد نیست؛ نصب برای جلوگیری از افشای فایل‌های اجرایی متوقف شد.',
             ];
         }
 
         // 4. Safe atomic extraction
         $zip = new \ZipArchive();
         if ($zip->open($zip_filepath) !== true) {
+            $private_storage->discard_install_staging_directory($staging_dir);
             return ['success' => false, 'error' => 'خطا در بازگشایی بسته جهت استخراج نهایی.'];
         }
 
@@ -336,7 +377,7 @@ class Package_Installer {
                 array_shift($parts);
             }
             $relative_dest = implode('/', $parts);
-            $full_dest = $target_dir . $relative_dest;
+            $full_dest = trailingslashit($staging_dir) . $relative_dest;
             $parent_dir = dirname($full_dest);
 
             if (!is_dir($parent_dir) && !wp_mkdir_p($parent_dir)) {
@@ -359,24 +400,21 @@ class Package_Installer {
 
         // 5. Atomic Rollback on extraction failure
         if ($failed) {
-            if (!empty($backup_dir) && is_dir($backup_dir)) {
-                $this->purge_directory_recursive($target_dir);
-                $this->copy_directory_recursive($backup_dir, $target_dir);
-                $this->purge_directory_recursive($backup_dir);
-            } else {
-                foreach ($extracted_files as $f) {
-                    if (file_exists($f)) {
-                        @unlink($f);
-                    }
-                }
-                if (!$pre_existing_dir) {
-                    $this->purge_directory_recursive($target_dir);
-                }
-            }
+            $this->purge_directory_recursive($staging_dir);
             return [
                 'success' => false,
                 'stage'   => 'atomic_rollback_executed',
                 'error'   => $fail_reason,
+            ];
+        }
+
+        // Promote only a complete, validated extraction into its final destination.
+        if (!@rename($staging_dir, rtrim($target_dir, '/\\'))) {
+            $this->purge_directory_recursive($staging_dir);
+            return [
+                'success' => false,
+                'stage'   => 'atomic_promotion_failed',
+                'error'   => 'انتقال اتمیک بسته کامل به مقصد نهایی ناموفق بود؛ مقصد قبلی دست‌نخورده باقی ماند.',
             ];
         }
 
@@ -420,9 +458,9 @@ class Package_Installer {
         $widgets_dir = $target_dir . 'includes/widgets/';
 
         if (is_dir($tpl_dir) && function_exists('wp_insert_post')) {
-            $ph_base_url = $installed_as_plugin && function_exists('plugins_url')
+            $ph_base_url = function_exists('plugins_url')
                 ? plugins_url($clean_slug . '/assets/images/placeholders/')
-                : trailingslashit($upload_dir['baseurl']) . 'uas-standalone-packages/installed/' . $clean_slug . '/assets/images/placeholders/';
+                : '';
 
             foreach (glob($tpl_dir . '*.json') as $file) {
                 $slug = basename($file, '.json');
@@ -552,6 +590,43 @@ class Package_Installer {
     public function rollback_package_installation($package_id) {
         $clean_slug = sanitize_key($package_id);
         $snapshot = function_exists('get_option') ? get_option('uas_pkg_rollback_snapshot_' . $clean_slug, []) : [];
+
+        // A rollback request must never become an arbitrary plugin-directory deletion.
+        // Require a matching installation snapshot and an exact canonical destination.
+        if ($clean_slug === '' || !is_array($snapshot)
+            || sanitize_key($snapshot['package_id'] ?? '') !== $clean_slug
+            || empty($snapshot['installed_path'])
+            || !defined('WP_PLUGIN_DIR') || !is_dir(WP_PLUGIN_DIR)) {
+            return [
+                'success' => false,
+                'stage'   => 'rollback_snapshot_unavailable',
+                'error'   => 'برای این بسته snapshot معتبر نصب وجود ندارد؛ هیچ فایل یا داده‌ای حذف نشد.',
+            ];
+        }
+        $expected_plugin_dir = trailingslashit(wp_normalize_path(WP_PLUGIN_DIR)) . $clean_slug;
+        $snapshot_plugin_dir = wp_normalize_path(untrailingslashit((string) $snapshot['installed_path']));
+        $plugin_root_real = realpath(WP_PLUGIN_DIR);
+        $expected_parent_real = realpath(dirname($expected_plugin_dir));
+        if (empty($snapshot['installed_as_plugin'])
+            || $snapshot_plugin_dir !== $expected_plugin_dir
+            || !$plugin_root_real || !$expected_parent_real
+            || $plugin_root_real !== $expected_parent_real
+            || is_link($expected_plugin_dir)) {
+            return [
+                'success' => false,
+                'stage'   => 'rollback_destination_invalid',
+                'error'   => 'مسیر snapshot با مقصد canonical افزونه‌ها مطابقت ندارد؛ هیچ تغییری اعمال نشد.',
+            ];
+        }
+        // Backups are intentionally fail-closed until a dedicated authenticated
+        // private backup lifecycle is available. Never copy an arbitrary option path.
+        if (!empty($snapshot['backup_path'])) {
+            return [
+                'success' => false,
+                'stage'   => 'secure_backup_storage_unavailable',
+                'error'   => 'snapshot به مسیر پشتیبان قدیمی یا تأییدنشده اشاره می‌کند؛ برای جلوگیری از کپی مسیر دلخواه، rollback متوقف شد.',
+            ];
+        }
 
         $deactivated = false;
         $restored_from_backup = false;
