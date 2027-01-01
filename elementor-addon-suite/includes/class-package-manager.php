@@ -399,16 +399,26 @@ class Package_Manager {
         if ($artifact_id === '') {
             $files = $request->get_file_params();
             $upload = isset($files['package']) && is_array($files['package']) ? $files['package'] : null;
-            if (!$upload || !isset($upload['error'], $upload['tmp_name'], $upload['name'])
+            $upload_size = isset($upload['size']) ? (int) $upload['size'] : 0;
+            $upload_tmp  = isset($upload['tmp_name']) ? (string) $upload['tmp_name'] : '';
+            $upload_name = isset($upload['name']) ? (string) $upload['name'] : '';
+            if (!$upload || !isset($upload['error'])
                 || (int) $upload['error'] !== UPLOAD_ERR_OK
-                || !is_uploaded_file($upload['tmp_name'])
-                || strtolower(pathinfo((string) $upload['name'], PATHINFO_EXTENSION)) !== 'zip') {
-                return new \WP_Error('private_package_upload_required', 'یک فایل ZIP معتبر باید با فیلد multipart با نام package ارسال شود.', ['status' => 400]);
+                || $upload_tmp === '' || !is_uploaded_file($upload_tmp) || !is_file($upload_tmp)
+                || $upload_size < 1 || $upload_size > 50 * 1024 * 1024
+                || strtolower(pathinfo($upload_name, PATHINFO_EXTENSION)) !== 'zip'
+                || (int) @filesize($upload_tmp) !== $upload_size) {
+                return new \\WP_Error('private_package_upload_required', 'فایل ZIP باید معتبر، کامل و حداکثر ۵۰ مگابایت باشد و با فیلد multipart با نام package ارسال شود.', ['status' => 400]);
             }
-            $stored = $storage->store($upload['tmp_name'], $upload['name'], $owner_id, 900);
-            if (empty($stored['success']) || empty($stored['artifact_id'])) {
-                return new \WP_Error('private_package_staging_failed', 'انتقال فایل به فضای خصوصی ناموفق بود.', ['status' => 500]);
+            // The browser-provided MIME type is untrusted; inspect the actual temporary file.
+            if (class_exists('finfo')) {
+                $finfo = new \\finfo(FILEINFO_MIME_TYPE);
+                $detected_mime = $finfo->file($upload_tmp);
+                if (!in_array($detected_mime, ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], true)) {
+                    return new \\WP_Error('invalid_package_mime', 'محتوای فایل ارسالی ZIP تشخیص داده نشد.', ['status' => 400]);
+                }
             }
+            $stored = $storage->store($upload_tmp, $upload_name, $owner_id, 900);
             $artifact_id = $stored['artifact_id'];
             $temporary_artifact_id = $artifact_id;
         }
