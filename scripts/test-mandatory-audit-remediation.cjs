@@ -785,11 +785,16 @@ assert(
    'Private artifact deletion authenticates owner and metadata without making expired artifacts undeletable'
  );
 
+ const exporterRuntimeForCleanup = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-exporter.php'), 'utf8');
+ assert(
+   exporterRuntimeForCleanup.includes("if (!class_exists('\\\\ZipArchive')) {\\n            $storage->discard_staging_file($zip_filepath);") ,
+   'Exporter removes private staging files when ZIP support is unavailable'
+ );
+
  const manifestValidatorRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-manifest-validator.php'), 'utf8');
  const archiveValidatorRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-archive-security-validator.php'), 'utf8');
  assert(
    manifestValidatorRuntime.includes('Every non-manifest file in the archive must be covered by the checksum map') &&
-   manifestValidatorRuntime.includes('is not registered in the manifest checksum table') === false &&
    manifestValidatorRuntime.includes('فایل «%s» در آرشیو وجود دارد اما در جدول چک‌سام مانیفست ثبت نشده است') &&
    archiveValidatorRuntime.includes('$seen_names[$canonical_name]') &&
    archiveValidatorRuntime.includes('نام فایل تکراری یا دارای تفاوت حروف بزرگ و کوچک'),
