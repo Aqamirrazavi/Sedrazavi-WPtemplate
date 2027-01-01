@@ -720,7 +720,7 @@ Manifest آزمایشی:
 3. extract به دایرکتوری موقت تازه
 4. check-drift
 
-در run '53185704144'، مرحله repository source pack and extraction pilot با conclusion success ثبت شد. این یک round-trip واقعی کوچک است، نه full repository migration.
+در run '53186480368'، مرحله repository source pack and extraction pilot با conclusion success ثبت شد: ۹ فایل، ۹ blob، 73,052 decoded bytes، master برابر 102,721 bytes و SHA-256 برابر '024068e28def43fbacb226afae7aae90aa4056652305c04317037a522bb340a3'. validate، extract و drift-clean همگی PASS شدند. این یک round-trip واقعی کوچک است، نه full repository migration.
 
 ### 22.5 گیت‌های بعدی
 1. Productization deterministic generated-mirror check باید PASS شود.
@@ -766,3 +766,17 @@ Clean WordPress and Elementor runtime در همان run هنوز در حال ا�
 ممیزی دوم نشان داد که طبقه‌بندی کل پوشه public به‌عنوان generated بیش از حد کلی بود. مسیرهای public/app-dist، public/themes و ZIPها generated/package باقی می‌مانند؛ اما public/logo.png و public/screenshot.png دارایی‌های باینری منبع‌اند و در inventory refined به binary/unknown منتقل شدند. این دو asset دارای blobهای تکراری در مسیرهای دیگر هستند و در master آینده باید با یک blob و چند file record بازنمایی شوند، مشروط به تأیید license/provenance.
 
 این اصلاح در 'scripts/sfss/inventory.py' و regression test مربوطه ثبت شد. نتیجه latest refined inventory در run '53186480368' موفق است.
+
+
+---
+
+## 25. آخرین شواهد تست روی revision پالایش‌شده
+
+در revision کد '01bd3776f451a4dcf84c304551c9402144ff85e5':
+- SFSS workflow '53186480368': SUCCESS؛ 25 tests PASS؛ pilot 9-file PASS؛ content inventory 1,513-file PASS.
+- Legal Core runtime workflow '53186480045': SUCCESS.
+- PHP Quality workflow '53186480152': SUCCESS.
+- Productization workflow '53186479986': static/build/package job SUCCESS شامل deterministic mirror check، build، package و full regression؛ clean WordPress/Elementor runtime job با commit بعدی cancel شد، نه اینکه failure محصول ثبت کرده باشد.
+- در latest head، workflowهای جدید در حال اجرا هستند؛ وضعیت نهایی آن‌ها باید جداگانه fetch شود.
+
+نتیجه: زیرساخت SFSS و pilot واقعی کوچک در CI تأیید شده‌اند. محصول کامل تک‌سندی و انتقال کل مخزن هنوز تکمیل نشده است.
