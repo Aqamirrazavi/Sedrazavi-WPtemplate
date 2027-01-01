@@ -189,4 +189,5 @@ class Private_Artifact_Storage {
                 : @unlink($item->getPathname());
         }
         return @rmdir($real_dir);
-    }}
+    }
+}
