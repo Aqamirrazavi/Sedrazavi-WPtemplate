@@ -152,6 +152,7 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-theme
       - name: Activate standalone Legal Core and verify real WordPress ACL
         run: |
+          docker compose -f docker-compose.test.yml run --rm vault-init
           docker compose -f docker-compose.test.yml run --rm wpcli wp plugin activate sedrazavi-legal-core
           docker compose -f docker-compose.test.yml run --rm wpcli wp theme activate sedrazavi-legal-theme
           docker compose -f docker-compose.test.yml run --rm wpcli wp eval-file /scripts/test-legal-core-runtime.php
