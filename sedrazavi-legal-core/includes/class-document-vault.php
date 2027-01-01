@@ -443,6 +443,31 @@ final class SRLC_Document_Vault {
         return $path;
     }
 
+    /**
+     * Prepare a one-time response marker for a previously HMAC-authenticated
+     * portal token. The signed user ID is re-authorized against the exact case.
+     */
+    public static function prepare_signed_download($document_id, $case_id, $user_id) {
+        $document_id = absint($document_id);
+        $case_id = absint($case_id);
+        $user_id = absint($user_id);
+        $document = $document_id ? get_post($document_id) : null;
+        $case = $case_id ? get_post($case_id) : null;
+        if (!$document || self::POST_TYPE !== $document->post_type || 'private' !== $document->post_status
+            || !$case || 'sr_legal_case' !== $case->post_type
+            || absint(get_post_meta($document_id, '_srlc_case_id', true)) !== $case_id
+            || !SRLC_Access_Control::user_can_view_case($user_id, $case)) {
+            return new WP_Error('srlc_signed_document_forbidden', __('دسترسی به سند محرمانه مجاز نیست.', 'sedrazavi-legal-core'), ['status' => 403]);
+        }
+        $path = self::resolve_verified_file($document_id);
+        if (is_wp_error($path)) { return $path; }
+        return new WP_REST_Response([
+            '_srlc_private_stream' => true,
+            '_srlc_signed_user_id' => $user_id,
+            'document_id' => $document_id,
+        ], 200);
+    }
+
     public static function prepare_download($request) {
         $document_id = absint($request['document_id']);
         if (!self::user_can_download($document_id, get_current_user_id())) {
@@ -454,12 +479,16 @@ final class SRLC_Document_Vault {
     }
 
     public static function serve_download($served, $result, $request, $server) {
-        if (0 !== strpos($request->get_route(), '/srlc/v1/documents/') || false === strpos($request->get_route(), '/download')) { return $served; }
+        $route = $request->get_route();
+        $standard_route = 0 === strpos($route, '/srlc/v1/documents/') && false !== strpos($route, '/download');
+        $signed_portal_route = '/sedrazavi/v1/matters/secure-file' === $route;
+        if (!$standard_route && !$signed_portal_route) { return $served; }
         if (!$result instanceof WP_REST_Response) { return $served; }
         $data = $result->get_data();
         if (empty($data['_srlc_private_stream'])) { return $served; }
         $document_id = absint($data['document_id']);
-        if (!self::user_can_download($document_id, get_current_user_id())) { return $served; }
+        $authorized_user_id = !empty($data['_srlc_signed_user_id']) ? absint($data['_srlc_signed_user_id']) : get_current_user_id();
+        if (!$authorized_user_id || !self::user_can_download($document_id, $authorized_user_id)) { return $served; }
         $path = self::resolve_verified_file($document_id);
         if (is_wp_error($path)) {
             status_header(500);
