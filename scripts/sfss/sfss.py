@@ -308,6 +308,20 @@ SECRET_PATTERNS = [
 ]
 
 
+def secret_findings(text: str) -> list[str]:
+    """Return high-confidence finding categories; ignore obvious repeated-character placeholders."""
+    findings = set()
+    for name, pattern in SECRET_PATTERNS:
+        for match in pattern.finditer(text):
+            value = match.group(0)
+            if name in {"github-token", "github-pat"}:
+                suffix = value.split("_", 1)[1]
+                if len(set(suffix)) <= 1:
+                    continue
+            findings.add(name)
+            break
+    return sorted(findings)
+
 def _read_regular_file_no_follow(root: Path, rel: str) -> bytes:
     if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
         raise SFSSException("secure no-follow source reads are unavailable on this platform")
@@ -405,7 +419,7 @@ def pack_master(root: Path, manifest_path: Path, output: Path) -> dict:
             raise SFSSException(f"binary/non-UTF-8 source must use the external asset registry: {rel}") from exc
         if "\x00" in text:
             raise SFSSException(f"NUL byte rejected in text source: {rel}")
-        findings = sorted({name for name, pattern in SECRET_PATTERNS if pattern.search(text)})
+        findings = secret_findings(text)
         if findings:
             raise SFSSException(f"suspected secret in {rel}; categories={findings}; value suppressed")
         digest = _sha256(data)
