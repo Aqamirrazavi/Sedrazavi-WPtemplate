@@ -1,0 +1,43 @@
+/*
+Theme Name: SedRazavi Starter
+Theme URI: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate
+Author: SedRazavi
+Description: Lightweight, editable Cyber Navy starter theme for WordPress and Elementor.
+Version: 0.1.0
+Requires at least: 6.2
+Requires PHP: 7.4
+Text Domain: sedrazavi-starter
+*/
+:root{--sr-ink:#071522;--sr-panel:#102538;--sr-cyan:#35d7d0;--sr-white:#f4f8fa;--sr-muted:#b1c2cc;--sr-line:rgba(140,233,226,.2);--sr-width:1200px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--sr-ink);color:var(--sr-white);font-family:Inter,Vazirmatn,system-ui,sans-serif;line-height:1.7}
+a{color:var(--sr-cyan)}
+img{max-width:100%;height:auto}
+.sr-shell{width:min(var(--sr-width),calc(100% - 48px));margin-inline:auto}
+.sr-header{position:relative;z-index:20;border-bottom:1px solid var(--sr-line);background:rgba(7,21,34,.88);backdrop-filter:blur(16px)}
+.sr-header-inner{min-height:84px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+.sr-brand{display:flex;align-items:center;gap:12px;color:var(--sr-white);text-decoration:none;font-weight:800;letter-spacing:.02em}
+.sr-brand-mark{width:38px;height:38px;border:1px solid var(--sr-cyan);border-radius:12px;display:grid;place-items:center;color:var(--sr-cyan);box-shadow:0 0 24px rgba(53,215,208,.18)}
+.sr-nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
+.sr-nav a{color:var(--sr-white);text-decoration:none;font-size:.94rem}
+.sr-nav a:hover,.sr-nav a:focus-visible{color:var(--sr-cyan)}
+.sr-hero{position:relative;overflow:hidden;padding:clamp(80px,12vw,160px) 0;background:radial-gradient(ellipse at 80% 15%,rgba(53,215,208,.16),transparent 34%),linear-gradient(135deg,#071522 15%,#0c2639 100%)}
+.sr-hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(140,233,226,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(140,233,226,.045) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 90%);pointer-events:none}
+.sr-hero-content{position:relative;max-width:850px}
+.sr-kicker{display:inline-flex;align-items:center;gap:10px;color:var(--sr-cyan);font-size:.82rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.sr-kicker:before{content:"";width:28px;height:1px;background:currentColor}
+.sr-hero h1{max-width:850px;margin:20px 0;font-size:clamp(2.7rem,7vw,6.2rem);line-height:1.04;letter-spacing:-.045em}
+.sr-hero p{max-width:620px;color:var(--sr-muted);font-size:clamp(1rem,1.7vw,1.2rem)}
+.sr-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+.sr-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 22px;border-radius:999px;border:1px solid var(--sr-cyan);background:var(--sr-cyan);color:#06151f;text-decoration:none;font-weight:800;transition:transform .2s ease,box-shadow .2s ease}
+.sr-button:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(53,215,208,.2)}
+.sr-button-ghost{background:transparent;color:var(--sr-cyan)}
+.sr-section{padding:88px 0}
+.sr-section-head{max-width:680px;margin-bottom:34px}
+.sr-section h2{font-size:clamp(2rem,4vw,3.4rem);line-height:1.1;margin:10px 0}
+.sr-footer{padding:32px 0;border-top:1px solid var(--sr-line);color:var(--sr-muted)}
+.sr-menu-toggle{display:none}
+:focus-visible{outline:2px solid var(--sr-cyan);outline-offset:4px}
+@media(max-width:800px){.sr-nav{display:none}.sr-menu-toggle{display:inline-flex}.sr-header-inner{min-height:70px}.sr-hero{padding:84px 0}.sr-shell{width:min(var(--sr-width),calc(100% - 32px))}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sr-button{transition:none}.sr-button:hover{transform:none}}
