@@ -70,3 +70,21 @@ These classifications are deliberately conservative and based on path/extension 
 - [ ] Build graph and package provenance
 - [ ] Select one bounded, representative source slice
 - [ ] Prove byte-exact round trip and deterministic extraction
+
+
+---
+
+## Superseding content-aware audit
+
+The initial path/extension-only snapshot above is preliminary and is superseded for classification by 'docs/SFSS_CONTENT_AWARE_AUDIT_2027-01-01.md'.
+
+The later no-follow content scan covered 1,473 tracked files at revision '8e9c0c264db29d66bca857c02fe8806bb0ff06e3':
+- 891 text/source candidates;
+- 48 documentation/evidence files;
+- 493 generated/package candidates;
+- 41 binary/unknown files;
+- 272 duplicate Git blob groups;
+- zero scan errors;
+- zero high-confidence secret-pattern findings (not proof of secret absence).
+
+The content-aware scan also recognized 'src/data/wordPressPluginFiles.ts', 'src/data/wordPressThemeFiles.ts' and 'standalone-themes/' as reproducible generated outputs, not canonical source files. Their generator scripts must be part of the source manifest and build lifecycle.
