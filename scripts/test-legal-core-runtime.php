@@ -102,6 +102,86 @@ $assert($attorney_a_cases === [(int) $case_a], 'WP_Query returns only the assign
 $assert(count($senior_cases) === 2, 'senior attorney query can list both assigned legal cases');
 $assert($anonymous_cases === [], 'anonymous WP_Query cannot enumerate private legal cases');
 
+// Exercise the Companion portal's signed download path against the private Legal Core vault.
+if (class_exists('SedRazavi_Legal_Matter_Portal') && class_exists('SRLC_Document_Vault')) {
+    $case_number = 'SRLC-PORTAL-' . (int) $case_a;
+    update_post_meta($case_a, '_sedrazavi_case_number', $case_number);
+    update_post_meta($case_a, '_sedrazavi_documents', []);
+    $vault_reflection = new ReflectionClass('SRLC_Document_Vault');
+    $storage_method = $vault_reflection->getMethod('storage_directory');
+    $storage_method->setAccessible(true);
+    $vault_directory = $storage_method->invoke(null);
+    if (is_wp_error($vault_directory)) {
+        throw new RuntimeException('Private vault directory unavailable for portal download regression.');
+    }
+    $stored_name = bin2hex(random_bytes(24)) . '.pdf';
+    $stored_path = trailingslashit($vault_directory) . $stored_name;
+    $document_bytes = "%PDF-1.4\nSedRazavi private portal regression\n";
+    if (false === file_put_contents($stored_path, $document_bytes)) {
+        throw new RuntimeException('Unable to create private vault fixture.');
+    }
+    @chmod($stored_path, 0600);
+    $document_id = wp_insert_post([
+        'post_type' => 'sr_legal_document',
+        'post_status' => 'private',
+        'post_title' => 'Portal private vault regression',
+        'post_author' => $client_a,
+    ], true);
+    if (is_wp_error($document_id)) {
+        @unlink($stored_path);
+        throw new RuntimeException('Unable to create private vault document record.');
+    }
+    update_post_meta($document_id, '_srlc_case_id', (int) $case_a);
+    update_post_meta($document_id, '_srlc_storage_name', $stored_name);
+    update_post_meta($document_id, '_srlc_original_name', 'portal-regression.pdf');
+    update_post_meta($document_id, '_srlc_mime', 'application/pdf');
+    update_post_meta($document_id, '_srlc_size', strlen($document_bytes));
+    update_post_meta($document_id, '_srlc_sha256', hash('sha256', $document_bytes));
+    update_post_meta($case_a, '_sedrazavi_documents', [(int) $document_id]);
+
+    $expires = time() + 300;
+    $client_identity = 'user_' . (int) $client_a;
+    $payload = (int) $document_id . '|' . $case_number . '|' . $client_identity . '|' . $expires;
+    $signature = hash_hmac('sha256', $payload, wp_salt('auth'));
+    $token = base64_encode($payload . '|' . $signature);
+    $portal = SedRazavi_Legal_Matter_Portal::get_instance();
+    $signed_request = new WP_REST_Request('GET', '/sedrazavi/v1/matters/secure-file');
+    $signed_request->set_param('token', $token);
+    $signed_response = $portal->rest_stream_secure_file($signed_request);
+    $assert($signed_response instanceof WP_REST_Response, 'valid signed portal token resolves to a private vault stream response');
+    $streamed = '';
+    ob_start();
+    $served = SRLC_Document_Vault::serve_download(false, $signed_response, $signed_request, rest_get_server());
+    $streamed = ob_get_clean();
+    $assert(true === $served && hash_equals($document_bytes, $streamed), 'signed portal download streams byte-exact private vault content');
+
+    $wrong_payload = (int) $document_id . '|' . $case_number . '|user_' . (int) $client_b . '|' . $expires;
+    $wrong_token = base64_encode($wrong_payload . '|' . hash_hmac('sha256', $wrong_payload, wp_salt('auth')));
+    $wrong_request = new WP_REST_Request('GET', '/sedrazavi/v1/matters/secure-file');
+    $wrong_request->set_param('token', $wrong_token);
+    $wrong_response = $portal->rest_stream_secure_file($wrong_request);
+    $assert(is_wp_error($wrong_response), 'signed portal token cannot download a document for an unrelated client');
+
+    $public_attachment = wp_insert_post([
+        'post_type' => 'attachment',
+        'post_status' => 'inherit',
+        'post_title' => 'Public attachment must not be treated as a vault document',
+        'post_parent' => (int) $case_a,
+    ], true);
+    update_post_meta($case_a, '_sedrazavi_documents', [(int) $public_attachment]);
+    $public_payload = (int) $public_attachment . '|' . $case_number . '|' . $client_identity . '|' . $expires;
+    $public_token = base64_encode($public_payload . '|' . hash_hmac('sha256', $public_payload, wp_salt('auth')));
+    $public_request = new WP_REST_Request('GET', '/sedrazavi/v1/matters/secure-file');
+    $public_request->set_param('token', $public_token);
+    $public_response = $portal->rest_stream_secure_file($public_request);
+    $assert(is_wp_error($public_response), 'public Media Library attachment is rejected by the signed private-download endpoint');
+    wp_delete_post((int) $public_attachment, true);
+    wp_delete_post((int) $document_id, true);
+    @unlink($stored_path);
+} else {
+    $assert(false, 'Companion portal and Legal Core vault are loaded for signed download integration coverage');
+}
+
 wp_set_current_user($admin_id);
 $rest_request = new WP_REST_Request('GET', '/wp/v2/sr_legal_case');
 $rest_response = rest_do_request($rest_request);
