@@ -42,6 +42,7 @@ class Archive_Security_Validator {
         $max_entries = 500;
         $max_total_size = 50 * 1024 * 1024; // 50MB
         $total_size = 0;
+        $seen_names = [];
         $num_files = $zip->numFiles;
 
         if ($num_files > $max_entries) {
@@ -72,6 +73,13 @@ class Archive_Security_Validator {
                 $zip->close();
                 return ['safe' => false, 'error' => 'نام یا مسیر فایل در آرشیو نامعتبر است.'];
             }
+            $canonical_name = strtolower($normalized_name);
+            if (isset($seen_names[$canonical_name])) {
+                $zip->close();
+                return ['safe' => false, 'error' => 'آرشیو شامل نام فایل تکراری یا دارای تفاوت حروف بزرگ و کوچک است.'];
+            }
+            $seen_names[$canonical_name] = true;
+
             $segments = explode('/', rtrim($normalized_name, '/'));
             foreach ($segments as $segment) {
                 if ($segment === '' || $segment === '.' || $segment === '..') {
