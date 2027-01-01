@@ -820,6 +820,19 @@ assert(
    'Installer extracts outside the web root on the destination filesystem, promotes complete packages atomically, and cleans verified private staging'
  );
 
+ // -------------------------------------------------------------
+ // Test Group 14: Rollback Snapshot Scope & Destructive-Action Guard
+ // -------------------------------------------------------------
+ console.log('\\n🔍 Test Group 14: Rollback Snapshot Scope & Destructive-Action Guard');
+ assert(
+   installerRuntime.includes("'rollback_snapshot_unavailable'") &&
+   installerRuntime.includes("'rollback_destination_invalid'") &&
+   installerRuntime.includes('$snapshot_plugin_dir !== $expected_plugin_dir') &&
+   installerRuntime.includes("is_link($expected_plugin_dir)") &&
+   installerRuntime.includes("'secure_backup_storage_unavailable'"),
+   'Rollback refuses missing, mismatched, symlinked, or untrusted backup snapshots before deleting or restoring files'
+ );
+
 console.log('========================================================================');
 console.log(`📊 Test Results: ${passedTests} / ${totalTests} passed`);
 if (allPassed) {
