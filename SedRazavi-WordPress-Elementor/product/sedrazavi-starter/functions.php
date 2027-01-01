@@ -10,8 +10,9 @@ function sedrazavi_starter_setup() {
 }
 add_action('after_setup_theme','sedrazavi_starter_setup');
 function sedrazavi_starter_assets() {
-    wp_enqueue_style('sedrazavi-starter', get_stylesheet_uri(), array(), '0.1.1');
-    wp_enqueue_script('sedrazavi-starter', get_template_directory_uri().'/assets/js/theme.js', array(), '0.1.1', true);
+    wp_enqueue_style('sedrazavi-design-tokens', get_template_directory_uri().'/assets/css/design-tokens.css', array(), '0.2.0');
+    wp_enqueue_style('sedrazavi-starter', get_stylesheet_uri(), array('sedrazavi-design-tokens'), '0.2.0');
+    wp_enqueue_script('sedrazavi-starter', get_template_directory_uri().'/assets/js/theme.js', array(), '0.2.0', true);
 }
 add_action('wp_enqueue_scripts','sedrazavi_starter_assets');
 
