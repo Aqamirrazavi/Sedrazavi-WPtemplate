@@ -105,5 +105,54 @@ class BundleParserTests(unittest.TestCase):
             self.assertFalse(output.exists())
 
 
+    def test_empty_payload_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle, output = root / "bundle.md", root / "out"
+            make_bundle(bundle, [("empty.txt", b"")])
+            result = self.run_parser(bundle, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((output / "empty.txt").read_bytes(), b"")
+
+    def test_payload_can_contain_bundle_markers_and_terminal_newline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle, output = root / "bundle.md", root / "out"
+            payload = b"alpha\\n@@@FILE|fake|utf8|0|deadbeef|text\\n@@@END_BUNDLE\\n"
+            make_bundle(bundle, [("marker.txt", payload)])
+            result = self.run_parser(bundle, output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((output / "marker.txt").read_bytes(), payload)
+
+    def test_windows_drive_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle, output = root / "bundle.md", root / "out"
+            make_bundle(bundle, [("C:/outside.txt", b"bad")])
+            result = self.run_parser(bundle, output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+
+    def test_case_colliding_paths_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle, output = root / "bundle.md", root / "out"
+            make_bundle(bundle, [("Assets/logo.svg", b"a"), ("assets/Logo.svg", b"b")])
+            result = self.run_parser(bundle, output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+
+    def test_missing_payload_framing_lf_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle, output = root / "bundle.md", root / "out"
+            make_bundle(bundle, [("hello.txt", b"hello")])
+            raw = bundle.read_bytes().replace(b"hello\\n@@@END_BUNDLE", b"hello@@@END_BUNDLE")
+            bundle.write_bytes(raw)
+            result = self.run_parser(bundle, output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
