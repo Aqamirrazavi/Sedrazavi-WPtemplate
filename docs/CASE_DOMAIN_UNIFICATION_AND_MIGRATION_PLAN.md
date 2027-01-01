@@ -119,3 +119,21 @@ On commit `e95ff63cfb311f191e526fb2fa334c15c14bf5a0`, the following GitHub Actio
 - PHP Quality: successful run `52305379377`
 
 The Productization clean WordPress + Elementor job also completed its widget/template runtime, OAuth/PKCE, OTP, updater and package-install checks. These are CI-environment results, not evidence of a customer-site migration or production host validation.
+
+
+## Migration ledger foundation — 2027-01-01
+
+The standalone Legal Core now provisions three site-scoped bookkeeping tables on plugin activation:
+
+- `srlc_migration_batches`: batch identity, source/destination site fingerprints, dry-run flag, manifest checksum, status and resumable cursor token.
+- `srlc_migration_ledger`: idempotent source-to-destination entity mapping, source/destination checksums, bounded status/attempt tracking and machine-readable error codes.
+- `srlc_migration_events`: append-only status/event history with actor ID and an optional checksum of separately retained redacted details.
+
+The schema deliberately excludes case titles, body content, contact details, raw metadata and file paths. Its current public interface is limited to:
+
+```bash
+wp srlc migration ledger init
+wp srlc migration ledger status
+```
+
+**Safety boundary:** this is schema groundwork only. There is no command or API to copy, update, delete, detach or move a case or file. A real migration executor remains disabled until source inventory, consumer mapping, verified database/uploads/private-vault backup restoration, per-entity checksums, authorization parity, and rollback rehearsals pass. The initial migration must be copy-first, idempotent, resumable and preserve source records.
