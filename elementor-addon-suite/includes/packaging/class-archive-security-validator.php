@@ -73,7 +73,7 @@ class Archive_Security_Validator {
                 $zip->close();
                 return ['safe' => false, 'error' => 'نام یا مسیر فایل در آرشیو نامعتبر است.'];
             }
-            $canonical_name = strtolower($normalized_name);
+            $canonical_name = strtolower(rtrim($normalized_name, '/'));
             if (isset($seen_names[$canonical_name])) {
                 $zip->close();
                 return ['safe' => false, 'error' => 'آرشیو شامل نام فایل تکراری یا دارای تفاوت حروف بزرگ و کوچک است.'];
