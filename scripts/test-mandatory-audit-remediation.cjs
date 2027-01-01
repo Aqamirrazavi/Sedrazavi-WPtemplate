@@ -756,7 +756,7 @@ assert(
    packageManagerRuntime.includes('$storage->delete($artifact_id, get_current_user_id())') &&
    packageManagerRuntime.includes('X-Content-Type-Options') &&
    packageManagerRuntime.includes('legacy_zip_path_rejected') &&
-   packageManagerRuntime.includes('is_uploaded_file($upload[\'tmp_name\'])') &&
+   packageManagerRuntime.includes('is_uploaded_file($upload_tmp)') &&
    packageManagerRuntime.includes('Private_Artifact_Storage();'),
    'Private download controller validates owner, nonce, expiry/integrity, streams safely, and deletes one-time artifacts'
  );
