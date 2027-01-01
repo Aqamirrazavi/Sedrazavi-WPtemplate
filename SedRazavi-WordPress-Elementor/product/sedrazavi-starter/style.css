@@ -41,3 +41,25 @@ img{max-width:100%;height:auto}
 :focus-visible{outline:2px solid var(--sr-cyan);outline-offset:4px}
 @media(max-width:800px){.sr-nav{display:none}.sr-menu-toggle{display:inline-flex}.sr-header-inner{min-height:70px}.sr-hero{padding:84px 0}.sr-shell{width:min(var(--sr-width),calc(100% - 32px))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sr-button{transition:none}.sr-button:hover{transform:none}}
+
+/* Bold Cyber Motion navigation and logo treatment */
+.sr-brand-symbol{display:block;width:40px;height:40px;filter:drop-shadow(0 0 12px rgba(53,215,208,.28));animation:sr-mark-in .72s cubic-bezier(.2,.8,.2,1) both}
+.sr-menu{display:flex;align-items:center;gap:26px;list-style:none;margin:0;padding:0}
+.sr-menu>li{position:relative}
+.sr-menu>li>a{display:inline-flex;align-items:center;min-height:48px;color:var(--sr-white);text-decoration:none}
+.sr-menu>li>a:hover,.sr-menu>li>a:focus-visible{color:var(--sr-cyan)}
+.sr-menu .sub-menu{list-style:none;margin:0;padding:14px}
+.sr-menu>li>.sr-mega-panel{position:absolute;top:calc(100% + 12px);inset-inline-start:0;display:grid;grid-template-columns:repeat(2,minmax(170px,1fr));gap:8px;width:min(560px,80vw);padding:22px;border:1px solid var(--sr-line);border-radius:20px;background:rgba(9,28,43,.98);box-shadow:0 24px 70px rgba(0,0,0,.42);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease,visibility .18s}
+.sr-menu>li:hover>.sr-mega-panel,.sr-menu>li:focus-within>.sr-mega-panel{opacity:1;visibility:visible;transform:translateY(0)}
+.sr-mega-panel a{display:block;padding:12px;border-radius:12px;color:var(--sr-white);text-decoration:none}
+.sr-mega-panel a:hover,.sr-mega-panel a:focus-visible{background:rgba(53,215,208,.09);color:var(--sr-cyan)}
+.sr-mobile-menu{padding:12px 0 24px;border-top:1px solid var(--sr-line)}
+.sr-mobile-list{list-style:none;margin:0;padding:0}
+.sr-mobile-list a{display:block;padding:12px 4px;color:var(--sr-white);text-decoration:none}
+.sr-mobile-list .sub-menu{list-style:none;margin:0;padding-inline-start:18px;border-inline-start:1px solid var(--sr-line)}
+.sr-mobile-list .sub-menu a{color:var(--sr-muted)}
+.sr-header-actions{display:flex;align-items:center;gap:12px}
+.sr-hero:after{content:"";position:absolute;width:420px;height:420px;inset-inline-end:-150px;bottom:-220px;border:1px solid rgba(53,215,208,.2);border-radius:50%;box-shadow:0 0 0 34px rgba(53,215,208,.025),0 0 0 70px rgba(53,215,208,.018);pointer-events:none}
+@keyframes sr-mark-in{from{opacity:0;transform:translateY(8px) rotate(-12deg) scale(.86)}to{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+@media(max-width:800px){.sr-nav{display:none}.sr-menu-toggle{display:inline-flex}.sr-menu>li>.sr-mega-panel{position:static;width:auto;opacity:1;visibility:visible;transform:none;box-shadow:none}.sr-header-inner{min-height:70px}}
+@media(prefers-reduced-motion:reduce){.sr-brand-symbol{animation:none}.sr-menu>li>.sr-mega-panel{transition:none}.sr-hero:after{display:none}}
