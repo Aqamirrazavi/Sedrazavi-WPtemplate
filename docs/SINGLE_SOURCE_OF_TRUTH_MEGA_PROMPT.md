@@ -780,3 +780,30 @@ Clean WordPress and Elementor runtime در همان run هنوز در حال ا�
 - در latest head، workflowهای جدید در حال اجرا هستند؛ وضعیت نهایی آن‌ها باید جداگانه fetch شود.
 
 نتیجه: زیرساخت SFSS و pilot واقعی کوچک در CI تأیید شده‌اند. محصول کامل تک‌سندی و انتقال کل مخزن هنوز تکمیل نشده است.
+
+
+---
+
+## 26. الزام پوشش کامل مسیرها — schema v2
+
+ممیزی feasibility نشان داد JSONL v1 برای pilot متن کافی است، اما برای پوشش کامل repository کافی نیست؛ چون binary assets و generated outputs را به‌صورت payload یا lifecycle record در master نمایش نمی‌دهد. این خلأ باید قبل از full source manifest حل شود.
+
+ADR مصوب طراحی:
+'SFSS_SCHEMA_V2_ADR.md'
+
+در schema v2 هر tracked path باید دقیقاً یک disposition داشته باشد:
+- file: سورس/تنظیمات/مستندات متنی با blob؛
+- asset: تصویر/فونت/رسانه باینری با MIME، SHA-256، license، provenance و blob یا immutable private asset reference؛
+- generated: خروجی بازتولیدشدنی با generator ID، script، inputs، toolchain و expected hash/size؛
+- tombstone: حذف پیشنهادی که هرگز در extraction عادی اجرا نمی‌شود.
+
+پیش از full master:
+1. v2 manifest و parser با exact schema ساخته شود.
+2. همه tracked paths به source/asset/generated/external/ignored-with-reason نگاشت شوند.
+3. هیچ فایل بدون disposition باقی نماند.
+4. باینری‌ها فقط پس از license/provenance review وارد شوند.
+5. generated outputs با generator registry و deterministic hashes ثبت شوند.
+6. pack → validate → extract → build → generated-drift برای یک slice شامل PHP، Elementor، Gutenberg، binary assets و generated outputs اجرا شود.
+7. فقط پس از count/hash/size/mode reconciliation و security review، full master ساخته شود.
+
+**وضعیت:** ADR طراحی ثبت شده؛ schema v2 هنوز پیاده‌سازی نشده. JSONL v1 فقط pilot محسوب می‌شود و نباید برای full repository master استفاده شود.
