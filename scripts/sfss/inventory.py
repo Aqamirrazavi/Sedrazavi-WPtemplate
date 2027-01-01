@@ -25,7 +25,7 @@ def inspect_bytes(path: str, data: bytes) -> dict:
     except UnicodeDecodeError:
         text=""
         is_text=False
-    findings=sorted({name for name,pattern in sfss.SECRET_PATTERNS if is_text and pattern.search(text)})
+    findings=sfss.secret_findings(text) if is_text else []
     mime,encoding=mimetypes.guess_type(path)
     if is_text and (not mime or mime.startswith("application/octet-stream")):
         mime="text/plain"
