@@ -5,6 +5,7 @@ function is_wp_error($v){return $v instanceof WP_Error;}
 function absint($v){return abs((int)$v);}
 function sanitize_file_name($v){return preg_replace('/[^A-Za-z0-9._-]/','-',(string)$v);}
 function wp_json_encode($v){return json_encode($v);}
+function wp_salt($scheme='auth'){return 'test-only-secret-with-more-than-thirty-two-bytes-for-hmac';}
 function home_url($p='/'){return 'https://site-a.example'.$p;}
 require_once __DIR__.'/../elementor-addon-suite/includes/packaging/class-private-artifact-storage.php';
 function check_it($ok,$label){if(!$ok){fwrite(STDERR,"FAIL: $label\n");exit(1);}echo "PASS: $label\n";}
@@ -23,6 +24,14 @@ check_it((fileperms($stage)&0777)===0600,'staging file permissions are 0600');
 check_it($s->discard_staging_file($stage) && !file_exists($stage),'staging file can be safely discarded');
 
 $r=$s->resolve($a['artifact_id'],17); check_it(!is_wp_error($r)&&file_get_contents($r['path'])==='zip payload','owner resolves intact artifact');
+$meta_path=dirname($r['path']).'/metadata.json';
+$original_meta=json_decode(file_get_contents($meta_path),true);
+check_it(isset($original_meta['metadata_hmac']) && strlen($original_meta['metadata_hmac'])===64,'stores authenticated metadata HMAC');
+$tampered_meta=$original_meta; $tampered_meta['owner_id']=18;
+file_put_contents($meta_path,json_encode($tampered_meta));
+check_it(is_wp_error($s->resolve($a['artifact_id'],18)),'rejects metadata tampering even when attacker changes owner');
+file_put_contents($meta_path,json_encode($original_meta));
+
 check_it(is_wp_error($s->resolve($a['artifact_id'],18)),'rejects another owner');
 file_put_contents($r['path'],'tampered'); check_it(is_wp_error($s->resolve($a['artifact_id'],17)),'detects checksum tampering');
 $leaky=new \UniversalElementorSuite\Packaging\Private_Artifact_Storage($web.'/leaky');
