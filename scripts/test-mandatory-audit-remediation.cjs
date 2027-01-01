@@ -778,6 +778,20 @@ assert(
    'Admin UI uses authenticated artifact download URL and no longer links to public ZIP URLs'
  );
 
+ // -------------------------------------------------------------
+ // Test Group 13: Staged Extraction & Atomic Promotion
+ // -------------------------------------------------------------
+ console.log('\\n🔍 Test Group 13: Staged Extraction & Atomic Promotion');
+ const installerRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-installer.php'), 'utf8');
+ assert(
+   installerRuntime.includes("'.uas-stage-' . $clean_slug") &&
+   installerRuntime.includes("$full_dest = trailingslashit($staging_dir) . $relative_dest") &&
+   installerRuntime.includes("@rename($staging_dir, rtrim($target_dir") &&
+   installerRuntime.includes("$this->purge_directory_recursive($staging_dir)") &&
+   installerRuntime.includes("'atomic_promotion_failed'"),
+   'Installer extracts into a sibling staging directory, promotes only complete packages atomically, and cleans failed staging'
+ );
+
 console.log('========================================================================');
 console.log(`📊 Test Results: ${passedTests} / ${totalTests} passed`);
 if (allPassed) {
