@@ -32,8 +32,8 @@ def _json_line(raw: bytes, line_no: int) -> dict[str, Any]:
     if b"\r" in raw:
         raise SFSSException(f"line {line_no}: CR/CRLF is not allowed")
     try:
-        value = json.loads(raw[:-1].decode("utf-8", "strict"), object_pairs_hook=_pairs_no_duplicates)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        value = json.loads(raw[:-1].decode("utf-8", "strict"), object_pairs_hook=_pairs_no_duplicates, parse_constant=lambda token: (_ for _ in ()).throw(SFSSException(f"invalid JSON constant: {token}")))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
         raise SFSSException(f"line {line_no}: invalid UTF-8/JSON: {exc}") from exc
     if not isinstance(value, dict):
         raise SFSSException(f"line {line_no}: each record must be a JSON object")
@@ -127,11 +127,11 @@ def load_master(master_path: Path) -> dict[str, Any]:
                 phase = max(phase, 1)
                 _exact_keys(obj, {"record", "path", "kind", "language", "mode", "owner", "generated", "blob_id", "bytes", "sha256", "depends"}, line_no)
                 obj["path"] = validate_path(obj["path"], line_no)
-                if obj["kind"] not in KINDS:
+                if not isinstance(obj["kind"], str) or obj["kind"] not in KINDS:
                     raise SFSSException(f"line {line_no}: invalid file kind")
                 if not isinstance(obj["language"], str) or not obj["language"] or len(obj["language"]) > 32:
                     raise SFSSException(f"line {line_no}: invalid language")
-                if obj["mode"] not in ALLOWED_MODES:
+                if not isinstance(obj["mode"], str) or obj["mode"] not in ALLOWED_MODES:
                     raise SFSSException(f"line {line_no}: mode is not allowlisted")
                 if not isinstance(obj["owner"], str) or not obj["owner"] or len(obj["owner"]) > 128:
                     raise SFSSException(f"line {line_no}: invalid owner")
@@ -250,6 +250,14 @@ def extract(validated: dict, target: Path, apply: bool = False) -> dict:
             os.chmod(directory, 0o755)
         os.chmod(stage, 0o755)
         _rename_noreplace(stage, target)
+        try:
+            parent_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+            try:
+                os.fsync(parent_fd)
+            finally:
+                os.close(parent_fd)
+        except OSError:
+            pass
         return {"dry_run": False, "files": len(files), "bytes": sum(f["bytes"] for f in files), "target": str(target)}
     except Exception:
         if stage.exists():
@@ -262,7 +270,16 @@ def check_drift(validated: dict, root: Path) -> list[str]:
     expected = {f["path"]: f for f in validated["files"]}
     issues = []
     for path, record in expected.items():
-        candidate = root.joinpath(*path.split("/"))
+        candidate = root
+        unsafe_parent = False
+        for segment in path.split("/"):
+            candidate = candidate / segment
+            if candidate.is_symlink():
+                issues.append(f"unsafe-symlink-ancestor: {path}")
+                unsafe_parent = True
+                break
+        if unsafe_parent:
+            continue
         if not candidate.exists():
             issues.append(f"missing: {path}")
         elif candidate.is_symlink() or not candidate.is_file():
