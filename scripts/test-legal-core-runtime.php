@@ -144,6 +144,7 @@ if (class_exists('SedRazavi_Legal_Matter_Portal') && class_exists('SRLC_Document
     $payload = (int) $document_id . '|' . $case_number . '|' . $client_identity . '|' . $expires;
     $signature = hash_hmac('sha256', $payload, wp_salt('auth'));
     $token = base64_encode($payload . '|' . $signature);
+    wp_set_current_user($client_a);
     $portal = SedRazavi_Legal_Matter_Portal::get_instance();
     $signed_request = new WP_REST_Request('GET', '/sedrazavi/v1/matters/secure-file');
     $signed_request->set_param('token', $token);
