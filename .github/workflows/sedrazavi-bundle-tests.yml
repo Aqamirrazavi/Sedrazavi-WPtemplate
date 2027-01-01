@@ -1,0 +1,26 @@
+name: SedRazavi bundle tests
+
+on:
+  push:
+    paths:
+      - 'SedRazavi-WordPress-Elementor/tools/**'
+      - 'SedRazavi-WordPress-Elementor/tests/**'
+      - '.github/workflows/sedrazavi-bundle-tests.yml'
+  pull_request:
+    paths:
+      - 'SedRazavi-WordPress-Elementor/tools/**'
+      - 'SedRazavi-WordPress-Elementor/tests/**'
+      - '.github/workflows/sedrazavi-bundle-tests.yml'
+
+jobs:
+  parser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile parser
+        run: python -m py_compile SedRazavi-WordPress-Elementor/tools/sedrazavi_bundle.py
+      - name: Run parser tests
+        run: python -m unittest discover -s SedRazavi-WordPress-Elementor/tests -v
