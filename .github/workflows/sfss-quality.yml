@@ -35,8 +35,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile parser
-        run: python -m py_compile scripts/sfss/sfss.py
+      - name: Compile SFSS tooling
+        run: python -m py_compile scripts/sfss/sfss.py scripts/sfss/inventory.py
       - name: Run SFSS unit and security tests
         env:
           PYTHONPATH: scripts/sfss
@@ -48,3 +48,4 @@ jobs:
           python scripts/sfss/sfss.py validate --help
           python scripts/sfss/sfss.py extract --help
           python scripts/sfss/sfss.py check-drift --help
+          python scripts/sfss/inventory.py --help
