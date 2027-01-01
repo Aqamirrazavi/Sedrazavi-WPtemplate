@@ -320,7 +320,7 @@ def _read_regular_file_no_follow(root: Path, rel: str) -> bytes:
             next_fd = os.open(segment, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=current_fd)
             opened_dirs.append(next_fd)
             current_fd = next_fd
-        file_fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=current_fd)
+        file_fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0), dir_fd=current_fd)
         try:
             st = os.fstat(file_fd)
             if not stat.S_ISREG(st.st_mode):
