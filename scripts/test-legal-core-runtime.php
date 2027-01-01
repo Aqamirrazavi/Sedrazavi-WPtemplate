@@ -101,6 +101,21 @@ $assert($client_b_cases === [(int) $case_b], 'WP_Query isolates a second client 
 $assert($attorney_a_cases === [(int) $case_a], 'WP_Query returns only the assigned attorney case');
 $assert(count($senior_cases) === 2, 'senior attorney query can list both assigned legal cases');
 $assert($anonymous_cases === [], 'anonymous WP_Query cannot enumerate private legal cases');
+$assert($anonymous_cases === [], 'anonymous WP_Query cannot enumerate private legal cases');
+
+// Verify the redacted, bounded and checksummed domain inventory contract.
+if (class_exists('SRLC_Domain_Audit')) {
+    $inventory = SRLC_Domain_Audit::build_inventory(100);
+    $indexed_ids = array_column($inventory['redacted_case_record_index'], 'post_id');
+    $assert(!empty($inventory['read_only']) && !empty($inventory['redacted']), 'domain inventory declares read-only and redacted semantics');
+    $assert(in_array((int) $case_a, $indexed_ids, true) && in_array((int) $case_b, $indexed_ids, true), 'domain inventory indexes case IDs without private content');
+    $assert(!array_key_exists('post_title', $inventory['redacted_case_record_index'][0] ?? []), 'domain inventory excludes case titles');
+    $assert(!empty($inventory['checksum_sha256']) && 1 === preg_match('/\\A[a-f0-9]{64}\\z/', $inventory['checksum_sha256']), 'domain inventory includes a SHA-256 snapshot checksum');
+    $assert(100 === $inventory['inventory_limit'], 'domain inventory enforces the requested bounded limit');
+} else {
+    throw new RuntimeException('Domain audit component is not loaded in the Legal Core runtime.');
+}
+
 
 // Exercise the Companion portal's signed download path against the private Legal Core vault.
 if (class_exists('SedRazavi_Legal_Matter_Portal') && class_exists('SRLC_Document_Vault')) {
