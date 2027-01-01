@@ -35,23 +35,24 @@
 
 ## Verification evidence
 
-On commit 'ee929fb8669f99e9c79cd33b64337e405b561b58':
-- SFSS Source Master Quality: **SUCCESS**, run '53183004846'.
-- Python compile: PASS.
-- 14 parser/security/extraction tests: PASS.
-- CLI help contract: PASS.
-- Legal theme/plugin PHP quality: **SUCCESS**, run '53183004710'.
-- Standalone Legal Core runtime: still in progress at the last check ('53183004778').
-- Productization runtime/build checks: separate runs still in progress at the last check.
+On PR run '53185709913' for the SFSS workflow:
+- SFSS Source Master Quality: **SUCCESS**.
+- Python compile and CLI help: PASS.
+- **24 unit/security tests: PASS**.
+- Real repository pilot: 9 files, 9 unique blobs, 72,735 decoded bytes; JSONL output 102,297 bytes; SHA-256 '83ed7c9682af64a02e492143ba1057239f12b96866cca36c47637413070c05ef'.
+- validate: 9 files/9 blobs; extract: PASS; drift: clean with no issues.
+- Content-aware inventory: 1,473 tracked files, 0 scan errors, 0 high-confidence secret-pattern findings (not proof of absence).
+- PHP Quality run '53185709888': SUCCESS.
+- Legal Core runtime run '53185709909' and Productization run '53185709998' were cancelled by later commits; newer head runs must be checked separately.
 
-The SFSS tests cover validator behavior and a small local extraction round-trip fixture. They do **not** yet prove a complete repository pack → master → extract round trip because a trusted pack/encoder has not been implemented.
+This is a full pack → validate → extract → drift round-trip for a small real repository slice. It does **not** prove a complete repository migration or establish the final source allowlist.
 
 ## Known limitations and open gates
 
 1. No pack/encoder command; no 'SINGLE_SOURCE_OF_TRUTH.jsonl' containing project source has been created.
 2. A content-aware scan now covers the 1,473 tracked files in the audited revision. It remains a heuristic classifier and is not an owner-approved source/generated allowlist.
 3. A redacted high-confidence secret-pattern scanner exists; zero findings were observed in that run. This is not a guarantee of secret absence. Independent scanning and owner review remain mandatory.
-4. The parser reads JSONL incrementally by line but retains decoded blobs in memory; limits currently cap master at 64 MiB, each line at 16 MiB, each blob at 12 MiB and aggregate decoded payload at 48 MiB.
+4. The parser reads JSONL incrementally by line but retains decoded blobs in memory; limits currently cap master at 64 MiB, each line at 17 MiB, each blob at 12 MiB and aggregate decoded payload at 48 MiB.
 5. Atomic no-replace promotion is Linux-specific in this prototype; other platforms intentionally fail closed.
 6. Symlinks and special files are unsupported in v1.
 7. No crash-injection, disk-full, concurrent-writer, fuzz/property-based or independent security review yet.
