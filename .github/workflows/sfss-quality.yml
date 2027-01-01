@@ -35,7 +35,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: false
       - name: Compile parser
         run: python -m py_compile scripts/sfss/sfss.py
       - name: Run SFSS unit and security tests
