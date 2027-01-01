@@ -766,6 +766,7 @@ assert(
    packageManagerRuntime.includes('filesize($upload_tmp)') &&
    packageManagerRuntime.includes("class_exists('finfo')") &&
    packageManagerRuntime.includes('invalid_package_mime') &&
+   packageManagerRuntime.includes('private_package_staging_failed') &&
    packageManagerRuntime.includes('legacy_zip_path_rejected'),
    'REST imports reject arbitrary server paths and enforce uploaded ZIP size, completeness, and detected MIME'
  );
