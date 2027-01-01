@@ -153,7 +153,7 @@ class SFSSTests(unittest.TestCase):
 
     def test_pack_rejects_high_confidence_secret_without_echoing_value(self):
         root=self.root/"source"; root.mkdir()
-        secret="ghp_"+"A"*40
+        secret="ghp_"+"AbC123"*7
         (root/"config.php").write_text("<?php $token='"+secret+"';",encoding="utf-8")
         manifest=self._write_pack_manifest([self._pack_entry("config.php")])
         output=self.root/"master.jsonl"
@@ -176,6 +176,11 @@ class SFSSTests(unittest.TestCase):
         manifest=self._write_pack_manifest([self._pack_entry("linked.php")])
         with self.assertRaises(sfss.SFSSException):
             sfss.pack_master(root,manifest,self.root/"master.jsonl")
+
+
+    def test_repeated_character_github_placeholder_is_not_a_secret_finding(self):
+        text='placeholder="ghp_' + ("A"*36) + '"'
+        self.assertEqual(sfss.secret_findings(text),[])
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
