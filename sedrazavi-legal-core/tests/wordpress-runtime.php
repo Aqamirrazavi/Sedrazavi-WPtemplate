@@ -21,6 +21,7 @@ srlc_runtime_assert(class_exists('SRLC_Domain_Audit'), 'read-only case domain au
 $domain_inventory = SRLC_Domain_Audit::build_inventory();
 srlc_runtime_assert(!empty($domain_inventory['read_only']) && !empty($domain_inventory['redacted']), 'domain audit explicitly marks its output read-only and redacted');
 srlc_runtime_assert(isset($domain_inventory['case_records_by_type_and_status'], $domain_inventory['metadata_presence_counts'], $domain_inventory['option_backed_record_counts']), 'domain audit inventories CPTs, metadata presence and option-backed portal records');
+srlc_runtime_assert(isset($domain_inventory['registered_case_type_contracts']['sr_legal_case'], $domain_inventory['registered_case_type_contracts']['sedrazavi_case']), 'domain audit reports registered CPT ownership and exposure contracts without exposing case data');
 srlc_runtime_assert(!isset($domain_inventory['titles'], $domain_inventory['names'], $domain_inventory['emails'], $domain_inventory['raw_metadata']), 'domain audit does not expose sensitive record content');
 $document_type = get_post_type_object('sr_legal_document');
 srlc_runtime_assert($document_type && false === $document_type->public && false === $document_type->show_in_rest, 'document records are private and excluded from public REST');
