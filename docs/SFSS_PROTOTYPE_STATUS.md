@@ -55,22 +55,23 @@ This is a full pack → validate → extract → drift round-trip for a small re
 
 ## Content-aware inventory snapshot
 
-Revision '8e9c0c264db29d66bca857c02fe8806bb0ff06e3', workflow '53185094177':
-- 1,473 tracked files.
-- 891 text/source candidates: 11,357,113 bytes.
-- 48 documentation/evidence files: 5,189,670 bytes.
-- 493 generated/package candidates: 94,075,972 bytes.
-- 41 binary/unknown candidates: 8,197,305 bytes.
+Latest refined revision '6dcca943db4c6263cdcd9ae3372b37227ab8a23e', workflow '53186480368':
+- 1,513 tracked files.
+- 929 text/source candidates: 11,794,492 bytes.
+- 49 documentation/evidence files: 5,203,622 bytes.
+- 492 generated/package candidates: 91,849,316 bytes.
+- 43 binary/unknown candidates: 10,425,679 bytes.
 - 272 duplicate Git blob groups.
-- 851 unique blobs across text and docs: 16,101,559 bytes; estimated Base64 payload about 20.48 MiB before metadata.
-- 0 scan errors; 0 high-confidence secret-pattern findings.
+- 890 unique blobs across text and docs: 16,552,890 bytes; estimated Base64 payload about 21.05 MiB before metadata.
+- 0 scan errors; 0 high-confidence secret-pattern findings (not proof of secret absence).
+- Public media 'public/logo.png' and 'public/screenshot.png' are correctly classified as binary assets, not generated bundles.
 
 Generated outputs identified:
 - 'src/data/wordPressPluginFiles.ts' from 'scripts/sync-plugin-to-ts.cjs'.
 - 'src/data/wordPressThemeFiles.ts' from 'scripts/sync-theme-to-ts.cjs'.
 - 'standalone-themes/' from 'scripts/convert-to-standalone-themes.cjs'.
 
-The package dev/build scripts now run 'bun run sync:all' before Vite. Productization CI checks that two consecutive sync runs produce identical hashes. Its latest run must be verified before declaring this gate PASS.
+The package dev/build scripts run 'bun run sync:all' before Vite. Productization CI checks two consecutive sync runs produce identical hashes. Latest Productization run '53186106839' had a successful static/build/package job; its clean WP/Elementor runtime job was cancelled by a later commit. A newer-head Productization run is in progress and must be checked separately.
 
 ## Known limitations and open gates
 
