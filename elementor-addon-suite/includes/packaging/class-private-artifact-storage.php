@@ -74,6 +74,66 @@ class Private_Artifact_Storage {
     }
 
     /**
+     * Create an installation staging directory outside the web root but on the
+     * same filesystem as the final plugin destination, so promotion can use rename().
+     *
+     * @param string $destination_root Existing destination parent directory.
+     * @return string|\\WP_Error
+     */
+    public function create_install_staging_directory($destination_root) {
+        $root = $this->root();
+        if (is_wp_error($root)) return $root;
+        if (!is_string($destination_root) || $destination_root === '' || is_link($destination_root)) {
+            return new \\WP_Error('install_destination_unverifiable');
+        }
+        $destination = realpath($destination_root);
+        $private_stat = @stat($root);
+        $destination_stat = $destination ? @stat($destination) : false;
+        if (!$destination || !is_dir($destination) || !$private_stat || !$destination_stat
+            || !isset($private_stat['dev'], $destination_stat['dev'])
+            || $private_stat['dev'] !== $destination_stat['dev']) {
+            return new \\WP_Error('private_install_staging_filesystem_mismatch');
+        }
+        try {
+            $name = 'uas-install-stage-' . bin2hex(random_bytes(16));
+        } catch (\\Throwable $e) {
+            return new \\WP_Error('secure_random_unavailable');
+        }
+        $path = $root . DIRECTORY_SEPARATOR . $name;
+        if (!@mkdir($path, 0700) || is_link($path)) return new \\WP_Error('private_install_staging_unavailable');
+        $real = realpath($path);
+        if (!$real || dirname($real) !== $root || !is_dir($real)) {
+            @rmdir($path);
+            return new \\WP_Error('private_install_staging_invalid');
+        }
+        return $real;
+    }
+
+    /**
+     * Remove only a verified private install staging directory created by this service.
+     */
+    public function discard_install_staging_directory($path) {
+        if (!is_string($path) || $path === '' || is_link($path) || !is_dir($path)) return false;
+        $root = $this->root();
+        if (is_wp_error($root)) return false;
+        $real = realpath($path);
+        if (!$real || dirname($real) !== $root || strpos(basename($real), 'uas-install-stage-') !== 0) return false;
+        $iterator = new \\RecursiveIteratorIterator(
+            new \\RecursiveDirectoryIterator($real, \\FilesystemIterator::SKIP_DOTS),
+            \\RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $item) {
+            $item_path = $item->getPathname();
+            if ($item->isLink() || !$item->isDir()) {
+                @unlink($item_path);
+            } else {
+                @rmdir($item_path);
+            }
+        }
+        return @rmdir($real);
+    }
+
+    /**
      * Remove only a staging file created directly inside the verified root.
      */
     public function discard_staging_file($path) {
