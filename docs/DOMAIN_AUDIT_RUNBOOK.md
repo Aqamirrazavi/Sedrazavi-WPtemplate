@@ -14,11 +14,13 @@ Run a redacted, read-only inventory before selecting a canonical case CPT or mig
 ## Command
 
 ```bash
-wp srlc domain audit
+wp srlc domain audit --limit=10000
 ```
 
 The JSON report includes:
 - case record counts grouped by CPT and post status;
+- a bounded index of numeric post IDs, post type/status, author ID, creation timestamp, metadata-key presence and parented-attachment counts (never titles or raw metadata values);
+- a SHA-256 checksum of the exact redacted snapshot and an explicit completeness flag; use `--limit` up to 10000 and repeat the audit if the index is truncated;
 - presence counts for known client, attorney, assistant, portal and case-number metadata aliases (values are never emitted);
 - count of public Media Library attachments parented to known case CPTs;
 - counts of option-backed Matter Portal records/documents/access-audit entries;
