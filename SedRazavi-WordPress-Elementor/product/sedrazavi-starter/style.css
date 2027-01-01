@@ -3,12 +3,12 @@ Theme Name: SedRazavi Starter
 Theme URI: https://github.com/Aqamirrazavi/Sedrazavi-WPtemplate
 Author: SedRazavi
 Description: Lightweight, editable Cyber Navy starter theme for WordPress and Elementor.
-Version: 0.1.0
+Version: 0.2.0
 Requires at least: 6.2
 Requires PHP: 7.4
 Text Domain: sedrazavi-starter
 */
-:root{--sr-ink:#071522;--sr-panel:#102538;--sr-cyan:#35d7d0;--sr-white:#f4f8fa;--sr-muted:#b1c2cc;--sr-line:rgba(140,233,226,.2);--sr-width:1200px}
+:root{--sr-ink:var(--sr-color-bg);--sr-panel:var(--sr-color-surface);--sr-cyan:var(--sr-color-accent);--sr-white:var(--sr-color-text);--sr-muted:var(--sr-color-muted);--sr-line:var(--sr-color-border);--sr-width:var(--sr-content-width)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--sr-ink);color:var(--sr-white);font-family:Inter,Vazirmatn,system-ui,sans-serif;line-height:1.7}
