@@ -30,3 +30,10 @@
 - [ ] Contrast values have not yet been measured with a WCAG tool.
 - [ ] Figma screenshot review and responsive visual review for this revision are not complete.
 - [ ] WordPress/Elementor installation test on the user's LocalWP is not complete.
+
+
+## آزمون parser پس از اصلاح fixtureها — 2027-01-01
+- [x] 11 تست خودکار parser در GitHub Actions با موفقیت اجرا شدند.
+- [x] Python compile نیز در همان workflow موفق بود.
+- [x] موارد اضافه‌شده: payload خالی، markerهای داخلی و newline انتهایی، مسیر drive ویندوز، case collision و framing LF ناقص.
+- [ ] این نتیجه فقط parser را پوشش می‌دهد؛ تست PHP/WordPress/Elementor یا نصب LocalWP نیست.
