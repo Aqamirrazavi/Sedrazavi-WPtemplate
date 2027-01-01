@@ -1,5 +1,5 @@
 SEDRAZAVI_BUNDLE/1
-@@@MANIFEST|4337|b232ee2e7891118295e46b8cf774f2d82c994dc32d46dd2d6cdd7df473f6bc53
+@@@MANIFEST|4337|b164118539762311667fd3b64c85a232f4667de665a981be1c991f10b5e92bc9
 {
   "bundle_format_version": 1,
   "product_name": "SedRazavi WordPress + Elementor",
@@ -125,8 +125,8 @@ SEDRAZAVI_BUNDLE/1
       "path": "tools/sedrazavi_bundle.py",
       "kind": "python",
       "encoding": "utf8",
-      "byte_length": 6645,
-      "sha256": "940918898c4ae2c404e6b419d82e8e56a5877c38172123b1d0644aa54cfc2a3a",
+      "byte_length": 6754,
+      "sha256": "6b7f41afca12e64d68d1b45353de2857e1d1f9ff7d1f83a91de2723d3efa7424",
       "required": true
     }
   ],
@@ -587,7 +587,7 @@ class SedRazavi_Mega_Menu_Walker extends Walker_Nav_Menu {
 ## مسیر نصب آزمایشی
 از پوشه‌ی product، هر کدام از دو پوشه‌ی sedrazavi-core و sedrazavi-starter را جداگانه ZIP کن و در LocalWP روی یک Clone نصب کن. مراحل و هشدارها در README.md آمده‌اند.
 
-@@@FILE|tools/sedrazavi_bundle.py|utf8|6645|940918898c4ae2c404e6b419d82e8e56a5877c38172123b1d0644aa54cfc2a3a|python
+@@@FILE|tools/sedrazavi_bundle.py|utf8|6754|6b7f41afca12e64d68d1b45353de2857e1d1f9ff7d1f83a91de2723d3efa7424|python
 #!/usr/bin/env python3
 """Validate and safely extract a SedRazavi source bundle (Python 3.9+, stdlib only)."""
 import argparse
@@ -706,6 +706,8 @@ def parse_bundle(bundle_path):
                 raise ValueError("Manifest/payload metadata mismatch: " + name)
             if item.get("encoding") != encoding:
                 raise ValueError("Manifest encoding mismatch: " + name)
+            if item.get("kind") != kind:
+                raise ValueError("Manifest kind mismatch: " + name)
             records[name] = data
 
     if set(records) != set(declared_by_path):
