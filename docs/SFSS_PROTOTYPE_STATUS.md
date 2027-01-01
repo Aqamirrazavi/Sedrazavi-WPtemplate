@@ -86,11 +86,17 @@ The package dev/build scripts run 'bun run sync:all' before Vite. Productization
 
 ## Next gates
 
-1. Verify the latest Productization workflow, especially deterministic generated-mirror check and build/package steps.
-2. Review source/generated/binary/docs/test classification and assign canonical owners.
-3. Expand tests with fuzz/property-based, interruption, disk-full, symlink and concurrency scenarios.
-4. Complete independent secret/security review.
-5. Build the full owner-approved source manifest.
-6. Run a larger pilot covering Elementor widget/template, Gutenberg block, PHP theme/plugin, tests and generated-source rebuild.
-7. Reconcile file count, decoded bytes, mode and SHA-256 against the Git tree.
-8. Only after human approval create the full master and begin staged migration; preserve original Git files and rollback.
+1. Implement and test schema v2 for binary assets and generated-output lifecycle records.
+2. Verify the latest Productization workflow, especially deterministic generated-mirror check and build/package steps.
+3. Review source/generated/binary/docs/test classification and assign canonical owners.
+4. Expand tests with fuzz/property-based, interruption, disk-full, symlink and concurrency scenarios.
+5. Complete independent secret/security review.
+6. Build the full owner-approved path disposition manifest.
+7. Run a larger pilot covering Elementor widget/template, Gutenberg block, PHP theme/plugin, binary assets and generated-source rebuild.
+8. Reconcile every tracked path, file count, decoded bytes, mode and SHA-256 against the Git tree.
+9. Only after human approval create the full master and begin staged migration; preserve original Git files and rollback.
+
+
+## Schema v2 requirement before full master
+
+The v1 pilot is text-only. It is not sufficient for complete repository coverage. ADR 'docs/SFSS_SCHEMA_V2_ADR.md' defines binary asset records with MIME/license/provenance and generated-output records with generator/input/toolchain/hash contracts. Schema v2 must be implemented before a full-project master or complete path reconciliation can be claimed.
