@@ -22,7 +22,7 @@
       "depends": []
     },
     {
-      "path": "docs/SFSS_SCHEMA_V2_ADR.md",
+      "path": "docs/SFSS_SCHEMA.md",
       "kind": "docs",
       "language": "markdown",
       "mode": "0644",
@@ -31,7 +31,7 @@
       "depends": []
     },
     {
-      "path": "docs/SFSS_SCHEMA.md",
+      "path": "docs/SFSS_SCHEMA_V2_ADR.md",
       "kind": "docs",
       "language": "markdown",
       "mode": "0644",
