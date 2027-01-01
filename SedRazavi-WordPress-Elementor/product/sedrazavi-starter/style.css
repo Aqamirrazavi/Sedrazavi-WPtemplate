@@ -63,3 +63,14 @@ img{max-width:100%;height:auto}
 @keyframes sr-mark-in{from{opacity:0;transform:translateY(8px) rotate(-12deg) scale(.86)}to{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
 @media(max-width:800px){.sr-nav{display:none}.sr-menu-toggle{display:inline-flex}.sr-menu>li>.sr-mega-panel{position:static;width:auto;opacity:1;visibility:visible;transform:none;box-shadow:none}.sr-header-inner{min-height:70px}}
 @media(prefers-reduced-motion:reduce){.sr-brand-symbol{animation:none}.sr-menu>li>.sr-mega-panel{transition:none}.sr-hero:after{display:none}}
+
+/* Semantic light theme */
+:root[data-sedr-theme="light"]{--sr-ink:#eef4f6;--sr-panel:#fff;--sr-white:#102538;--sr-muted:#526875;--sr-line:rgba(7,54,67,.18)}
+:root[data-sedr-theme="light"] .sr-header{background:rgba(245,250,251,.92)}
+:root[data-sedr-theme="light"] .sr-hero{background:radial-gradient(ellipse at 80% 15%,rgba(53,170,166,.14),transparent 34%),linear-gradient(135deg,#eef4f6 15%,#dcebed 100%)}
+:root[data-sedr-theme="light"] .sr-hero:before{background-image:linear-gradient(rgba(7,54,67,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(7,54,67,.055) 1px,transparent 1px)}
+:root[data-sedr-theme="light"] .sr-menu>li>.sr-mega-panel{background:rgba(250,253,253,.98)}
+:root[data-sedr-theme="light"] .sr-mega-panel a{color:#102538}
+.sr-theme-toggle{width:42px;height:42px;border:1px solid var(--sr-line);border-radius:50%;background:transparent;color:var(--sr-cyan);font-size:20px;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.sr-theme-toggle:hover{transform:rotate(18deg);box-shadow:0 0 22px rgba(53,215,208,.18)}
+@media(prefers-reduced-motion:reduce){.sr-theme-toggle{transition:none}.sr-theme-toggle:hover{transform:none}}
