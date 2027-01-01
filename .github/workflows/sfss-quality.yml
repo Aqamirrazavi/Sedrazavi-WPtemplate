@@ -44,6 +44,7 @@ jobs:
       - name: Verify CLI contract
         run: |
           python scripts/sfss/sfss.py --help
+          python scripts/sfss/sfss.py pack --help
           python scripts/sfss/sfss.py validate --help
           python scripts/sfss/sfss.py extract --help
           python scripts/sfss/sfss.py check-drift --help
