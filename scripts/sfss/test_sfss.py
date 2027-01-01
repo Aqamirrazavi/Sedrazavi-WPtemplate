@@ -126,5 +126,56 @@ class SFSSTests(unittest.TestCase):
         (root/"dir").symlink_to(outside,target_is_directory=True)
         self.assertTrue(any("unsafe-symlink-ancestor" in issue for issue in sfss.check_drift(parsed,root)))
 
+
+    def _write_pack_manifest(self, entries):
+        manifest=self.root/"pack-manifest.json"
+        manifest.write_text(json.dumps({"schema":"sfss-pack/1","project_id":"test-project","revision":"fixture-revision","files":entries},separators=(",",":")),encoding="utf-8")
+        return manifest
+
+    def _pack_entry(self,path):
+        return {"path":path,"kind":"source","language":"php","mode":"0644","owner":"test-module","generated":False,"depends":[]}
+
+    def test_pack_validate_extract_full_fixture_round_trip(self):
+        root=self.root/"source"; root.mkdir()
+        data=b"<?php\r\necho 'deduplicated';\r\n"
+        (root/"a.php").write_bytes(data); (root/"b.php").write_bytes(data)
+        manifest=self._write_pack_manifest([self._pack_entry("a.php"),self._pack_entry("b.php")])
+        output=self.root/"SINGLE_SOURCE_OF_TRUTH.jsonl"
+        result=sfss.pack_master(root,manifest,output)
+        self.assertEqual(result["files"],2)
+        self.assertEqual(result["blobs"],1)
+        validated=sfss.load_master(output)
+        target=self.root/"round-trip"
+        sfss.extract(validated,target,apply=True)
+        self.assertEqual((target/"a.php").read_bytes(),data)
+        self.assertEqual((target/"b.php").read_bytes(),data)
+        self.assertEqual(sfss.check_drift(validated,target),[])
+
+    def test_pack_rejects_high_confidence_secret_without_echoing_value(self):
+        root=self.root/"source"; root.mkdir()
+        secret="ghp_"+"A"*40
+        (root/"config.php").write_text("<?php $token='"+secret+"';",encoding="utf-8")
+        manifest=self._write_pack_manifest([self._pack_entry("config.php")])
+        output=self.root/"master.jsonl"
+        with self.assertRaisesRegex(sfss.SFSSException,"suspected secret") as caught:
+            sfss.pack_master(root,manifest,output)
+        self.assertNotIn(secret,str(caught.exception))
+        self.assertFalse(output.exists())
+
+    def test_pack_rejects_binary_source(self):
+        root=self.root/"source"; root.mkdir()
+        (root/"image.bin").write_bytes(b"\x00\xff\x00")
+        manifest=self._write_pack_manifest([self._pack_entry("image.bin")])
+        with self.assertRaisesRegex(sfss.SFSSException,"binary/non-UTF-8"):
+            sfss.pack_master(root,manifest,self.root/"master.jsonl")
+
+    def test_pack_rejects_symlink_source(self):
+        root=self.root/"source"; root.mkdir()
+        real=self.root/"real.php"; real.write_text("<?php echo 1;",encoding="utf-8")
+        (root/"linked.php").symlink_to(real)
+        manifest=self._write_pack_manifest([self._pack_entry("linked.php")])
+        with self.assertRaises(sfss.SFSSException):
+            sfss.pack_master(root,manifest,self.root/"master.jsonl")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
