@@ -488,31 +488,37 @@ class SedRazavi_Legal_Matter_Portal {
      * Ensure requested document belongs to the target matter ledger or attached CPT post
      */
     private function is_document_bound_to_matter($document_id, array $matter) {
-        $docs = isset($matter['documents']) && is_array($matter['documents']) ? $matter['documents'] : [];
-        if (!empty($docs)) {
-            foreach ($docs as $doc) {
-                if (is_array($doc)) {
-                    $did = (string) ($doc['id'] ?? $doc['document_id'] ?? $doc['file_id'] ?? '');
-                    if ($did !== '' && hash_equals($did, (string) $document_id)) {
-                        return true;
-                    }
-                } elseif ((string) $doc === (string) $document_id) {
-                    return true;
-                }
-            }
+        $document_id = (string) $document_id;
+        if ('' === $document_id) {
             return false;
         }
 
-        if (is_numeric($document_id) && function_exists('get_post')) {
-            $attachment = get_post(absint($document_id));
-            if ($attachment && $attachment->post_type === 'attachment' && !empty($matter['post_id'])) {
-                return (int) $attachment->post_parent === (int) $matter['post_id'];
+        // Numeric WordPress document IDs must refer to the private Legal Core
+        // vault, never to a public Media Library attachment.
+        if (ctype_digit($document_id)) {
+            $document = get_post(absint($document_id));
+            $case_id = isset($matter['post_id']) ? absint($matter['post_id']) : 0;
+            return $document
+                && 'sr_legal_document' === $document->post_type
+                && 'private' === $document->post_status
+                && $case_id > 0
+                && absint(get_post_meta(absint($document_id), '_srlc_case_id', true)) === $case_id;
+        }
+
+        // Legacy/non-numeric vault identifiers are accepted only when the
+        // exact identifier is explicitly present in this matter's manifest.
+        $docs = isset($matter['documents']) && is_array($matter['documents']) ? $matter['documents'] : [];
+        foreach ($docs as $doc) {
+            if (is_array($doc)) {
+                $candidate = (string) ($doc['id'] ?? $doc['document_id'] ?? $doc['file_id'] ?? '');
+            } else {
+                $candidate = (string) $doc;
+            }
+            if ('' !== $candidate && hash_equals($candidate, $document_id)) {
+                return true;
             }
         }
 
-        // A missing document manifest is not proof of ownership. Only an
-        // explicitly listed document or a real attachment parented to this
-        // exact matter may pass this binding check.
         return false;
     }
 
