@@ -41,6 +41,14 @@ jobs:
         env:
           PYTHONPATH: scripts/sfss
         run: python -m unittest discover -s scripts/sfss -p "test_*.py" -v
+      - name: Run repository source pack and extraction pilot
+        env:
+          PYTHONPATH: scripts/sfss
+        run: |
+          python scripts/sfss/sfss.py pack --root . --manifest scripts/sfss/pilot-manifest.json --output "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl"
+          python scripts/sfss/sfss.py validate "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl"
+          python scripts/sfss/sfss.py extract "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl" --root "$RUNNER_TEMP/sfss-pilot-extracted" --apply
+          python scripts/sfss/sfss.py check-drift "$RUNNER_TEMP/SINGLE_SOURCE_OF_TRUTH-PILOT.jsonl" --root "$RUNNER_TEMP/sfss-pilot-extracted"
       - name: Generate redacted content-aware repository inventory
         env:
           PYTHONPATH: scripts/sfss
