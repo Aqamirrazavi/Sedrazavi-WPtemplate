@@ -785,6 +785,17 @@ assert(
    'Private artifact deletion authenticates owner and metadata without making expired artifacts undeletable'
  );
 
+ const manifestValidatorRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-manifest-validator.php'), 'utf8');
+ const archiveValidatorRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-archive-security-validator.php'), 'utf8');
+ assert(
+   manifestValidatorRuntime.includes('Every non-manifest file in the archive must be covered by the checksum map') &&
+   manifestValidatorRuntime.includes('is not registered in the manifest checksum table') === false &&
+   manifestValidatorRuntime.includes('فایل «%s» در آرشیو وجود دارد اما در جدول چک‌سام مانیفست ثبت نشده است') &&
+   archiveValidatorRuntime.includes('$seen_names[$canonical_name]') &&
+   archiveValidatorRuntime.includes('نام فایل تکراری یا دارای تفاوت حروف بزرگ و کوچک'),
+   'Archive validation requires complete checksum coverage and rejects duplicate or case-colliding paths'
+ );
+
  // -------------------------------------------------------------
  // Test Group 13: Staged Extraction & Atomic Promotion
  // -------------------------------------------------------------
