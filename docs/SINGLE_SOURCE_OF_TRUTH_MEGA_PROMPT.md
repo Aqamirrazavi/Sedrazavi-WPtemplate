@@ -85,7 +85,7 @@ Theme عمدتاً presentation را مالک باشد؛ Plugin منطق دام�
 
 ## 4. سند مادر و grammar رکوردها
 
-نام canonical: **SINGLE_SOURCE_OF_TRUTH.md**  
+نام canonical پس از تصمیم معماری SFSS-001: **SINGLE_SOURCE_OF_TRUTH.jsonl** (سند متنی UTF-8 JSON Lines). فایل حاضر فقط مگاپرامپت/Specification است و جای master کد را نمی‌گیرد.  
 کدگذاری UTF-8، بدون BOM، line ending یکسان و قابل نسخه‌بندی.
 
 ساختار:
@@ -102,6 +102,8 @@ Theme عمدتاً presentation را مالک باشد؛ Plugin منطق دام�
 11. Audit ledger و migration history.
 
 ### 4.1 قالب مفهومی رکورد
+قرارداد رسمی و قابل اجرا در 'docs/SFSS_SCHEMA.md' تعریف شده است. قالب انتخاب‌شده JSON Lines با manifest، blobهای Base64 deduplicated، file records و tombstone records است. هر فایل منطقی رکورد مستقل دارد و payload هر blob فقط یک‌بار ذخیره می‌شود. نمونه grammar قدیمی زیر صرفاً سابقه طراحی است و برای پیاده‌سازی ملاک نیست.
+
 هر فایل باید یک رکورد مستقل داشته باشد:
 
     @@SRFILE 1
@@ -561,3 +563,78 @@ I. **Traceability:** هر requirement به Design Decision → Module/File → T
 **چرخه Traceability:** زنجیره Requirement → Decision → Module/File → Test → Evidence → Acceptance به‌عنوان الزام اجرایی تثبیت شد.
 
 **وضعیت:** این سند در سطح طراحی و specification برای شروع فاز schema/prototype کفایت اولیه دارد؛ اما هنوز schema رسمی، parser، extractor، pilot و آزمون مستقل پیاده‌سازی نشده‌اند. بازبینی مستقل بیرونی انجام نشده است. پیش از انتقال کل مخزن، باید prototype با fixtures واقعی ساخته و توسط reviewer انسانی/مستقل بررسی شود. هر finding تازه باید به نسخه بعدی همین سند اضافه شود.
+
+
+---
+
+## 20. تصمیم معماری SFSS-001، baseline واقعی و اصلاحات اجرایی
+
+### 20.1 تصمیم فرمت
+پس از بررسی قابلیت parse، streaming، خطاهای delimiter، deduplication و قابلیت CI، فرمت اجرایی master به **UTF-8 JSON Lines** تغییر یافت:
+- نام master آینده: 'SINGLE_SOURCE_OF_TRUTH.jsonl'.
+- این فایل هنوز ساخته یا با سورس پروژه پر نشده است.
+- این مگاپرامپت Markdown سند نیازمندی‌ها و تصمیمات است، نه master سورس.
+- قرارداد دقیق JSONL در 'docs/SFSS_SCHEMA.md' قرار دارد.
+- payloadها Base64 و blobها بر اساس SHA-256 deduplicate می‌شوند.
+- برای ویرایش انسانی، tooling باید نمایش decoded/diff خوانا تولید کند؛ فایل master همچنان مرجع یگانه است.
+- در v1 فقط regular files استخراج می‌شوند؛ symlink و special files تا طراحی/تست جداگانه BLOCKED هستند.
+
+### 20.2 Baseline واقعی Git tree
+درخت recursive Git در commit 'f752a403a090589f78d57d5e52517ddb48456508' کامل و بدون truncation دریافت شد:
+- 1,464 فایل و 172 دایرکتوری.
+- 118,282,047 bytes (112.80 MiB) مجموع payload فایل‌های tracked.
+- 966 فایل در دسته‌بندی اولیه text candidate با 16,485,247 bytes.
+- 55 فایل در دسته docs/evidence با 5,205,442 bytes.
+- 394 فایل generated/package candidate با 86,975,761 bytes.
+- 49 فایل binary/unknown candidate با 9,615,597 bytes.
+- 272 گروه Git blob تکراری شناسایی شد.
+- با حذف pathهای واضح public، app-dist/dist، ZIP و docs/evidence، 966 فایل متنی احتمالی با 15.72 MiB باقی می‌ماند؛ این فقط فیلتر اولیه است و allowlist مهاجرت محسوب نمی‌شود.
+- unique blobهای این مجموعه 844 عدد و 15.41 MiB هستند؛ Base64 آن‌ها حدود 20.55 MiB خواهد شد، پیش از metadata.
+- طبقه‌بندی بر اساس path و extension است، نه content scan. پس از secret scan، MIME scan و بازبینی owner ممکن است تغییر کند.
+
+فایل شواهد:
+- 'artifacts/sfss/baseline-inventory.json'
+- 'docs/SFSS_BASELINE_INVENTORY.md'
+
+هیچ فایل اصلی در این مرحله حذف، جابه‌جا یا بازنویسی نشده است.
+
+### 20.3 نتیجه feasibility اولیه
+یک master شامل تمام bytes فعلی مخزن، بدون فیلتر، حدود 112.80 MiB می‌شود و از حد پیشنهادی 80 MiB عبور می‌کند. اما بخش قابل توجهی از حجم، build output، ZIP و فایل‌های تکراری است. مجموعه متن‌های احتمالی پس از فیلتر pathهای واضح، حدود 15.72 MiB و با Base64 و dedup حدود 20.55 MiB است. بنابراین تک‌سندی برای canonical sourceهای متنی از نظر اندازه **محتمل و قابل prototype** است؛ هنوز اثبات نشده و تا content-aware classification و extraction test مجوز migration صادر نمی‌شود.
+
+### 20.4 CI finding و remediation
+در run '53180934024'، تمام static/typecheck/regression/package checks موفق شدند؛ job Clean WordPress and Elementor runtime به علت یک assertion شکست خورد:
+'migration ledger schema is provisioned on plugin activation'.
+
+Root cause در SRLC_Migration_Ledger::install_schema() بود:
+- schema_is_ready() هم وجود فیزیکی جدول‌ها و هم ثبت schema version را مطالبه می‌کرد.
+- install_schema() فقط در صورت true شدن همین تابع، schema version را ذخیره می‌کرد.
+- در اولین نصب، option هنوز وجود نداشت؛ بنابراین شرط دوری مانع ثبت version می‌شد، درحالی‌که سه جدول ساخته شده بودند.
+
+اصلاح در commit '4c437b42d15dbb0263f09ac28460eed40047e4ea':
+- افزودن schema_tables_are_present() برای بررسی مستقل وجود فیزیکی جدول‌ها.
+- ثبت/به‌روزرسانی schema version پس از تأیید جدول‌ها.
+- سپس اجرای schema_is_ready() برای verification نهایی.
+- migration داده همچنان غیرفعال و هیچ case/file mutation اضافه نشده است.
+
+پس از اصلاح، standalone runtime workflow در run '53182016475' با conclusion success ثبت شد. این نتیجه تست مستقل Legal Core است؛ Productization runtime در آخرین snapshot هنوز در حال اجرا بود و باید جداگانه تأیید شود. خطاهای WordPress درباره post type nameهای بیش از 20 کاراکتر نیز در همان run مشاهده شده‌اند و همچنان finding مستقل برای inventory و رفع ایمن هستند.
+
+### 20.5 چرخه ممیزی پس از baseline
+- دور feasibility: raw repository size با source size اشتباه نشود؛ generated/public ZIP و mirrors از canonical source تفکیک شوند.
+- دور format: Markdown delimiter format با JSONL strict جایگزین شد؛ schema رسمی مستقل اضافه شد.
+- دور dedup: blob content بر اساس SHA-256 یک‌بار ذخیره شود ولی هر path منطقی رکورد مستقل داشته باشد.
+- دور runtime: master از WordPress runtime جداست؛ extractor خروجی را به directory layout استاندارد بازمی‌سازد.
+- دور safety: حذف، overwrite، symlink، secret و binary policy مستقل و fail-closed باقی می‌ماند.
+
+### 20.6 گیت‌های باقی‌مانده
+1. content-aware MIME scan و تشخیص واقعی text/binary.
+2. secret scanning بدون ذخیره یا افشای secret در inventory.
+3. owner-by-owner source/generated classification.
+4. ثبت duplicate blob groups و علت duplicate paths.
+5. formal parser implementation با duplicate JSON key rejection.
+6. extractor با staging، no-follow، hash verification و atomic promotion.
+7. unittest/fuzz/path traversal/crash tests.
+8. round-trip pilot روی slice محدود.
+9. بررسی مستقل انسانی/امنیتی.
+10. سپس تصمیم برای مهاجرت مرحله‌ای.
+
+**وضعیت این تصمیم:** specification v1 نوشته شده؛ prototype و pilot هنوز انجام نشده‌اند. مهاجرت کامل هنوز ممنوع است.
