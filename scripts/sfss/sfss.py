@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Secure, dependency-free JSONL source-master validator and extractor (SFSS v1)."""
+from __future__ import annotations
+import argparse, base64, binascii, ctypes, hashlib, json, os, re, shutil, stat, sys, tempfile, unicodedata
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+SCHEMA = "sfss/1"
+MAX_MASTER_BYTES = 64 * 1024 * 1024
+MAX_LINE_BYTES = 16 * 1024 * 1024
+MAX_BLOB_BYTES = 12 * 1024 * 1024
+MAX_FILES = 10000
+MAX_TOTAL_DECODED = 48 * 1024 * 1024
+ALLOWED_MODES = {"0644": 0o644, "0755": 0o755}
+KINDS = {"source", "config", "test", "docs", "asset-text", "generated"}
+RESERVED_WINDOWS = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+class SFSSException(Exception):
+    pass
+
+def _pairs_no_duplicates(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise SFSSException(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+def _json_line(raw: bytes, line_no: int) -> dict[str, Any]:
+    if not raw.endswith(b"\n"):
+        raise SFSSException(f"line {line_no}: missing LF terminator (truncated record)")
+    if b"\r" in raw:
+        raise SFSSException(f"line {line_no}: CR/CRLF is not allowed")
+    try:
+        value = json.loads(raw[:-1].decode("utf-8", "strict"), object_pairs_hook=_pairs_no_duplicates)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SFSSException(f"line {line_no}: invalid UTF-8/JSON: {exc}") from exc
+    if not isinstance(value, dict):
+        raise SFSSException(f"line {line_no}: each record must be a JSON object")
+    return value
+
+def _exact_keys(obj: dict, expected: set[str], line_no: int):
+    missing, extra = expected - set(obj), set(obj) - expected
+    if missing or extra:
+        raise SFSSException(f"line {line_no}: missing keys={sorted(missing)} extra keys={sorted(extra)}")
+
+def validate_path(value: Any, line_no: int) -> str:
+    if not isinstance(value, str) or not value or len(value) > 1024:
+        raise SFSSException(f"line {line_no}: path must be a non-empty string up to 1024 chars")
+    if unicodedata.normalize("NFC", value) != value:
+        raise SFSSException(f"line {line_no}: path must already be Unicode NFC normalized")
+    if value.startswith("/") or "\\" in value or "\x00" in value or ":" in value:
+        raise SFSSException(f"line {line_no}: absolute, drive, backslash, NUL or colon path rejected")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise SFSSException(f"line {line_no}: control character in path")
+    parts = value.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise SFSSException(f"line {line_no}: empty, dot or traversal path segment rejected")
+    for part in parts:
+        if part.endswith((".", " ")):
+            raise SFSSException(f"line {line_no}: trailing dot/space in path segment")
+        if part.split(".", 1)[0].upper() in RESERVED_WINDOWS:
+            raise SFSSException(f"line {line_no}: reserved Windows device name rejected")
+    if PurePosixPath(value).is_absolute():
+        raise SFSSException(f"line {line_no}: absolute path rejected")
+    return value
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+def load_master(master_path: Path) -> dict[str, Any]:
+    if master_path.stat().st_size > MAX_MASTER_BYTES:
+        raise SFSSException(f"master exceeds {MAX_MASTER_BYTES} byte limit")
+    blobs, blob_order, files, tombstones = {}, [], [], []
+    phase, records_digest, decoded_total = 0, hashlib.sha256(), 0
+    with master_path.open("rb") as stream:
+        first = stream.readline(MAX_LINE_BYTES + 1)
+        if len(first) > MAX_LINE_BYTES:
+            raise SFSSException("manifest line exceeds line size limit")
+        if first.startswith(b"\xef\xbb\xbf"):
+            raise SFSSException("UTF-8 BOM is not allowed")
+        manifest = _json_line(first, 1)
+        _exact_keys(manifest, {"record", "schema", "project_id", "revision", "file_count", "blob_count", "tombstone_count", "records_sha256"}, 1)
+        if manifest.get("record") != "manifest" or manifest.get("schema") != SCHEMA:
+            raise SFSSException("line 1: expected sfss/1 manifest")
+        if not isinstance(manifest["project_id"], str) or not manifest["project_id"]:
+            raise SFSSException("manifest project_id must be non-empty")
+        if not isinstance(manifest["revision"], str) or not manifest["revision"]:
+            raise SFSSException("manifest revision must be non-empty")
+        for key in ("file_count", "blob_count", "tombstone_count"):
+            if type(manifest[key]) is not int or manifest[key] < 0:
+                raise SFSSException(f"manifest {key} must be a non-negative integer")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(manifest["records_sha256"])):
+            raise SFSSException("manifest records_sha256 must be lowercase SHA-256")
+        for line_no, raw in enumerate(stream, 2):
+            if len(raw) > MAX_LINE_BYTES:
+                raise SFSSException(f"line {line_no}: record exceeds line size limit")
+            records_digest.update(raw)
+            obj = _json_line(raw, line_no)
+            kind = obj.get("record")
+            if kind == "blob":
+                if phase > 0:
+                    raise SFSSException(f"line {line_no}: blobs must precede file/tombstone records")
+                _exact_keys(obj, {"record", "blob_id", "encoding", "bytes", "sha256", "data"}, line_no)
+                digest = obj["sha256"]
+                if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                    raise SFSSException(f"line {line_no}: invalid blob sha256")
+                blob_id = "sha256:" + digest
+                if obj["blob_id"] != blob_id or blob_id in blobs:
+                    raise SFSSException(f"line {line_no}: invalid or duplicate blob_id")
+                if obj["encoding"] != "base64" or not isinstance(obj["data"], str):
+                    raise SFSSException(f"line {line_no}: blob encoding must be base64")
+                try:
+                    data = base64.b64decode(obj["data"], validate=True)
+                except (binascii.Error, ValueError) as exc:
+                    raise SFSSException(f"line {line_no}: invalid Base64 payload") from exc
+                if type(obj["bytes"]) is not int or obj["bytes"] != len(data):
+                    raise SFSSException(f"line {line_no}: decoded byte length mismatch")
+                if len(data) > MAX_BLOB_BYTES or _sha256(data) != digest:
+                    raise SFSSException(f"line {line_no}: blob size limit or SHA-256 mismatch")
+                decoded_total += len(data)
+                if decoded_total > MAX_TOTAL_DECODED:
+                    raise SFSSException("total decoded payload exceeds limit")
+                blobs[blob_id] = data
+                blob_order.append(blob_id)
+            elif kind == "file":
+                phase = max(phase, 1)
+                _exact_keys(obj, {"record", "path", "kind", "language", "mode", "owner", "generated", "blob_id", "bytes", "sha256", "depends"}, line_no)
+                obj["path"] = validate_path(obj["path"], line_no)
+                if obj["kind"] not in KINDS:
+                    raise SFSSException(f"line {line_no}: invalid file kind")
+                if not isinstance(obj["language"], str) or not obj["language"] or len(obj["language"]) > 32:
+                    raise SFSSException(f"line {line_no}: invalid language")
+                if obj["mode"] not in ALLOWED_MODES:
+                    raise SFSSException(f"line {line_no}: mode is not allowlisted")
+                if not isinstance(obj["owner"], str) or not obj["owner"] or len(obj["owner"]) > 128:
+                    raise SFSSException(f"line {line_no}: invalid owner")
+                if type(obj["generated"]) is not bool:
+                    raise SFSSException(f"line {line_no}: generated must be boolean")
+                if not isinstance(obj["blob_id"], str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", obj["blob_id"]):
+                    raise SFSSException(f"line {line_no}: invalid blob reference")
+                if type(obj["bytes"]) is not int or obj["bytes"] < 0:
+                    raise SFSSException(f"line {line_no}: invalid byte length")
+                if not isinstance(obj["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", obj["sha256"]):
+                    raise SFSSException(f"line {line_no}: invalid file sha256")
+                if not isinstance(obj["depends"], list) or any(not isinstance(x, str) for x in obj["depends"]):
+                    raise SFSSException(f"line {line_no}: depends must be an array of paths")
+                obj["depends"] = [validate_path(x, line_no) for x in obj["depends"]]
+                if obj["depends"] != sorted(set(obj["depends"])):
+                    raise SFSSException(f"line {line_no}: dependencies must be sorted and unique")
+                files.append(obj)
+                if len(files) > MAX_FILES:
+                    raise SFSSException("file count exceeds limit")
+            elif kind == "tombstone":
+                phase = 2
+                _exact_keys(obj, {"record", "path", "last_known_sha256", "reason", "revision"}, line_no)
+                obj["path"] = validate_path(obj["path"], line_no)
+                if not re.fullmatch(r"[0-9a-f]{64}", str(obj["last_known_sha256"])):
+                    raise SFSSException(f"line {line_no}: invalid tombstone hash")
+                if not isinstance(obj["reason"], str) or not obj["reason"].strip():
+                    raise SFSSException(f"line {line_no}: tombstone reason required")
+                if not isinstance(obj["revision"], str) or not obj["revision"]:
+                    raise SFSSException(f"line {line_no}: tombstone revision required")
+                tombstones.append(obj)
+            else:
+                raise SFSSException(f"line {line_no}: unknown record type")
+    if records_digest.hexdigest() != manifest["records_sha256"]:
+        raise SFSSException("manifest records_sha256 mismatch")
+    if (len(files), len(blobs), len(tombstones)) != (manifest["file_count"], manifest["blob_count"], manifest["tombstone_count"]):
+        raise SFSSException("manifest record counts do not match actual records")
+    if blob_order != sorted(blob_order):
+        raise SFSSException("blob records must be sorted by blob_id")
+    paths = [f["path"] for f in files]
+    folded = [p.casefold() for p in paths]
+    if len(paths) != len(set(paths)) or len(folded) != len(set(folded)):
+        raise SFSSException("duplicate path or case-fold collision")
+    tomb_paths = [t["path"] for t in tombstones]
+    if len(tomb_paths) != len(set(tomb_paths)) or len({p.casefold() for p in tomb_paths}) != len(tomb_paths):
+        raise SFSSException("duplicate tombstone path or case-fold collision")
+    if set(tomb_paths).intersection(paths):
+        raise SFSSException("a path cannot be live and tombstoned")
+    path_set, folded_set = set(paths), set(folded)
+    for path in paths:
+        parts = path.split("/")
+        for i in range(1, len(parts)):
+            prefix = "/".join(parts[:i])
+            if prefix in path_set or prefix.casefold() in folded_set:
+                raise SFSSException(f"file/directory prefix collision at {path}")
+    referenced = set()
+    for f in files:
+        blob_id = f["blob_id"]
+        if blob_id not in blobs:
+            raise SFSSException(f"missing blob for {f['path']}")
+        data = blobs[blob_id]
+        if len(data) != f["bytes"] or _sha256(data) != f["sha256"]:
+            raise SFSSException(f"file metadata does not match blob: {f['path']}")
+        referenced.add(blob_id)
+        missing = set(f["depends"]) - path_set
+        if missing:
+            raise SFSSException(f"unresolved dependencies for {f['path']}: {sorted(missing)}")
+    if referenced != set(blobs):
+        raise SFSSException("unreferenced blob record(s) found")
+    if files != sorted(files, key=lambda x: x["path"]):
+        raise SFSSException("file records must be sorted by path")
+    if tombstones != sorted(tombstones, key=lambda x: x["path"]):
+        raise SFSSException("tombstone records must be sorted by path")
+    return {"manifest": manifest, "files": files, "blobs": blobs, "tombstones": tombstones}
+
+def _rename_noreplace(source: Path, target: Path):
+    libc = ctypes.CDLL(None, use_errno=True)
+    fn = getattr(libc, "renameat2", None)
+    if fn is None:
+        raise SFSSException("atomic no-replace rename unavailable; extraction blocked")
+    fn.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    fn.restype = ctypes.c_int
+    if fn(-100, os.fsencode(source), -100, os.fsencode(target), 1) != 0:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), str(target))
+
+def extract(validated: dict, target: Path, apply: bool = False) -> dict:
+    files, blobs = validated["files"], validated["blobs"]
+    if target.name in ("", ".", "..") or target.exists() or target.is_symlink():
+        raise SFSSException("target must be a new named directory; overwrite is never supported")
+    parent = target.parent.resolve(strict=True)
+    target = parent / target.name
+    if not apply:
+        return {"dry_run": True, "files": len(files), "bytes": sum(f["bytes"] for f in files), "target": str(target)}
+    stage = Path(tempfile.mkdtemp(prefix=f".{target.name}.sfss-", dir=parent))
+    os.chmod(stage, 0o700)
+    try:
+        for record in files:
+            parts, current = record["path"].split("/"), stage
+            for segment in parts[:-1]:
+                current = current / segment
+                if current.is_symlink():
+                    raise SFSSException(f"symlink in staging path: {record['path']}")
+                current.mkdir(mode=0o700, exist_ok=True)
+            destination = current / parts[-1]
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(destination, flags, 0o600)
+            with os.fdopen(fd, "wb") as out:
+                data = blobs[record["blob_id"]]
+                out.write(data)
+                out.flush()
+                os.fsync(out.fileno())
+            if destination.stat().st_size != record["bytes"] or _sha256(destination.read_bytes()) != record["sha256"]:
+                raise SFSSException(f"post-write verification failed: {record['path']}")
+            os.chmod(destination, ALLOWED_MODES[record["mode"]], follow_symlinks=False)
+        for directory in sorted((p for p in stage.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+            os.chmod(directory, 0o755)
+        os.chmod(stage, 0o755)
+        _rename_noreplace(stage, target)
+        return {"dry_run": False, "files": len(files), "bytes": sum(f["bytes"] for f in files), "target": str(target)}
+    except Exception:
+        if stage.exists():
+            shutil.rmtree(stage)
+        raise
+
+def check_drift(validated: dict, root: Path) -> list[str]:
+    if root.is_symlink() or not root.is_dir():
+        raise SFSSException("drift root must be an existing real directory")
+    expected = {f["path"]: f for f in validated["files"]}
+    issues = []
+    for path, record in expected.items():
+        candidate = root.joinpath(*path.split("/"))
+        if not candidate.exists():
+            issues.append(f"missing: {path}")
+        elif candidate.is_symlink() or not candidate.is_file():
+            issues.append(f"unsafe-type: {path}")
+        else:
+            data = candidate.read_bytes()
+            if len(data) != record["bytes"] or _sha256(data) != record["sha256"]:
+                issues.append(f"changed: {path}")
+            elif stat.S_IMODE(candidate.stat().st_mode) != ALLOWED_MODES[record["mode"]]:
+                issues.append(f"mode-mismatch: {path}")
+    for candidate in root.rglob("*"):
+        rel = candidate.relative_to(root).as_posix()
+        if candidate.is_symlink():
+            issues.append(f"unexpected-symlink: {rel}")
+        elif candidate.is_file() and rel not in expected:
+            issues.append(f"extra: {rel}")
+    return sorted(set(issues))
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Validate and safely extract an SFSS JSONL source master")
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("validate", "extract", "check-drift"):
+        p = sub.add_parser(name)
+        p.add_argument("master", type=Path)
+        if name == "extract":
+            p.add_argument("--root", type=Path, required=True)
+            p.add_argument("--apply", action="store_true", help="perform extraction; default is dry-run")
+        elif name == "check-drift":
+            p.add_argument("--root", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        data = load_master(args.master)
+        if args.command == "validate":
+            print(json.dumps({"valid": True, "files": len(data["files"]), "blobs": len(data["blobs"]), "tombstones": len(data["tombstones"])}))
+        elif args.command == "extract":
+            print(json.dumps(extract(data, args.root, apply=args.apply)))
+        else:
+            issues = check_drift(data, args.root)
+            print(json.dumps({"clean": not issues, "issues": issues}, ensure_ascii=False))
+            return 4 if issues else 0
+        return 0
+    except (SFSSException, OSError) as exc:
+        print(f"SFSS ERROR: {exc}", file=sys.stderr)
+        return 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
