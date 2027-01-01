@@ -28,6 +28,25 @@ class Private_Artifact_Storage {
         return hash('sha256', strtolower(rtrim((string) $site, '/')));
     }
 
+    /** Derive a site-secret key; the secret itself is never persisted in artifact metadata. */
+    private function metadata_key() {
+        if (!function_exists('wp_salt')) return new \WP_Error('artifact_signing_unavailable');
+        $secret = wp_salt('auth');
+        if (!is_string($secret) || strlen($secret) < 32) return new \WP_Error('artifact_signing_unavailable');
+        return hash_hmac('sha256', 'uas-private-artifact-metadata-v1', $secret, true);
+    }
+
+    /** Canonicalize and authenticate metadata independently of the payload checksum. */
+    private function sign_metadata(array $meta) {
+        $key = $this->metadata_key();
+        if (is_wp_error($key)) return $key;
+        unset($meta['metadata_hmac']);
+        ksort($meta);
+        $canonical = wp_json_encode($meta);
+        if (!is_string($canonical)) return new \WP_Error('artifact_metadata_encoding_failed');
+        return hash_hmac('sha256', $canonical, $key);
+    }
+
     /**
      * Allocate an exclusive temporary archive file inside the verified private root.
      * Exporters must build ZIPs here, never in uploads or a public temp directory.
@@ -84,10 +103,15 @@ class Private_Artifact_Storage {
         $size = filesize($file); $sha = hash_file('sha256', $file);
         if (!$size || !$sha) { @unlink($file); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_integrity_failed']; }
         $meta = [
+            'schema_version'=>1, 'key_version'=>'wp-auth-v1',
             'artifact_id'=>$id, 'owner_id'=>absint($owner_id), 'site_scope'=>$this->site_scope(),
             'filename'=>sanitize_file_name(basename((string)$filename)), 'created_at'=>time(),
             'expires_at'=>time()+max(60,min((int)$ttl,604800)), 'size'=>(int)$size, 'sha256'=>$sha
         ];
+        $meta['metadata_hmac'] = $this->sign_metadata($meta);
+        if (is_wp_error($meta['metadata_hmac'])) {
+            @unlink($file); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_signing_unavailable'];
+        }
         $meta_tmp = $dir . DIRECTORY_SEPARATOR . '.metadata-' . bin2hex(random_bytes(8)) . '.tmp';
         if (file_put_contents($meta_tmp, wp_json_encode($meta), LOCK_EX) === false) {
             @unlink($file); @unlink($meta_tmp); @rmdir($dir); return ['success'=>false, 'error'=>'artifact_metadata_write_failed'];
@@ -109,7 +133,17 @@ class Private_Artifact_Storage {
         $file = $dir . DIRECTORY_SEPARATOR . 'artifact.zip';
         if (is_link($dir) || is_link($meta_file) || is_link($file) || !is_file($meta_file) || !is_file($file)) return new \WP_Error('artifact_not_found');
         $m = json_decode((string)file_get_contents($meta_file), true);
-        if (!is_array($m) || !hash_equals((string)($m['artifact_id']??''), $id)
+        if (!is_array($m) || (int)($m['schema_version'] ?? 0) !== 1
+            || (string)($m['key_version'] ?? '') !== 'wp-auth-v1'
+            || !isset($m['metadata_hmac']) || !is_string($m['metadata_hmac'])) {
+            return new \WP_Error('artifact_metadata_invalid');
+        }
+        $provided_hmac = $m['metadata_hmac'];
+        $expected_hmac = $this->sign_metadata($m);
+        if (is_wp_error($expected_hmac) || !hash_equals($expected_hmac, $provided_hmac)) {
+            return new \WP_Error('artifact_metadata_integrity_failed');
+        }
+        if (!hash_equals((string)($m['artifact_id']??''), $id)
             || (int)($m['owner_id']??0)!==absint($owner_id)
             || !hash_equals((string)($m['site_scope']??''), $this->site_scope())
             || (int)($m['expires_at']??0)<time()) return new \WP_Error('artifact_not_found');
