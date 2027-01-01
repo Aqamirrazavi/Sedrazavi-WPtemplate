@@ -88,7 +88,7 @@ class BundleParserTests(unittest.TestCase):
             root = Path(tmp)
             bundle, output = root / "bundle.md", root / "out"
             make_bundle(bundle, [("hello.txt", b"hello")])
-            bundle.write_bytes(bundle.read_bytes().replace(b"|text\\n", b"|other\\n", 1))
+            bundle.write_bytes(bundle.read_bytes().replace(b"|text\n", b"|other\n", 1))
             result = self.run_parser(bundle, output)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(output.exists())
