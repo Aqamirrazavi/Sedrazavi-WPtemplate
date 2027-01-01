@@ -1617,3 +1617,328 @@ Header، Transparent/Sticky Header، Mega Menu، Mobile Menu، Footer، Hero، S
 - [ ] اجرای PHP lint و تست نصب روی Clone در LocalWP.
 - [ ] تکمیل Mega Menu، کتابخانه‌ی آیکون و صفحات responsive در Figma.
 - [ ] ساخت ویجت‌های native Elementor و تکمیل Command Center، فرم‌ها و پورتال مشتری.
+
+
+---
+
+# 60. مشخصات مرجع نهایی محصول و فایل مادر — نسخه 2.2
+
+> این بخش مرجع تجمیعی است. در صورت تعارض با بخش‌های قدیمی‌تر، تصمیم‌های این بخش مقدم‌اند. بخش‌های قبلی برای حفظ تاریخچه باقی می‌مانند؛ وضعیت اجرایی قدیمی، گزارش تاریخی است و نباید وضعیت امروز تلقی شود.
+
+## 60.1 هدف قطعی محصول
+
+SedRazavi یک سیستم ساخت و مدیریت سایت مبتنی بر WordPress و Elementor است؛ نه صرفاً یک قالب و نه صرفاً یک افزونه. مدیر سایت باید بتواند بدون دست‌کاری کد، محتوای ساختاریافته، ظاهر، منوها، رنگ‌ها، تایپوگرافی، تم، زبان و قالب‌های Elementor را مدیریت کند. توسعه‌دهنده باید بتواند قابلیت جدید را بدون شکستن داده‌های قبلی اضافه کند.
+
+محصول باید برای سایت شخصی، نمونه‌کار، آژانس/خدمات، شرکتی، فروشگاهی و حرفه‌ای/حقوقی قابل پیکربندی باشد؛ با Elementor واقعاً قابل توسعه باشد؛ بدون سرویس AI یا API پولی کارکرد اصلی داشته باشد؛ ابتدا در LocalWP تست شود؛ با غیرفعال‌شدن Elementor داده‌ی اصلی را از دست ندهد؛ و به‌روزرسانی‌پذیر، مستند، قابل پشتیبان‌گیری و قابل بازگشت باشد.
+
+«کامل»، «آماده‌ی مشتری»، «سازگار» یا «امن» فقط وقتی اعلام شود که معیارهای مربوط با شواهد واقعی پاس شده باشند. تکمیل مگاپرامپت به معنی تکمیل محصول نیست.
+
+## 60.2 معماری قطعی و مرز مسئولیت‌ها
+
+### SedRazavi Core — افزونه‌ی هسته
+مالک داده و قابلیت‌های مستقل از قالب: CPTها، taxonomyها، فیلدها، Command Center، تنظیمات، Design Tokens، فرم‌ها و پیام‌ها، adapterهای اختیاری چندزبانه و WooCommerce، shortcodeهای fallback، API داخلی، migration، export/import و health checks.
+
+### SedRazavi Starter — قالب
+مالک پوسته و نمایش پایه: HTML معنایی، header، footer، navigation، template hierarchy، استایل پایه و responsive، Custom Logo، menus و fallback نمایش Core. هیچ داده‌ی اصلی فقط در قالب ذخیره نشود.
+
+### Elementor Integration
+ثبت ویجت فقط پس از بررسی وجود و نسخه‌ی Elementor؛ کنترل‌های native، قابل فهم، responsive و ترجمه‌پذیر؛ dynamic data، empty state، fallback و خروجی معنایی. غیرفعال یا ناسازگار بودن Elementor نباید در Core خطای fatal ایجاد کند. محتوا نباید فقط داخل تنظیمات یک ویجت یا صفحه‌ی Elementor ذخیره شود.
+
+### Starter Kits
+کیت‌ها بسته‌های import هستند، نه هسته‌ی داده. هر کیت باید manifest، نسخه، پیش‌نیاز، صفحات، منو، تنظیمات، دارایی‌ها و روش بازگشت داشته باشد. import باید پیش‌نمایش و گزینه‌های merge/skip/replace داشته باشد؛ replace بدون تأیید صریح ممنوع است.
+
+### Single-File Source Bundle
+تنها منبع نگهداری سورس‌کد، فایل مادر واحد است. پوشه‌های خروجی نسخه‌های تولیدشده‌اند و نباید جداگانه ویرایش شوند. اصلاح در Bundle انجام و سپس خروجی بازسازی شود.
+
+## 60.3 مدل داده و مالکیت محتوا
+
+انواع پایه:
+- Services: عنوان، slug، خلاصه، متن، تصویر شاخص، آیکون اختیاری، دسته، ترتیب، وضعیت و CTA.
+- Works/Portfolio: عنوان، slug، خلاصه، شرح پروژه، تصویر، گالری، دسته/صنعت، خدمات مرتبط و لینک خارجی اختیاری.
+- Clients: نام، لوگو، توضیح، وب‌سایت اختیاری، ترتیب و وضعیت.
+- Testimonials: نام نمایشی، سمت/شرکت اختیاری، متن، تصویر اختیاری، امتیاز فقط در صورت واقعی‌بودن، اجازه‌ی انتشار و وضعیت تأیید.
+- Messages: اطلاعات تماس حداقلی، موضوع، متن، زمان دریافت، وضعیت خواندن/رسیدگی و داده‌ی ضداسپم حداقلی.
+- Team فقط در صورت نیاز واقعی و فعال‌سازی ماژول.
+- Blog از نوشته‌های استاندارد WordPress استفاده کند؛ CPT موازی بدون دلیل نساز.
+
+برای هر فیلد، نوع، اجباری/اختیاری، طول، اعتبارسنجی، پیش‌فرض و رفتار حذف ثبت شود. روابط با شناسه‌ی پایدار باشند. حذف Client نباید Works یا Testimonial را حذف کند. محتوای Demo واضح برچسب بخورد و خودکار به‌عنوان محتوای واقعی منتشر نشود. تغییر قالب یا خاموشی Elementor داده را از بین نبرد. حذف داده در uninstall فقط با گزینه‌ی صریح و تأیید مالک انجام شود.
+
+## 60.4 UX فرانت‌اند و نقشه‌ی صفحات
+
+### کاربران و کارهای اصلی
+- بازدیدکننده: شناخت برند، خدمات، نمونه‌کار و راه تماس.
+- مشتری بالقوه: مقایسه‌ی خدمات، بررسی شواهد، ارسال فرم و دریافت تأیید.
+- مدیر: تغییر محتوا، ظاهر، زبان، تم و منو بدون کدنویسی.
+- ویرایشگر: مدیریت محتوای مجاز.
+- مشتری دارای حساب: فقط در صورت فعال‌شدن پورتال و مشاهده‌ی داده‌ی متعلق به خودش.
+
+### صفحات
+Home، Services Archive، Service Single، Portfolio Archive، Portfolio Single، About، Contact، Blog Archive، Single Post، Search، Category/Tag Archive، 404، صفحات حریم خصوصی و صفحات Starter Kit. صفحات WooCommerce فقط در صورت نصب و فعال بودن آن ساخته شوند.
+
+### قرارداد هر صفحه
+هدف صفحه، اقدام اصلی، ترتیب سکشن‌ها، نسخه‌ی desktop/tablet/mobile، RTL/LTR، Light/Dark، stateهای تعاملی، محتوای واقعی یا placeholder مشخص، مسیرهای داخلی، heading hierarchy، alt تصویر، metadata پایه و معیار تست باید تعریف شود.
+
+Home: ارزش پیشنهادی روشن، CTA اصلی و ثانویه، اعتمادسازی، خدمات منتخب، نمونه‌کار واقعی، فرآیند، معرفی، testimonial مجاز، CTA و Footer. طول صفحه با نیاز محتوا تعیین شود.
+
+Services: فهرست اسکن‌پذیر و جزئیات شامل مسئله، راهکار، محدوده‌ی تحویل، فرآیند، FAQ و CTA. قیمت فقط در صورت واقعی بودن.
+
+Portfolio: فیلتر قابل استفاده با کیبورد؛ صفحه‌ی پروژه شامل نقش، چالش، راهکار، خروجی و رسانه‌ی مجاز. نتیجه‌ی عددی فقط با منبع معتبر.
+
+Contact: فرم کوتاه، label مستقل، راهنمای فیلد، خطای نزدیک فیلد، پیام موفقیت و وضعیت ارسال. ایمیل یا شماره‌ی ساختگی نباید به‌عنوان راه تماس واقعی باقی بماند.
+
+## 60.5 Command Center
+
+Command Center لایه‌ی ساده روی WordPress است و نباید دسترسی استاندارد و قابل بازیابی وردپرس را حذف کند. منوی اصلی: Overview، Services، Portfolio، Clients، Testimonials، Articles، Messages/Forms، Media، Navigation، Design System، Motion/Backgrounds، Language، Starter Kits، Integrations، System Status و Settings.
+
+الگوی ثابت صفحه: عنوان و توضیح، اقدام اصلی، جست‌وجو/فیلتر، جدول یا کارت، empty state همراه CTA، pagination سمت سرور، bulk action با capability و nonce، تأیید حذف، پیام موفقیت/خطا و راهنمای کوتاه.
+
+فهرست‌ها باید sort واضح، فیلتر قابل پاک‌کردن، وضعیت draft/published/private/trash، انتخاب گروهی با تعداد موارد، و نمایش مناسب موبایل داشته باشند. خطا نباید بی‌دلیل فرم ذخیره‌نشده را از بین ببرد.
+
+Administrator تنظیمات و داده‌ی حساس را مدیریت می‌کند؛ Editor محتوای مجاز را؛ نقش‌های دیگر بر اساس capabilityهای WordPress. مخفی‌کردن لینک منو جایگزین کنترل سمت سرور نیست.
+
+Client Portal جزء MVP نیست مگر صریحاً وارد دامنه شود. در صورت فعال‌سازی، مالکیت هر رکورد سمت سرور کنترل شود و دسترسی با تغییر ID نباید داده‌ی دیگران را افشا کند.
+
+## 60.6 Design System و UI
+
+هویت: Luxury Cyber Editorial، شدت Bold Cyber Motion، پایه Cyber Navy، تأکید Cyan/Teal، بنفش در پالت اصلی ممنوع. ظاهر لوکس و حرفه‌ای باشد؛ نه تخت و بی‌روح و نه شلوغ و کودکانه.
+
+توکن‌های معنایی: canvas، surface، elevated surface، text، muted text، border، accent، accent-hover، focus، success، warning، danger و info. Light و Dark مقدار مستقل داشته باشند. کنتراست هدف WCAG AA: متن عادی حداقل 4.5:1 و متن بزرگ حداقل 3:1. وضعیت فقط با رنگ منتقل نشود.
+
+تایپوگرافی پایه: Vazirmatn برای فارسی و Inter برای انگلیسی با fallback سیستمی؛ سلسله‌مراتب display، h1-h6، body، small، label، caption، button و code؛ line-height فارسی و انگلیسی جدا؛ فونت محلی و دارای مجوز و فقط وزن‌های لازم.
+
+مقیاس فاصله بر پایه‌ی 4px؛ content width و reading width مستقل؛ radiusهای کوچک/متوسط/بزرگ/pill؛ shadow فقط برای سلسله‌مراتب؛ focus ring در هر دو تم واضح.
+
+کامپوننت‌های پایه: Button، Icon Button، Link، Navigation Item، Breadcrumb، Card، Service Card، Portfolio Card، Testimonial، Badge، Tag، Avatar، Logo Slot، Theme Toggle، Language Switcher، Input، Textarea، Select، Checkbox، Radio، Switch، Tabs، Accordion، Modal، Drawer، Notice/Toast، Pagination، Table، Empty State، Skeleton، Alert، Tooltip و Dropdown.
+
+برای هر کامپوننت anatomy، variants، sizes، tokens، states، keyboard behavior، accessible name، responsive، RTL، content rules و acceptance tests تعریف شود.
+
+## 60.7 ناوبری و تعاملات
+
+Mega Menu فقط وقتی استفاده شود که ساختار لینک‌ها ارزش آن را داشته باشد. برای سایت عمومی از disclosure pattern استفاده شود؛ role=menu ناقص یا اشتباه ممنوع. hover تنها روش دسترسی نباشد. Escape، کلیک بیرون، انتخاب لینک و تغییر مسیر منو را ببندند. focus پس از بستن به trigger برگردد. اگر الگوی dialog استفاده می‌شود focus trap کامل لازم است. body scroll در drawer کنترل و بازیابی شود. آیکون‌های جهت‌دار در RTL فقط در صورت نیاز mirror شوند.
+
+## 60.8 زبان، RTL/LTR و تم
+
+رشته‌های افزونه و قالب translation-ready و دارای text domain باشند. زبان رابط با زبان محتوای صفحه یکی فرض نشود. چندزبانه‌سازی واقعی از طریق adapter افزونه‌ی منتخب مانند Polylang یا WPML و پس از بررسی نسخه/مجوز انجام شود؛ API حدسی ممنوع. نبود ترجمه باید fallback روشن داشته باشد. تغییر direction جای ترجمه‌ی محتوا نیست. از CSS logical properties استفاده شود. Light/Dark با semantic tokens پیاده شود؛ حالت system می‌تواند اختیاری باشد.
+
+## 60.9 Motion و Background Library
+
+شدت‌ها: Off، Subtle، Standard، Bold. Bold جهت هویت است ولی تنظیم کاربر و prefers-reduced-motion مقدم‌اند. افکت‌های مجاز: reveal، hover lift، glow، line draw، image uncover، parallax محدود، animated mark، background drift و micro-interaction. حرکت دائمی، چشمک‌زدن، blur سنگین و parallax اجباری ممنوع.
+
+اولویت با transform و opacity؛ محتوای ضروری پیش از JS مخفی نشود؛ reduced-motion حرکت را حذف یا فوری کند؛ موبایل و دستگاه کم‌توان fallback داشته باشند؛ scroll handler محدود و observerها cleanup شوند؛ انیمیشن CLS یا مانع تعامل ایجاد نکند.
+
+هر Background Preset باید ID، نام، نوع CSS/SVG/image، نسخه‌ی روشن/تیره، پارامترها، fallback، reduced-motion، وزن، مجوز و پیش‌نمایش داشته باشد. پس‌زمینه از محتوا جدا و کنتراست متن حفظ شود.
+
+## 60.10 قرارداد Elementor
+
+هر بخش باید با عناصر قابل ویرایش Elementor ساخته شود؛ یک HTML widget بزرگ یا تصویر تخت جایگزین صفحه‌ی واقعی نیست. متن، تصویر، لینک و ساختار اصلی قابل ویرایش بماند.
+
+ویجت‌های اولویت‌دار: Service Grid/Card، Portfolio Grid/Filter، Client Logo Wall، Testimonial، Animated Icon، CTA/Glow Button، Background Preset، Mega Menu Feature Panel، Process/Timeline، Stats فقط با داده‌ی واقعی و FAQ در صورت نیاز.
+
+قرارداد هر ویجت: هدف، کنترل‌های محتوا و استایل، responsive controls، global tokens، dynamic data فقط با API رسمی، HTML معنایی، escaping امن، heading level، link، alt/fallback تصویر، empty/loading/error، RTL/LTR، تم، reduced-motion، assets شرطی، سازگاری editor/frontend و تست import/export.
+
+یک ماتریس نگهداری شود: قابلیت، نیاز Elementor Free/Pro، افزونه‌ی جانبی، fallback، هزینه‌ی احتمالی و وضعیت تست. هیچ ادعای سازگاری Free/Pro بدون آزمون پذیرفته نیست. در نبود Pro، Header/Footer/Archive/Single با قالب و hook استاندارد یا راهکار واقعی Free ارائه شود.
+
+## 60.11 امنیت و حریم خصوصی
+
+تمام عملیات تغییردهنده capability check و nonce معتبر داشته باشند. REST/AJAX دارای permission_callback و validation باشند. sanitize ورودی، validate نوع/محدوده و escape خروجی در context درست الزامی است. از APIهای WordPress و $wpdb->prepare استفاده شود. CSRF، XSS، SQL injection، IDOR، privilege escalation و path traversal بررسی شوند.
+
+import و upload بر اساس schema نسخه‌دار، allowlist، MIME واقعی، حجم و capability کنترل شوند. کد PHP/JS از تنظیمات یا import اجرا نشود. پیام‌ها با کمترین داده و دسترسی محدود نگهداری شوند؛ retention و حذف تعریف شود. log نباید secret یا محتوای حساس فرم داشته باشد. nonce جایگزین authorization نیست. uninstall داده را پیش‌فرض حفظ کند. امنیت مطلق تضمین نشود.
+
+## 60.12 عملکرد و سازگاری
+
+CSS/JS شرطی و نسخه‌دار؛ بدون CDN یا وابستگی خارجی اجباری در runtime؛ فونت و تصویر بهینه و محلی؛ pagination سمت سرور؛ پرهیز از N+1 query؛ cache با invalidation روشن. نسخه‌های WordPress/PHP/Elementor از محیط واقعی ثبت شوند؛ حداقل نسخه از روی API استفاده‌شده تعیین شود، نه حدس. fatal error و deprecation در log تست پذیرفته نیست. Core Web Vitals فقط با محیط و تاریخ آزمون گزارش شوند. ابزارهای build سنگین با سخت‌افزار کم‌منبع کاربر تحمیل نشوند.
+
+## 60.13 معماری فایل مادر واحد — تصمیم فنی نهایی
+
+### انتخاب فرمت
+نام پیشنهادی: SEDRAZAVI-SOURCE-BUNDLE.md، با UTF-8. Markdown برای خوانایی انسانی انتخاب می‌شود، اما parser به تفسیر Markdown یا تشخیص code fence وابسته نیست. مگاپرامپت سند نیازمندی است؛ فایل مادر سورس‌کد در مرحله‌ی بعد به‌صورت فایل جدا ایجاد خواهد شد.
+
+### فرمت رکورد قطعی: length-prefixed
+ساختار مفهومی:
+- خط اول: SEDRAZAVI_BUNDLE/1
+- خط Manifest: @@@MANIFEST سپس byte_length و SHA-256
+- دقیقاً همان تعداد بایت JSON UTF-8 مربوط به Manifest
+- برای هر فایل: @@@FILE سپس path، kind، byte_length و SHA-256
+- دقیقاً همان تعداد بایت محتوای UTF-8 فایل
+- خط پایانی: @@@END_BUNDLE
+
+چون parser تعداد بایت دقیق را می‌خواند، وجود هر رشته یا delimiter داخل کد باعث شکستن رکورد نمی‌شود. طول بایت UTF-8 ملاک است، نه تعداد کاراکتر یا خط.
+
+### قواعد parser
+1. نسخه‌ی header دقیقاً بررسی شود؛ نسخه‌ی ناشناخته رد شود.
+2. Manifest دارای schema، نسخه‌ی محصول، فایل‌ها، hashها، وابستگی‌ها، مقصد، ریسک و وضعیت تولید باشد.
+3. byte_length و SHA-256 هر رکورد بررسی شود.
+4. مسیر فقط relative و نرمال باشد؛ مسیر مطلق، ..، drive letter، NUL و symlink خروجی‌دهنده رد شود.
+5. مسیر تکراری، case collision در Windows، dependency گم‌شده و cycle پیش از نوشتن رد شوند.
+6. فقط فایل‌های allowlist ساخته شوند؛ parser هیچ کدی را اجرا نکند.
+7. فایل خالی فقط با مجوز صریح Manifest پذیرفته شود.
+8. encoding خروجی UTF-8 و line ending پیش‌فرض LF باشد.
+9. فایل‌های باینری حجیم inline نشوند؛ به‌صورت asset نسخه‌دار جدا با hash و مجوز ثبت شوند. سورس‌های متنی PHP/CSS/JS/JSON/XML/SVG و مستندات می‌توانند inline باشند.
+10. هیچ password، token، API key، cookie، private key یا credential وارد Bundle نشود.
+11. عبارت‌هایی مثل «ادامه کد»، «بقیه مشابه» یا placeholder مبهم در محتوای فایل اجرایی ممنوع است.
+
+### Manifest اجباری
+سطح پروژه: bundle_format_version، product_version، schema_version، timestamps، build tool version، component list، file count، total bytes، limitations، release notes و source reference.
+
+سطح فایل: path، kind/language، component، description، byte_length، sha256، dependencies، build_order، generated، required، status، tests، license/source و compatibility.
+
+### پردازشگر سبک
+اولویت Python استاندارد و اجرای Windows بدون اینترنت، npm یا سرویس پولی. نسخه‌ی Python باید ثبت شود.
+
+حالت‌ها:
+- validate: اعتبارسنجی schema، path و hash.
+- list: نمایش فایل‌ها و وضعیت.
+- dry-run: گزارش عملیات بدون تغییر.
+- extract: ساخت خروجی در staging جدید.
+- verify: تطبیق خروجی با Manifest.
+- package: تولید ZIP افزونه و قالب.
+- diff: مقایسه‌ی دو نسخه.
+- clean: پاک‌سازی فقط فایل‌های موقت تولیدشده، پس از تأیید.
+
+### امنیت استخراج
+خروجی فقط در staging ساخته شود. realpath و symlink بررسی شوند. overwrite پیش‌فرض خاموش باشد. برای مقصد موجود، diff و backup و تأیید صریح لازم است. حذف فایل از Bundle نباید خودکار فایل مقصد را پاک کند؛ حذف با tombstone و تأیید مستقل ثبت شود. ZIP و hash پیش از تحویل verify شوند. هیچ PHP پس از استخراج خودکار اجرا نشود. شکست build نباید موفق اعلام شود.
+
+### اصل منبع واحد
+خروجی‌ها مستقیم و مستقل ویرایش نشوند. اصلاح در Bundle انجام و build مجدد شود. اگر patch اضطراری روی خروجی انجام شد، همان تغییر باید به Bundle برگردد، hash به‌روزرسانی و خروجی بازسازی شود؛ وگرنه release معتبر نیست.
+
+## 60.14 خروجی‌های اجرایی
+
+Bundle می‌تواند چند component تولید کند، اما بسته‌های نصب جدا هستند:
+- sedrazavi-core.zip با ساختار افزونه‌ی WordPress.
+- sedrazavi-starter.zip با ساختار قالب WordPress.
+- Elementor Kit export فقط در صورت سازگاری اثبات‌شده با نسخه‌ی هدف.
+- sedrazavi-tools.zip برای parser/build در صورت نیاز.
+- مستندات نصب، ارتقا، backup، rollback و compatibility.
+
+ساختار Core شامل bootstrap، includes، modules، admin، elementor، assets و languages است. ساختار Theme شامل style.css، functions.php، templateها، template-parts، assets و languages است. این ساختارها خروجی واقعی‌اند؛ سورس متنی همه‌ی فایل‌ها در Bundle واحد نگهداری می‌شود.
+
+## 60.15 چرخه‌ی توسعه و تحویل
+
+برای هر قابلیت:
+1. مسئله و کاربر هدف.
+2. User Flow و IA.
+3. UI و stateها.
+4. معماری و مالکیت داده.
+5. قرارداد Elementor و Free/Pro.
+6. امنیت و حریم خصوصی.
+7. عملکرد و دسترس‌پذیری.
+8. پیاده‌سازی در Bundle.
+9. validate و dry-run.
+10. استخراج staging.
+11. lint و تست واحد/یکپارچگی.
+12. تست دستی WordPress و Elementor.
+13. screenshot review با طرح مرجع.
+14. ثبت شواهد و محدودیت.
+15. build و verify بسته.
+16. backup و rollout کنترل‌شده.
+
+هر مرحله Definition of Ready و Definition of Done داشته باشد. پیش‌نیاز نامعلوم با BLOCKED ثبت شود، نه فرض ساختگی.
+
+## 60.16 معیارهای پذیرش محصول
+
+### نصب و چرخه عمر
+نصب، فعال‌سازی، غیرفعال‌سازی، به‌روزرسانی، migration و rollback در staging تست شوند. فعال‌سازی بدون Elementor fatal error ندهد. غیرفعال‌سازی داده را حذف نکند.
+
+### محتوا و پنل
+CRUD هر CPT، capability، search، filter، pagination، bulk action و empty state تست شوند. تغییر قالب داده را حفظ کند. پیام فرم دسترسی و retention مشخص داشته باشد.
+
+### Elementor
+ویجت در editor و frontend تست شود؛ کنترل‌ها واقعاً اثر کنند؛ responsive، RTL/LTR، تم و reduced-motion بررسی شوند؛ نبود Pro و Elementor fallback داشته باشد؛ import/export و بازشدن مجدد صفحه سالم باشد.
+
+### UI/UX
+viewportهای 360، 390، 768، 1024، 1280، 1440 و 1920 بررسی شوند. overflow ناخواسته وجود نداشته باشد. منو، فرم، accordion، modal و filter با کیبورد کار کنند. focus، label، accessible name و contrast بررسی شوند. reduced-motion و خاموشی JS محتوای ضروری را مخفی نکنند.
+
+### امنیت و عملکرد
+PHP lint و JS syntax، capability، nonce، validation، escaping، REST permission، upload، XSS، CSRF، SQL injection، IDOR و path traversal بررسی شوند. fatal error و deprecation در log قابل قبول نیست. اندازه‌ی assets و تعداد درخواست‌ها ثبت شود.
+
+### تحویل
+ZIP قابل نصب و verify، changelog، نسخه، Manifest، hash، راهنمای نصب/ارتقا/بازگشت، ماتریس سازگاری و گزارش PASS/FAIL/BLOCKED تحویل شود.
+
+## 60.17 نسخه‌بندی و تغییرات
+نسخه‌ی محصول، نسخه‌ی فرمت Bundle و schema داده مستقل باشند. تغییر schema نیازمند migration؛ تغییر Bundle نیازمند نسخه‌ی parser و migration فرمت است. releaseها semantic versioning داشته باشند. هر تغییر با changelog، hash و commit ثبت شود. release فقط از Bundle validate‌شده و build تکرارپذیر تولید شود.
+
+## 60.18 مجهولات پیش از release
+نسخه‌ی WordPress، PHP، Elementor، وضعیت Pro، قالب و افزونه‌های فعال، مرورگر، افزونه‌ی چندزبانه، نیاز WooCommerce/Portal، محتوای واقعی و وضعیت backup باید از محیط واقعی ثبت شوند. تا آن زمان مقدار UNKNOWN یا NEEDS_ENVIRONMENT_CHECK است؛ نه نسخه‌ی حدسی.
+
+---
+
+# 61. گزارش چرخه‌های ممیزی نسخه 2.2
+
+> این دورها بازبینی متنی ساختاریافته با زاویه‌های متفاوت‌اند؛ نه 18 بازبین مستقل، نه تست نفوذ و نه تست اجرایی.
+
+## دور 10 — معماری و مرزبندی محصول
+یافته: مرز داده/نمایش و رقابت Command Center با پیشخوان مبهم بود؛ Portal و WooCommerce دامنه را بزرگ می‌کردند.
+اصلاح: بخش‌های 60.2، 60.3 و 60.5؛ مالکیت داده در Core، نمایش در Theme/Elementor و خارج‌بودن Portal/WooCommerce از MVP مگر با تصمیم صریح.
+
+## دور 11 — UX و جریان‌های کاربر
+یافته: فهرست صفحه بدون هدف، اقدام اصلی، state و خطا معیار کافی نبود؛ موبایل نباید نسخه‌ی فشرده‌ی دسکتاپ باشد.
+اصلاح: بخش‌های 60.4، 60.5 و 60.7؛ کاربران، اهداف صفحه، stateها، پنل و رفتار موبایل تعریف شدند.
+
+## دور 12 — Design System و دسترس‌پذیری
+یافته: رنگ‌های غیرمعنایی، کامپوننت بدون state و تکیه بر رنگ/hover ریسک داشت.
+اصلاح: بخش 60.6 تا 60.9؛ semantic tokens، قرارداد کامپوننت، RTL و reduced-motion افزوده شد.
+
+## دور 13 — توسعه‌پذیری Elementor
+یافته: shortcode معادل native widget نیست؛ HTML widget بزرگ و وابستگی به Pro می‌تواند ویرایش‌پذیری را خراب کند.
+اصلاح: بخش 60.10؛ قرارداد native widget، responsive controls، editor/frontend parity و ماتریس Free/Pro ثبت شد.
+
+## دور 14 — امنیت و مدل داده
+یافته: nonce به‌تنهایی مجوز نیست؛ فرم، پورتال، import و upload سطح حمله دارند.
+اصلاح: بخش 60.3 و 60.11؛ capability، permission_callback، مالکیت رکورد، retention و allowlist الزامی شد.
+
+## دور 15 — عملکرد و سازگاری
+یافته: هدف performance بدون روش اندازه‌گیری قابل اثبات نیست؛ نسخه‌ی حداقل نباید حدس زده شود.
+اصلاح: بخش 60.12، 60.15 و 60.16؛ بارگذاری شرطی، نسخه‌های ثبت‌شده و شواهد تست تعریف شد.
+
+## دور 16 — فایل مادر و parser
+یافته: delimiter ساده با محتوای کد تداخل می‌کند؛ شمارش کاراکتر با بایت UTF-8 یکی نیست؛ استخراج مستقیم خطرناک است.
+اصلاح: بخش 60.13؛ length-prefixed، byte length، SHA-256، path validation و staging انتخاب شد.
+
+## دور 17 — بسته‌بندی و بازیابی
+یافته: سورس داشتن معادل ZIP نصب‌شده نیست؛ حذف خودکار فایل و build دستی خطرناک است.
+اصلاح: بخش‌های 60.14، 60.15 و 60.17؛ بسته‌های جدا، tombstone، backup، hash و build تکرارپذیر تعریف شد.
+
+## دور 18 — تناقض و امکان‌پذیری نهایی
+موارد بررسی‌شده:
+- یک فایل مادر در زمان نگهداری با فایل‌های متعدد موردنیاز WordPress در زمان اجرا تناقض ندارد؛ parser خروجی واقعی می‌سازد.
+- Markdown خام افزونه‌ی قابل نصب نیست؛ ابزار build لازم است.
+- asset باینری حجیم نباید به‌زور داخل متن جاسازی شود.
+- Elementor Free و Pro یکسان نیستند.
+- طراحی مفهومی با تست واقعی برابر نیست.
+- نسخه‌های محیط را نمی‌توان حدس زد.
+- بی‌نقصی مطلق قابل تضمین نیست؛ معیار آزمون، شواهد، known issues و rollback جایگزین ادعای مطلق می‌شوند.
+
+---
+
+# 62. معیار کفایت و نتیجه‌ی نسخه 2.2
+
+## 62.1 معیار کفایت
+- [x] مأموریت، کاربران و دامنه‌ی محصول.
+- [x] مرز Core، Theme، Elementor Integration و Starter Kits.
+- [x] مالکیت داده و رفتار تعویض قالب.
+- [x] نقشه‌ی صفحات و هدف هر صفحه.
+- [x] Command Center، نقش‌ها و stateها.
+- [x] Design System، توکن‌ها و کامپوننت‌ها.
+- [x] RTL/LTR، زبان، تم و Motion.
+- [x] قرارداد Elementor، Free/Pro و fallback.
+- [x] امنیت، حریم خصوصی، عملکرد و دسترس‌پذیری.
+- [x] Bundle، Manifest، parser، hash، path safety و staging.
+- [x] نسخه‌بندی، migration، backup، rollback و release.
+- [x] ثبت مجهولات محیط به‌عنوان blocker.
+
+## 62.2 مواردی که عمداً باز می‌مانند
+نسخه‌های واقعی WordPress/PHP/Elementor، مجوز Pro، افزونه‌ی چندزبانه، نیاز قطعی WooCommerce و Portal، محتوای واقعی، backup LocalWP و تست نصب/امنیت/دسترس‌پذیری/performance فقط از محیط یا تصمیم اجرایی واقعی مشخص می‌شوند. این‌ها نقص متن نیستند و باید پیش از release تعیین تکلیف شوند.
+
+## 62.3 قانون توقف ممیزی
+ممیزی بی‌نهایت تکرار نمی‌شود. هر دور باید ریسک یا ابهام تازه‌ای پیدا کند و اصلاح آن را ثبت کند. وقتی دو دور پیاپی از زاویه‌های متفاوت نقص ساختاری تازه‌ای نیابند و معیارهای 62.1 پاس باشند، ممیزی متنی برای ورود به مرحله‌ی بعد کافی است. یافته‌ی اجرایی تازه در پیاده‌سازی می‌تواند سند را دوباره باز کند.
+
+## 62.4 نتیجه
+- دورهای قبلی نسخه‌ی 2.0: 1 تا 9.
+- دورهای تکمیلی این نسخه: 10 تا 18.
+- مجموع دورهای مستندشده: 18 دور.
+- مرجع تصمیم‌های جدید: بخش 60.
+- وضعیت طراحی و مشخصات: **کفایت متنی برای شروع فایل مادر و طراحی فنی MVP**.
+- وضعیت محصول: **نیازمند پیاده‌سازی و تست واقعی**.
+- وضعیت محیط: **نسخه‌های LocalWP/WordPress/PHP/Elementor هنوز باید ثبت شوند**.
+
+**اعلام:** مگاپرامپت از نظر تعریف محصول، UX/UI، معماری، توسعه‌پذیری Elementor، روش فایل مادر واحد و معیارهای کیفیت به کفایت متنی برای رفتن به مرحله‌ی بعد رسیده است. این اعلام تضمین نبود نقص در محصول نهایی نیست؛ نقص‌های اجرایی باید با تست واقعی کشف و اصلاح شوند.
