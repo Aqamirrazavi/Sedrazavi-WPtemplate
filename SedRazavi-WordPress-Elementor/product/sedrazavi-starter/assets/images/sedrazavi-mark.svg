@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+<title id="title">SedRazavi mark</title><desc id="desc">Geometric S mark inside a rounded cyber frame.</desc>
+<defs><linearGradient id="g" x1="8" y1="8" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#8CE9E2"/><stop offset=".55" stop-color="#35D7D0"/><stop offset="1" stop-color="#148B9A"/></linearGradient></defs>
+<rect x="5" y="5" width="86" height="86" rx="24" fill="#071522" stroke="url(#g)" stroke-width="2"/>
+<path d="M66 28H39c-8 0-13 5-13 12s5 12 13 12h18c8 0 13 5 13 12s-5 12-13 12H28" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round"/>
+<path d="M70 19v12M26 65v12" stroke="#F4F8FA" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+</svg>
