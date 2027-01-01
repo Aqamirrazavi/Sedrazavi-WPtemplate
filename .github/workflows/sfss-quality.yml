@@ -1,0 +1,50 @@
+name: SFSS Source Master Quality
+
+on:
+  push:
+    branches:
+      - main
+      - feat/legal-firm-maximal-design-system
+    paths:
+      - "scripts/sfss/**"
+      - "docs/SFSS_SCHEMA.md"
+      - ".github/workflows/sfss-quality.yml"
+  pull_request:
+    paths:
+      - "scripts/sfss/**"
+      - "docs/SFSS_SCHEMA.md"
+      - ".github/workflows/sfss-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sfss-quality-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sfss-unit-and-cli:
+    name: SFSS parser, security and round-trip tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: false
+      - name: Compile parser
+        run: python -m py_compile scripts/sfss/sfss.py
+      - name: Run SFSS unit and security tests
+        env:
+          PYTHONPATH: scripts/sfss
+        run: python -m unittest discover -s scripts/sfss -p "test_*.py" -v
+      - name: Verify CLI contract
+        run: |
+          python scripts/sfss/sfss.py --help
+          python scripts/sfss/sfss.py validate --help
+          python scripts/sfss/sfss.py extract --help
+          python scripts/sfss/sfss.py check-drift --help
