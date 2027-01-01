@@ -118,7 +118,7 @@ class BundleParserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             bundle, output = root / "bundle.md", root / "out"
-            payload = b"alpha\\n@@@FILE|fake|utf8|0|deadbeef|text\\n@@@END_BUNDLE\\n"
+            payload = b"alpha\n@@@FILE|fake|utf8|0|deadbeef|text\n@@@END_BUNDLE\n"
             make_bundle(bundle, [("marker.txt", payload)])
             result = self.run_parser(bundle, output)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -147,7 +147,7 @@ class BundleParserTests(unittest.TestCase):
             root = Path(tmp)
             bundle, output = root / "bundle.md", root / "out"
             make_bundle(bundle, [("hello.txt", b"hello")])
-            raw = bundle.read_bytes().replace(b"hello\\n@@@END_BUNDLE", b"hello@@@END_BUNDLE")
+            raw = bundle.read_bytes().replace(b"hello\n@@@END_BUNDLE", b"hello@@@END_BUNDLE")
             bundle.write_bytes(raw)
             result = self.run_parser(bundle, output)
             self.assertNotEqual(result.returncode, 0)
