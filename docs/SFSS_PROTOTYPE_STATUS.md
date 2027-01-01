@@ -6,13 +6,16 @@
 
 ### Implemented
 - Formal JSONL v1 contract: 'docs/SFSS_SCHEMA.md'.
-- Validator and extractor: 'scripts/sfss/sfss.py'.
+- Validator, deterministic packer and safe extractor: 'scripts/sfss/sfss.py'.
 - Regression tests: 'scripts/sfss/test_sfss.py'.
 - Dedicated CI: '.github/workflows/sfss-quality.yml'.
 - Baseline Git tree inventory: 'artifacts/sfss/baseline-inventory.json'.
 - Human-readable baseline report: 'docs/SFSS_BASELINE_INVENTORY.md'.
+- Content-aware redacted audit: 'docs/SFSS_CONTENT_AWARE_AUDIT_2027-01-01.md'.
+- Explicit small pilot allowlist: 'scripts/sfss/pilot-manifest.json'.
 
 ### CLI
+- 'python scripts/sfss/sfss.py pack --root /repo --manifest /repo/sfss-pack-manifest.json --output /repo/SINGLE_SOURCE_OF_TRUTH.jsonl'
 - 'python scripts/sfss/sfss.py validate MASTER.jsonl'
 - 'python scripts/sfss/sfss.py extract MASTER.jsonl --root /path/to/new-target' — dry-run by default.
 - 'python scripts/sfss/sfss.py extract MASTER.jsonl --root /path/to/new-target --apply' — writes only to a new target directory.
@@ -46,8 +49,8 @@ The SFSS tests cover validator behavior and a small local extraction round-trip 
 ## Known limitations and open gates
 
 1. No pack/encoder command; no 'SINGLE_SOURCE_OF_TRUTH.jsonl' containing project source has been created.
-2. No content-aware scan of every repository file; baseline classes remain path/extension heuristics.
-3. No secret scanner or owner-reviewed source/generated allowlist yet.
+2. A content-aware scan now covers the 1,473 tracked files in the audited revision. It remains a heuristic classifier and is not an owner-approved source/generated allowlist.
+3. A redacted high-confidence secret-pattern scanner exists; zero findings were observed in that run. This is not a guarantee of secret absence. Independent scanning and owner review remain mandatory.
 4. The parser reads JSONL incrementally by line but retains decoded blobs in memory; limits currently cap master at 64 MiB, each line at 16 MiB, each blob at 12 MiB and aggregate decoded payload at 48 MiB.
 5. Atomic no-replace promotion is Linux-specific in this prototype; other platforms intentionally fail closed.
 6. Symlinks and special files are unsupported in v1.
