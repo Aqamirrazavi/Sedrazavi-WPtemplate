@@ -155,12 +155,38 @@ class Private_Artifact_Storage {
     }
 
     public function delete($id, $owner_id) {
-        if (is_wp_error($this->resolve($id,$owner_id))) return false;
-        $root=$this->root(); if (is_wp_error($root)) return false;
-        $dir=$root.DIRECTORY_SEPARATOR.$id;
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir,\FilesystemIterator::SKIP_DOTS),\RecursiveIteratorIterator::CHILD_FIRST) as $item) {
-            $item->isDir() && !$item->isLink() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{48}$/', $id)) return false;
+        $root = $this->root();
+        if (is_wp_error($root)) return false;
+
+        $dir = $root . DIRECTORY_SEPARATOR . $id;
+        $meta_file = $dir . DIRECTORY_SEPARATOR . 'metadata.json';
+        if (is_link($dir) || is_link($meta_file) || !is_dir($dir) || !is_file($meta_file)) return false;
+        $real_root = realpath($root);
+        $real_dir = realpath($dir);
+        $real_meta = realpath($meta_file);
+        if (!$real_root || !$real_dir || !$real_meta
+            || dirname($real_meta) !== $real_dir
+            || strpos($real_dir, $real_root . DIRECTORY_SEPARATOR) !== 0) return false;
+
+        $meta = json_decode((string) @file_get_contents($real_meta), true);
+        if (!is_array($meta) || !isset($meta['metadata_hmac']) || !is_string($meta['metadata_hmac'])) return false;
+        $provided_hmac = $meta['metadata_hmac'];
+        $expected_hmac = $this->sign_metadata($meta);
+        if (is_wp_error($expected_hmac) || !hash_equals($expected_hmac, $provided_hmac)
+            || !hash_equals((string) ($meta['artifact_id'] ?? ''), $id)
+            || (int) ($meta['owner_id'] ?? 0) !== absint($owner_id)
+            || !hash_equals((string) ($meta['site_scope'] ?? ''), $this->site_scope())) return false;
+
+        // Expiry and payload checksum are intentionally not required for deletion:
+        // authenticated expired/corrupt artifacts must remain cleanable by their owner.
+        foreach (new \\RecursiveIteratorIterator(
+            new \\RecursiveDirectoryIterator($real_dir, \\FilesystemIterator::SKIP_DOTS),
+            \\RecursiveIteratorIterator::CHILD_FIRST
+        ) as $item) {
+            $item->isDir() && !$item->isLink()
+                ? @rmdir($item->getPathname())
+                : @unlink($item->getPathname());
         }
-        return @rmdir($dir);
-    }
-}
+        return @rmdir($real_dir);
+    }}
