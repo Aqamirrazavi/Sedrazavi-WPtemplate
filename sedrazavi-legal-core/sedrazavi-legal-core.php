@@ -9,6 +9,10 @@
  * License: GPL-2.0-or-later
  */
 if (!defined('ABSPATH')) { exit; }
+// Allow explicitly provisioned private storage in PHP-FPM and WP-CLI processes.
+if (!defined('SRLC_PRIVATE_STORAGE_DIR') && getenv('SRLC_PRIVATE_STORAGE_DIR')) {
+    define('SRLC_PRIVATE_STORAGE_DIR', (string) getenv('SRLC_PRIVATE_STORAGE_DIR'));
+}
 define('SRLC_VERSION', '1.1.0');
 require_once plugin_dir_path(__FILE__) . 'includes/class-access-control.php';
 SRLC_Access_Control::boot();
