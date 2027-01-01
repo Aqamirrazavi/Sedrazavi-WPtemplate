@@ -89,7 +89,7 @@ services:
   vault-init:
     image: alpine:3.21
     user: "0:0"
-    command: ["sh", "-lc", "mkdir -p /vault && chown 33:33 /vault && chmod 0700 /vault"]
+    command: ["sh", "-lc", "set -eux; mkdir -p /vault; chown 33:33 /vault; chmod 0700 /vault; stat -c \"vault uid=%u gid=%g mode=%a\" /vault; test -w /vault"]
     volumes:
       - srlc_private_vault:/vault
 
