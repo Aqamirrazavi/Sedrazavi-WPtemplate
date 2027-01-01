@@ -3,38 +3,38 @@
   "snapshot": {
     "repository": "Aqamirrazavi/Sedrazavi-WPtemplate",
     "branch": "feat/legal-firm-maximal-design-system",
-    "revision": "8e9c0c264db29d66bca857c02fe8806bb0ff06e3",
-    "run_id": 53185094177,
-    "artifact_id": 18420185908
+    "revision": "6dcca943db4c6263cdcd9ae3372b37227ab8a23e",
+    "run_id": 53186480368,
+    "artifact_id": 18421065447
   },
   "totals": {
-    "tracked_files": 1473,
-    "total_bytes": 118820060,
-    "total_mib": 113.32
+    "tracked_files": 1513,
+    "total_bytes": 119273109,
+    "total_mib": 113.75
   },
   "classifications": {
     "text_candidate": {
-      "count": 891,
-      "bytes": 11357113
+      "count": 929,
+      "bytes": 11794492
     },
     "documentation_or_evidence": {
-      "count": 48,
-      "bytes": 5189670
+      "count": 49,
+      "bytes": 5203622
     },
     "generated_or_package_candidate": {
-      "count": 493,
-      "bytes": 94075972
+      "count": 492,
+      "bytes": 91849316
     },
     "binary_or_unknown_candidate": {
-      "count": 41,
-      "bytes": 8197305
+      "count": 43,
+      "bytes": 10425679
     }
   },
   "deduplication": {
     "duplicate_blob_groups": 272,
-    "unique_text_and_docs_blobs": 851,
-    "unique_text_and_docs_bytes": 16101559,
-    "base64_estimate_bytes": 21468748
+    "unique_text_and_docs_blobs": 890,
+    "unique_text_and_docs_bytes": 16552890,
+    "base64_estimate_bytes": 22070520
   },
   "security_scan": {
     "suspected_secret_files": 0,
