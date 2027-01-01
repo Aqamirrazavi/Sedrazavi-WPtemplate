@@ -343,23 +343,22 @@ class Package_Installer {
                 'error'   => 'والد مقصد نصب قابل اثبات یا امن نیست؛ نصب متوقف شد.',
             ];
         }
-        try {
-            $staging_dir = $target_parent . DIRECTORY_SEPARATOR . '.uas-stage-' . $clean_slug . '-' . bin2hex(random_bytes(8));
-        } catch (\Throwable $e) {
-            return ['success' => false, 'stage' => 'secure_random_unavailable', 'error' => 'تولید شناسه امن برای فضای موقت نصب ممکن نشد.'];
-        }
-        if (!@mkdir($staging_dir, 0700) || is_link($staging_dir)) {
+        // Staging must remain outside DOCUMENT_ROOT. It must also share the
+        // destination filesystem so the final rename is atomic; otherwise fail closed.
+        $private_storage = new Private_Artifact_Storage();
+        $staging_dir = $private_storage->create_install_staging_directory($target_parent);
+        if (is_wp_error($staging_dir)) {
             return [
                 'success' => false,
-                'stage'   => 'filesystem_error',
-                'error'   => 'ساخت فضای موقت خصوصی برای نصب ممکن نشد.',
+                'stage'   => 'private_install_staging_unavailable',
+                'error'   => 'فضای موقت خصوصی خارج از web root روی همان filesystem مقصد قابل ایجاد نیست؛ نصب برای جلوگیری از افشای فایل‌های اجرایی متوقف شد.',
             ];
         }
 
         // 4. Safe atomic extraction
         $zip = new \ZipArchive();
         if ($zip->open($zip_filepath) !== true) {
-            $this->purge_directory_recursive($staging_dir);
+            $private_storage->discard_install_staging_directory($staging_dir);
             return ['success' => false, 'error' => 'خطا در بازگشایی بسته جهت استخراج نهایی.'];
         }
 
