@@ -591,6 +591,43 @@ class Package_Installer {
         $clean_slug = sanitize_key($package_id);
         $snapshot = function_exists('get_option') ? get_option('uas_pkg_rollback_snapshot_' . $clean_slug, []) : [];
 
+        // A rollback request must never become an arbitrary plugin-directory deletion.
+        // Require a matching installation snapshot and an exact canonical destination.
+        if ($clean_slug === '' || !is_array($snapshot)
+            || sanitize_key($snapshot['package_id'] ?? '') !== $clean_slug
+            || empty($snapshot['installed_path'])
+            || !defined('WP_PLUGIN_DIR') || !is_dir(WP_PLUGIN_DIR)) {
+            return [
+                'success' => false,
+                'stage'   => 'rollback_snapshot_unavailable',
+                'error'   => 'برای این بسته snapshot معتبر نصب وجود ندارد؛ هیچ فایل یا داده‌ای حذف نشد.',
+            ];
+        }
+        $expected_plugin_dir = trailingslashit(wp_normalize_path(WP_PLUGIN_DIR)) . $clean_slug;
+        $snapshot_plugin_dir = wp_normalize_path(untrailingslashit((string) $snapshot['installed_path']));
+        $plugin_root_real = realpath(WP_PLUGIN_DIR);
+        $expected_parent_real = realpath(dirname($expected_plugin_dir));
+        if (empty($snapshot['installed_as_plugin'])
+            || $snapshot_plugin_dir !== $expected_plugin_dir
+            || !$plugin_root_real || !$expected_parent_real
+            || $plugin_root_real !== $expected_parent_real
+            || is_link($expected_plugin_dir)) {
+            return [
+                'success' => false,
+                'stage'   => 'rollback_destination_invalid',
+                'error'   => 'مسیر snapshot با مقصد canonical افزونه‌ها مطابقت ندارد؛ هیچ تغییری اعمال نشد.',
+            ];
+        }
+        // Backups are intentionally fail-closed until a dedicated authenticated
+        // private backup lifecycle is available. Never copy an arbitrary option path.
+        if (!empty($snapshot['backup_path'])) {
+            return [
+                'success' => false,
+                'stage'   => 'secure_backup_storage_unavailable',
+                'error'   => 'snapshot به مسیر پشتیبان قدیمی یا تأییدنشده اشاره می‌کند؛ برای جلوگیری از کپی مسیر دلخواه، rollback متوقف شد.',
+            ];
+        }
+
         $deactivated = false;
         $restored_from_backup = false;
         $main_plugin_rel = $snapshot['main_plugin_rel'] ?? ($clean_slug . '/' . $clean_slug . '.php');
