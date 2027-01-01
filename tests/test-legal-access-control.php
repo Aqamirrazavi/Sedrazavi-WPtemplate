@@ -87,4 +87,20 @@ srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(400, 99), 'Legal 
 srlc_assert(!SedRazavi_Case_Data_Service::can_user_access_case(400, 10), 'unrelated user cannot access Legal Core case through legacy service');
 srlc_assert(SedRazavi_Case_Data_Service::can_user_access_case(400, 11), 'Legal Core case manager retains privileged access through the legacy portal service');
 srlc_assert(in_array('sr_legal_case', SedRazavi_Case_Data_Service::get_confidential_cpts(), true), 'Legal Core case CPT is included in legacy confidential query exclusions');
+
+// Private matter-document binding must fail closed when ownership is not proven.
+require_once __DIR__ . '/../sedrazavi-companion/includes/class-legal-matter-portal.php';
+$portal_reflection = new ReflectionClass('SedRazavi_Legal_Matter_Portal');
+$portal = $portal_reflection->newInstanceWithoutConstructor();
+$document_binding = $portal_reflection->getMethod('is_document_bound_to_matter');
+$document_binding->setAccessible(true);
+$GLOBALS['srlc_test_posts'][501] = (object) ['ID'=>501,'post_type'=>'attachment','post_parent'=>400];
+$GLOBALS['srlc_test_posts'][502] = (object) ['ID'=>502,'post_type'=>'attachment','post_parent'=>300];
+srlc_assert(!$document_binding->invoke($portal, 'unverified-document', ['post_id'=>400,'documents'=>[]]), 'unlisted non-attachment document is denied when matter has no document manifest');
+srlc_assert($document_binding->invoke($portal, '501', ['post_id'=>400,'documents'=>[]]), 'attachment parented to the exact matter is accepted when manifest is empty');
+srlc_assert(!$document_binding->invoke($portal, '502', ['post_id'=>400,'documents'=>[]]), 'attachment parented to a different matter is denied');
+srlc_assert(!$document_binding->invoke($portal, '999', ['post_id'=>400,'documents'=>[]]), 'missing attachment ID is denied when no document manifest exists');
+srlc_assert($document_binding->invoke($portal, 'vault-doc-1', ['post_id'=>400,'documents'=>[['id'=>'vault-doc-1']]]), 'explicitly listed private vault document is accepted');
+srlc_assert(!$document_binding->invoke($portal, 'vault-doc-2', ['post_id'=>400,'documents'=>[['id'=>'vault-doc-1']]]), 'document absent from a non-empty matter manifest is denied');
+
 echo "PASS: all legal access-control contract tests passed\n";
