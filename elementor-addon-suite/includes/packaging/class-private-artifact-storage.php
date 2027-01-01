@@ -180,9 +180,9 @@ class Private_Artifact_Storage {
 
         // Expiry and payload checksum are intentionally not required for deletion:
         // authenticated expired/corrupt artifacts must remain cleanable by their owner.
-        foreach (new \\RecursiveIteratorIterator(
-            new \\RecursiveDirectoryIterator($real_dir, \\FilesystemIterator::SKIP_DOTS),
-            \\RecursiveIteratorIterator::CHILD_FIRST
+        foreach (new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($real_dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
         ) as $item) {
             $item->isDir() && !$item->isLink()
                 ? @rmdir($item->getPathname())
