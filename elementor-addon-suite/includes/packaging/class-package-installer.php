@@ -329,11 +329,30 @@ class Package_Installer {
             ];
         }
 
-        if (!wp_mkdir_p($target_dir)) {
+        // Extract into a private sibling directory first. Promotion by rename is atomic
+        // on the same filesystem and prevents partially extracted public plugin folders.
+        $plugin_root_real = realpath(WP_PLUGIN_DIR);
+        $target_parent = dirname(rtrim($target_dir, '/\\'));
+        $parent_real = realpath($target_parent);
+        if (!$plugin_root_real || !$parent_real
+            || ($parent_real !== $plugin_root_real && strpos($parent_real, rtrim($plugin_root_real, '/\\') . DIRECTORY_SEPARATOR) !== 0)
+            || is_link($target_parent) || file_exists($target_dir)) {
+            return [
+                'success' => false,
+                'stage'   => 'invalid_install_destination',
+                'error'   => 'والد مقصد نصب قابل اثبات یا امن نیست؛ نصب متوقف شد.',
+            ];
+        }
+        try {
+            $staging_dir = $target_parent . DIRECTORY_SEPARATOR . '.uas-stage-' . $clean_slug . '-' . bin2hex(random_bytes(8));
+        } catch (\\Throwable $e) {
+            return ['success' => false, 'stage' => 'secure_random_unavailable', 'error' => 'تولید شناسه امن برای فضای موقت نصب ممکن نشد.'];
+        }
+        if (!@mkdir($staging_dir, 0700) || is_link($staging_dir)) {
             return [
                 'success' => false,
                 'stage'   => 'filesystem_error',
-                'error'   => sprintf('امکان ایجاد پوشه نصب در مسیر %s وجود ندارد.', $target_dir),
+                'error'   => 'ساخت فضای موقت خصوصی برای نصب ممکن نشد.',
             ];
         }
 
@@ -358,7 +377,7 @@ class Package_Installer {
                 array_shift($parts);
             }
             $relative_dest = implode('/', $parts);
-            $full_dest = $target_dir . $relative_dest;
+            $full_dest = trailingslashit($staging_dir) . $relative_dest;
             $parent_dir = dirname($full_dest);
 
             if (!is_dir($parent_dir) && !wp_mkdir_p($parent_dir)) {
@@ -381,24 +400,21 @@ class Package_Installer {
 
         // 5. Atomic Rollback on extraction failure
         if ($failed) {
-            if (!empty($backup_dir) && is_dir($backup_dir)) {
-                $this->purge_directory_recursive($target_dir);
-                $this->copy_directory_recursive($backup_dir, $target_dir);
-                $this->purge_directory_recursive($backup_dir);
-            } else {
-                foreach ($extracted_files as $f) {
-                    if (file_exists($f)) {
-                        @unlink($f);
-                    }
-                }
-                if (!$pre_existing_dir) {
-                    $this->purge_directory_recursive($target_dir);
-                }
-            }
+            $this->purge_directory_recursive($staging_dir);
             return [
                 'success' => false,
                 'stage'   => 'atomic_rollback_executed',
                 'error'   => $fail_reason,
+            ];
+        }
+
+        // Promote only a complete, validated extraction into its final destination.
+        if (!@rename($staging_dir, rtrim($target_dir, '/\\'))) {
+            $this->purge_directory_recursive($staging_dir);
+            return [
+                'success' => false,
+                'stage'   => 'atomic_promotion_failed',
+                'error'   => 'انتقال اتمیک بسته کامل به مقصد نهایی ناموفق بود؛ مقصد قبلی دست‌نخورده باقی ماند.',
             ];
         }
 
