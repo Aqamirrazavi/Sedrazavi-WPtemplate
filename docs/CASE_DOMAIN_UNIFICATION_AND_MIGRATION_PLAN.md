@@ -71,6 +71,21 @@ Preferred architecture: one portable domain service contract and one ownership/c
 - Vault reference/hash stability.
 - Site A → Site B identity preservation and default-deny access.
 
+
+## Security update — signed portal document delivery
+
+The legacy Matter Portal's signed-download route is now constrained to the canonical private Legal Core vault:
+
+- Numeric document IDs must resolve to a private `sr_legal_document` record.
+- The document's `_srlc_case_id` must equal the exact case post ID resolved for the matter.
+- The user identity embedded in the HMAC token is re-authorized through the Legal Core case ACL at download time.
+- The portal route hands the response to the vault's integrity-checked stream handler; it does not return a success message in place of file bytes.
+- Public Media Library attachment IDs and unlisted document identifiers are rejected.
+- The vault still validates stored filename, size and SHA-256 before streaming, with private/no-store and nosniff headers.
+
+Regression coverage is included in `tests/test-legal-access-control.php` and `scripts/test-legal-core-runtime.php`. These checks do not migrate legacy public attachments; the read-only media audit and a separately approved migration remain mandatory.
+
+
 ## Evidence boundary
 
 Current CI validates selected standalone Core behavior on WordPress 6.8, PHP 8.2, MySQL 8.0 and Elementor Free. It does not validate customer-site inventories, all theme consumers, third-party plugins, real host rules, malware scanning, backup restoration or full cross-site migration.
