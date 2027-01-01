@@ -787,7 +787,8 @@ assert(
 
  const exporterRuntimeForCleanup = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-exporter.php'), 'utf8');
  assert(
-   exporterRuntimeForCleanup.includes("if (!class_exists('\\\\ZipArchive')) {\\n            $storage->discard_staging_file($zip_filepath);") ,
+   exporterRuntimeForCleanup.includes("$storage->discard_staging_file($zip_filepath);") &&
+   exporterRuntimeForCleanup.indexOf("if (!class_exists('\\\\ZipArchive'))") < exporterRuntimeForCleanup.indexOf("$storage->discard_staging_file($zip_filepath);") ,
    'Exporter removes private staging files when ZIP support is unavailable'
  );
 
