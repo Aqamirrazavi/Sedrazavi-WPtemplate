@@ -808,12 +808,16 @@ assert(
  console.log('\\n🔍 Test Group 13: Staged Extraction & Atomic Promotion');
  const installerRuntime = fs.readFileSync(path.join(__dirname, '../elementor-addon-suite/includes/packaging/class-package-installer.php'), 'utf8');
  assert(
-   installerRuntime.includes("'.uas-stage-' . $clean_slug") &&
+   installerRuntime.includes('$private_storage->create_install_staging_directory($target_parent)') &&
+   installerRuntime.includes('$private_storage->discard_install_staging_directory($staging_dir)') &&
    installerRuntime.includes("$full_dest = trailingslashit($staging_dir) . $relative_dest") &&
    installerRuntime.includes("@rename($staging_dir, rtrim($target_dir") &&
-   installerRuntime.includes("$this->purge_directory_recursive($staging_dir)") &&
-   installerRuntime.includes("'atomic_promotion_failed'"),
-   'Installer extracts into a sibling staging directory, promotes only complete packages atomically, and cleans failed staging'
+   installerRuntime.includes("'private_install_staging_unavailable'") &&
+   installerRuntime.includes("'atomic_promotion_failed'") &&
+   privateStorageCode.includes('create_install_staging_directory') &&
+   privateStorageCode.includes('private_install_staging_filesystem_mismatch') &&
+   privateStorageCode.includes("strpos(basename($real), 'uas-install-stage-') === 0"),
+   'Installer extracts outside the web root on the destination filesystem, promotes complete packages atomically, and cleans verified private staging'
  );
 
 console.log('========================================================================');
