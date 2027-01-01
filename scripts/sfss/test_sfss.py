@@ -98,5 +98,33 @@ class SFSSTests(unittest.TestCase):
         self.master.write_bytes(self.master.read_bytes().replace(b"\n",b"\r\n"))
         with self.assertRaisesRegex(sfss.SFSSException,"CR/CRLF"): sfss.load_master(self.master)
 
+
+    def test_bad_blob_hash_rejected(self):
+        data=b"z"; wrong=hashlib.sha256(b"x").hexdigest()
+        record={"record":"blob","blob_id":"sha256:"+wrong,"encoding":"base64","bytes":1,"sha256":wrong,"data":base64.b64encode(data).decode()}
+        make_master(self.master,raw_records=[record])
+        with self.assertRaisesRegex(sfss.SFSSException,"SHA-256 mismatch"): sfss.load_master(self.master)
+
+    def test_unreferenced_blob_rejected(self):
+        data=b"orphan"; digest=hashlib.sha256(data).hexdigest()
+        make_master(self.master,blob_data={digest:data})
+        with self.assertRaisesRegex(sfss.SFSSException,"unreferenced blob"): sfss.load_master(self.master)
+
+    def test_malformed_kind_type_rejected_without_crashing(self):
+        data=b"x"; digest=hashlib.sha256(data).hexdigest()
+        record=file_record("x",data); record["kind"]=[]
+        make_master(self.master,[record],{digest:data})
+        with self.assertRaisesRegex(sfss.SFSSException,"invalid file kind"): sfss.load_master(self.master)
+
+    def test_drift_detects_symlink_ancestor(self):
+        data=b"x"; digest=hashlib.sha256(data).hexdigest()
+        make_master(self.master,[file_record("dir/file.txt",data)],{digest:data})
+        parsed=sfss.load_master(self.master)
+        root=self.root/"drift-root"; outside=self.root/"outside"
+        root.mkdir(); outside.mkdir()
+        (outside/"file.txt").write_bytes(data)
+        (root/"dir").symlink_to(outside,target_is_directory=True)
+        self.assertTrue(any("unsafe-symlink-ancestor" in issue for issue in sfss.check_drift(parsed,root)))
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
