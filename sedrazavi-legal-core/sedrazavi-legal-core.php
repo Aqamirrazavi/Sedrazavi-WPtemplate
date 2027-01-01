@@ -16,6 +16,8 @@ require_once plugin_dir_path(__FILE__) . 'includes/class-document-vault.php';
 SRLC_Document_Vault::boot();
 require_once plugin_dir_path(__FILE__) . 'includes/class-domain-audit.php';
 SRLC_Domain_Audit::boot();
+require_once plugin_dir_path(__FILE__) . 'includes/class-migration-ledger.php';
+SRLC_Migration_Ledger::boot();
 final class SedRazavi_Legal_Core {
  private static $instance = null;
  public static function instance() { if (null === self::$instance) { self::$instance = new self(); } return self::$instance; }
@@ -180,6 +182,7 @@ final class SedRazavi_Legal_Core {
 SedRazavi_Legal_Core::instance();
 
 register_activation_hook(__FILE__, function() {
+    SRLC_Migration_Ledger::activate();
     $core = SedRazavi_Legal_Core::instance();
     $core->register_content_types();
     SRLC_Access_Control::sync_roles();
