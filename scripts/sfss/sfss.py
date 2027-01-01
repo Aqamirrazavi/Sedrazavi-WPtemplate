@@ -7,7 +7,7 @@ from typing import Any
 
 SCHEMA = "sfss/1"
 MAX_MASTER_BYTES = 64 * 1024 * 1024
-MAX_LINE_BYTES = 16 * 1024 * 1024
+MAX_LINE_BYTES = 17 * 1024 * 1024
 MAX_BLOB_BYTES = 12 * 1024 * 1024
 MAX_FILES = 10000
 MAX_TOTAL_DECODED = 48 * 1024 * 1024
@@ -298,9 +298,151 @@ def check_drift(validated: dict, root: Path) -> list[str]:
             issues.append(f"extra: {rel}")
     return sorted(set(issues))
 
+
+SECRET_PATTERNS = [
+    ("private-key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+    ("github-token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
+    ("github-pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{30,}\b")),
+    ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("embedded-api-secret", re.compile(r"""(?i)\b(?:api[_-]?key|client[_-]?secret|access[_-]?token)\b\s*[:=]\s*['"][A-Za-z0-9/+_=.-]{24,}['"]""")),
+]
+
+def _manifest_json(path: Path) -> dict:
+    raw = path.read_bytes()
+    if len(raw) > 4 * 1024 * 1024 or raw.startswith(b"\xef\xbb\xbf"):
+        raise SFSSException("pack manifest exceeds 4 MiB or contains UTF-8 BOM")
+    try:
+        value = json.loads(raw.decode("utf-8", "strict"), object_pairs_hook=_pairs_no_duplicates,
+                           parse_constant=lambda token: (_ for _ in ()).throw(SFSSException(f"invalid JSON constant: {token}")))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
+        raise SFSSException(f"invalid pack manifest JSON: {exc}") from exc
+    if not isinstance(value, dict):
+        raise SFSSException("pack manifest must be a JSON object")
+    return value
+
+def pack_master(root: Path, manifest_path: Path, output: Path) -> dict:
+    spec = _manifest_json(manifest_path)
+    _exact_keys(spec, {"schema", "project_id", "revision", "files"}, 1)
+    if spec["schema"] != "sfss-pack/1":
+        raise SFSSException("unsupported pack manifest schema")
+    if not isinstance(spec["project_id"], str) or not spec["project_id"]:
+        raise SFSSException("pack project_id must be non-empty")
+    if not isinstance(spec["revision"], str) or not spec["revision"]:
+        raise SFSSException("pack revision must be non-empty")
+    if not isinstance(spec["files"], list) or not spec["files"] or len(spec["files"]) > MAX_FILES:
+        raise SFSSException("pack manifest files must be a non-empty bounded array")
+
+    root = root.resolve(strict=True)
+    files, blobs = [], {}
+    for index, item in enumerate(spec["files"], 1):
+        _exact_keys(item, {"path", "kind", "language", "mode", "owner", "generated", "depends"}, index)
+        rel = validate_path(item["path"], index)
+        if not isinstance(item["kind"], str) or item["kind"] not in KINDS:
+            raise SFSSException(f"pack entry {rel}: invalid kind")
+        if not isinstance(item["language"], str) or not item["language"] or len(item["language"]) > 32:
+            raise SFSSException(f"pack entry {rel}: invalid language")
+        if not isinstance(item["mode"], str) or item["mode"] not in ALLOWED_MODES:
+            raise SFSSException(f"pack entry {rel}: mode is not allowlisted")
+        if not isinstance(item["owner"], str) or not item["owner"] or len(item["owner"]) > 128:
+            raise SFSSException(f"pack entry {rel}: invalid owner")
+        if type(item["generated"]) is not bool:
+            raise SFSSException(f"pack entry {rel}: generated must be boolean")
+        if not isinstance(item["depends"], list) or any(not isinstance(x, str) for x in item["depends"]):
+            raise SFSSException(f"pack entry {rel}: depends must be an array")
+        depends = [validate_path(x, index) for x in item["depends"]]
+        if depends != sorted(set(depends)):
+            raise SFSSException(f"pack entry {rel}: dependencies must be sorted and unique")
+
+        candidate = root
+        parts = rel.split("/")
+        for segment in parts:
+            candidate = candidate / segment
+            try:
+                st = candidate.lstat()
+            except FileNotFoundError as exc:
+                raise SFSSException(f"pack source file is missing: {rel}") from exc
+            if stat.S_ISLNK(st.st_mode):
+                raise SFSSException(f"pack source path contains a symlink: {rel}")
+        if not stat.S_ISREG(st.st_mode):
+            raise SFSSException(f"pack source is not a regular file: {rel}")
+        data = candidate.read_bytes()
+        if len(data) > MAX_BLOB_BYTES:
+            raise SFSSException(f"pack source exceeds per-file byte limit: {rel}")
+        try:
+            text = data.decode("utf-8", "strict")
+        except UnicodeDecodeError as exc:
+            raise SFSSException(f"binary/non-UTF-8 source must use the external asset registry: {rel}") from exc
+        if "\x00" in text:
+            raise SFSSException(f"NUL byte rejected in text source: {rel}")
+        findings = sorted({name for name, pattern in SECRET_PATTERNS if pattern.search(text)})
+        if findings:
+            raise SFSSException(f"suspected secret in {rel}; categories={findings}; value suppressed")
+        digest = _sha256(data)
+        blob_id = "sha256:" + digest
+        blobs[blob_id] = data
+        files.append({"record":"file","path":rel,"kind":item["kind"],"language":item["language"],
+                      "mode":item["mode"],"owner":item["owner"],"generated":item["generated"],
+                      "blob_id":blob_id,"bytes":len(data),"sha256":digest,"depends":depends})
+
+    paths = [item["path"] for item in files]
+    if paths != sorted(paths) or len(paths) != len(set(paths)) or len({p.casefold() for p in paths}) != len(paths):
+        raise SFSSException("pack manifest file paths must be sorted, unique and case-fold collision-free")
+    path_set, folded = set(paths), {p.casefold() for p in paths}
+    for rel in paths:
+        parts = rel.split("/")
+        for i in range(1, len(parts)):
+            prefix = "/".join(parts[:i])
+            if prefix in path_set or prefix.casefold() in folded:
+                raise SFSSException(f"file/directory prefix collision at {rel}")
+    for item in files:
+        missing = set(item["depends"]) - path_set
+        if missing:
+            raise SFSSException(f"unresolved dependencies for {item['path']}: {sorted(missing)}")
+
+    records = []
+    for blob_id, data in sorted(blobs.items()):
+        digest = blob_id.split(":", 1)[1]
+        records.append({"record":"blob","blob_id":blob_id,"encoding":"base64","bytes":len(data),
+                        "sha256":digest,"data":base64.b64encode(data).decode("ascii")})
+    records.extend(files)
+    record_bytes = b"".join(json.dumps(item, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n" for item in records)
+    if any(len(line) > MAX_LINE_BYTES for line in record_bytes.splitlines(keepends=True)):
+        raise SFSSException("a generated JSONL record exceeds the line limit")
+    manifest = {"record":"manifest","schema":SCHEMA,"project_id":spec["project_id"],
+                "revision":spec["revision"],"file_count":len(files),"blob_count":len(blobs),
+                "tombstone_count":0,"records_sha256":_sha256(record_bytes)}
+    output_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n" + record_bytes
+    if len(output_bytes) > MAX_MASTER_BYTES:
+        raise SFSSException("generated master exceeds total byte limit")
+
+    if output.name in ("", ".", "..") or output.exists() or output.is_symlink():
+        raise SFSSException("output must be a new named file; replacement is not supported by pack v1")
+    parent = output.parent.resolve(strict=True)
+    output = parent / output.name
+    fd, temp_name = tempfile.mkstemp(prefix=f".{output.name}.sfss-", dir=parent)
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(output_bytes)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temp_path, 0o644)
+        _rename_noreplace(temp_path, output)
+        verified = load_master(output)
+        return {"output":str(output),"files":len(verified["files"]),"blobs":len(verified["blobs"]),
+                "bytes":len(output_bytes),"sha256":_sha256(output_bytes)}
+    except Exception:
+        if temp_path.exists():
+            temp_path.unlink()
+        raise
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Validate and safely extract an SFSS JSONL source master")
     sub = parser.add_subparsers(dest="command", required=True)
+    pack = sub.add_parser("pack")
+    pack.add_argument("--root", type=Path, required=True)
+    pack.add_argument("--manifest", type=Path, required=True)
+    pack.add_argument("--output", type=Path, required=True)
     for name in ("validate", "extract", "check-drift"):
         p = sub.add_parser(name)
         p.add_argument("master", type=Path)
@@ -311,6 +453,9 @@ def main(argv=None) -> int:
             p.add_argument("--root", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "pack":
+            print(json.dumps(pack_master(args.root, args.manifest, args.output), ensure_ascii=False))
+            return 0
         data = load_master(args.master)
         if args.command == "validate":
             print(json.dumps({"valid": True, "files": len(data["files"]), "blobs": len(data["blobs"]), "tombstones": len(data["tombstones"])}))
