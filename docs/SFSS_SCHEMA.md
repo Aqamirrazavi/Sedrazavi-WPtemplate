@@ -30,7 +30,7 @@ Record order is deterministic:
 3. file records sorted by normalized path;
 4. tombstone records sorted by path.
 
-Every record must fit within the configured maximum line size. The prototype default is 16 MiB per JSONL line and 64 MiB total master size; these are configurable only through explicit CLI options and cannot exceed hard safety ceilings.
+Every record must fit within the configured maximum line size. The prototype default is 17 MiB per JSONL line and 64 MiB total master size; these are configurable only through explicit CLI options and cannot exceed hard safety ceilings.
 
 ## 3. Manifest record
 
@@ -180,3 +180,47 @@ The master does not:
 - contain production secrets, private keys, user data or legal case content;
 - embed generated ZIP packages or ordinary build output;
 - authorize deletion or live deployment.
+
+
+## 13. Pack manifest and deterministic encoder
+
+The pack command accepts an explicit allowlist manifest. It never scans a repository and silently decides which files belong in the master.
+
+Example:
+
+    {
+      "schema": "sfss-pack/1",
+      "project_id": "sedrazavi-wptemplate",
+      "revision": "<git-commit>",
+      "files": [
+        {
+          "path": "src/example.php",
+          "kind": "source",
+          "language": "php",
+          "mode": "0644",
+          "owner": "canonical-module",
+          "generated": false,
+          "depends": []
+        }
+      ]
+    }
+
+The pack manifest is JSON UTF-8, has exact keys and rejects duplicate JSON keys. Each listed source must:
+- exist beneath the selected root;
+- be a regular file, not a symlink or special file;
+- be read through no-follow directory/file descriptors where supported;
+- be valid UTF-8 and contain no NUL byte in v1;
+- fit the per-blob size limit;
+- pass the high-confidence secret-pattern scan.
+
+The secret scan reports only path and finding category; it never prints the suspected value. A match blocks packing and requires human review. False positives are possible; there is no automatic ignore list in v1.
+
+The encoder sorts paths and unique blobs deterministically, deduplicates byte-identical content, computes per-blob SHA-256, computes the digest of the exact record stream, creates the manifest and then re-validates the completed output using the same parser.
+
+Output must be a new path. Replacement/update of an existing master is intentionally unsupported in pack v1; revision replacement requires a future compare-and-swap command based on the expected current master hash.
+
+CLI:
+
+    python scripts/sfss/sfss.py pack --root /repo --manifest /repo/sfss-pack-manifest.json --output /repo/SINGLE_SOURCE_OF_TRUTH.jsonl
+
+The pack command does not include binaries, ZIP packages, generated bundles or unlisted files. Those require explicit source/generated policy and the external asset registry.
